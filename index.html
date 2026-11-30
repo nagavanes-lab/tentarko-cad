@@ -479,7 +479,7 @@
                             <div class="min-w-0">
                                 <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Карман утяжелителя">Карман утяж.</label>
                                 <div class="relative">
-                                    <input type="number" id="inpPocket" value="50" min="0" max="150" step="10" oninput="updateWindowProp('pocket', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <input type="number" id="inpPocket" value="0" min="0" max="150" step="10" oninput="updateWindowProp('pocket', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
@@ -494,8 +494,8 @@
                             <div class="min-w-0">
                                 <label class="block text-center sm:text-left text-xs font-medium text-slate-600 mb-1">Верхнее крепление</label>
                                 <select id="inpTopMountType" onchange="updateWindowProp('topMountType', this.value)" class="w-full h-10 px-2.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                                    <option value="screw" selected>Саморезы с прессшайбой</option>
                                     <option value="eyelet10">Люверс 10 мм (металл)</option>
-                                    <option value="screw">Саморезы с прессшайбой</option>
                                     <option value="plastic_match">Поворотная скоба пластик (в цвет)</option>
                                     <option value="metal">Поворотная скоба металлическая</option>
                                     <option value="french">Французский замок</option>
@@ -523,7 +523,7 @@
                                         <option value="eyelet10">Люверс 10 мм (металл)</option>
                                         <option value="screw">Саморезы с прессшайбой</option>
                                         <option value="none">Без крепежа (только карман)</option>
-                                        <option value="none_no_pocket">Без крепежа (без кармана)</option>
+                                        <option value="none_no_pocket" selected>Без крепежа (без кармана)</option>
                                     </select>
                                 </div>
                             </div>
@@ -535,7 +535,7 @@
                                     <label class="block text-xs font-medium text-slate-600 truncate">Шаг крепежа (мм)</label>
                                 </div>
                                 <div class="relative">
-                                    <input type="number" id="inpStep" value="375" min="50" max="2000" step="5" oninput="updateWindowProp('step', Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left text-sm font-mono font-semibold bg-slate-50 border border-slate-300 rounded-lg">
+                                    <input type="number" id="inpStep" value="400" min="50" max="2000" step="5" oninput="updateWindowProp('step', Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left text-sm font-mono font-semibold bg-slate-50 border border-slate-300 rounded-lg">
                                     <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
@@ -543,11 +543,11 @@
                                 <div class="flex items-center justify-center sm:justify-between gap-2 h-5 mb-1">
                                     <span class="text-xs font-medium text-slate-600 truncate">Ремни (шт)</span>
                                     <label class="inline-flex items-center cursor-pointer shrink-0">
-                                        <input type="checkbox" id="chkAutoStraps" checked onchange="toggleAutoStraps(this.checked)" class="rounded text-brand-500 focus:ring-0">
+                                        <input type="checkbox" id="chkAutoStraps" onchange="toggleAutoStraps(this.checked)" class="rounded text-brand-500 focus:ring-0">
                                         <span class="ml-1 text-[11px] text-slate-600 font-semibold">Авто</span>
                                     </label>
                                 </div>
-                                <input type="number" id="inpStrapsCount" min="0" max="30" placeholder="0" oninput="updateWindowProp('strapsCount', this.value === '' ? '' : Number(this.value))" class="w-full h-10 px-3 text-center sm:text-left text-sm font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg">
+                                <input type="number" id="inpStrapsCount" min="0" max="30" value="0" placeholder="0" oninput="updateWindowProp('strapsCount', this.value === '' ? '' : Number(this.value))" class="w-full h-10 px-3 text-center sm:text-left text-sm font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg">
                             </div>
                         </div>
 
@@ -583,7 +583,7 @@
                         </div>
                         <div class="flex items-center justify-center gap-3 text-[11px] sm:text-xs font-mono text-slate-300 shrink-0">
                             <span>Угол: <strong class="text-white">25 мм</strong></span>
-                            <span>Шаг: <strong class="text-brand-400" id="cadStepDisplay">~375 мм</strong></span>
+                            <span>Шаг: <strong class="text-brand-400" id="cadStepDisplay">400 мм</strong></span>
                         </div>
                     </div>
 
@@ -1045,13 +1045,13 @@
                     borderColor: 'brown',
                     sideBorder: 50,
                     bottomBorder: 50,
-                    pocket: 50,
-                    topMountType: 'eyelet10',
+                    pocket: 0,
+                    topMountType: 'screw',
                     swivelType: 'plastic_match',
-                    bottomMountType: 'plastic_match',
-                    step: 375,
-                    autoStraps: true,
-                    strapsCount: '',
+                    bottomMountType: 'none_no_pocket',
+                    step: 400,
+                    autoStraps: false,
+                    strapsCount: 0,
                     zippers: 0,
                     zippersList: []
                 }
@@ -1075,7 +1075,7 @@
 
             const sb = win.sideBorder || 50;
             const bb = win.bottomBorder || 50;
-            const bottomType = win.bottomMountType || 'plastic_match';
+            const bottomType = win.bottomMountType || 'none_no_pocket';
             const hasBottomMount = bottomType !== 'none' && bottomType !== 'none_no_pocket';
             const pocket = bottomType === 'none_no_pocket' ? 0 : (win.pocket || 0);
             const edgeOffset = 25;
@@ -1091,36 +1091,26 @@
                     ? (0.5 * (H1 + H2) * W) / 1_000_000
                     : (0.5 * W * H) / 1_000_000;
 
-            const overlap = 20;
-            let clearFilmW = Math.max(100, W - 2 * sb + 2 * overlap);
-            let clearFilmH = Math.max(100, H - sb - bb + 2 * overlap);
-            const clearFilmHLeft = Math.max(100, H1 - sb - bb + 2 * overlap);
-            const clearFilmHRight = Math.max(100, H2 - sb - bb + 2 * overlap);
-            const filmConsumptionM2 = (clearFilmW * clearFilmH) / 1_000_000;
+            // Размер полотна на карте спайки и раскроя строго совпадает с размером окна (Ш × В)
+            const clearFilmW = W;
+            const clearFilmH = H;
+            const clearFilmHLeft = H1;
+            const clearFilmHRight = H2;
+            const filmConsumptionM2 = grossAreaM2;
 
-            // Determine if we can rotate the material to fit the window dimensions
-            let rotated = false;
-            if (clearFilmH > rollWidth && clearFilmW <= rollWidth) {
-                // rotate orientation: swap dimensions
-                const tmp = clearFilmW;
-                clearFilmW = clearFilmH;
-                clearFilmH = tmp;
-                rotated = true;
-            }
-            const stripsCount = clearFilmW <= rollWidth
+            // Если высота больше ширины рулона, но ширина окна входит в рулон (напр. 1200×2700 из рулона 1400) —
+            // поворачиваем полотно на 90° и режем цельно без спайки!
+            const rotated = clearFilmH > rollWidth && clearFilmW <= rollWidth;
+            const stripsCount = (clearFilmH <= rollWidth || rotated)
                 ? 1
                 : Math.ceil((clearFilmH - rollWidth) / usableRoll) + 1;
 
-            // Final cut dimensions must match window gross size
-            const finalCutWidth = W;
-            const finalCutHeight = H;
-
-            const stripCutLength = clearFilmW;
+            const stripCutLength = rotated ? clearFilmH : clearFilmW;
             const stripWidths = [];
             const weldCoords = [];
 
             if (stripsCount === 1) {
-                stripWidths.push(clearFilmH);
+                stripWidths.push(rotated ? clearFilmW : clearFilmH);
             } else {
                 let remaining = clearFilmH;
                 const bottomFullStrips = stripsCount - 1;
@@ -1176,9 +1166,9 @@
             }
             const borderAreaM2 = ((strip100Length * (sb * 2)) + (strip200Length * (bb * 2 + pocket))) / 1_000_000;
 
-            const topType = win.topMountType || 'eyelet10';
+            const topType = win.topMountType || 'screw';
             const sideType = win.swivelType || 'plastic_match';
-            const stepMm = Math.max(50, Number(win.step) || 375);
+            const stepMm = Math.max(50, Number(win.step) || 400);
 
             // Точный расчет координат: отступ от краев 25 мм и далее строго заданный шаг (с фиксацией крайнего угла и остатка)
             const buildSteppedCoords = (fullLen, stepVal, offset = 25) => {
@@ -1306,6 +1296,7 @@
                 clearFilmH,
                 clearFilmHLeft,
                 clearFilmHRight,
+                rotated,
                 stripsCount,
                 stripCutLength,
                 stripWidths,
@@ -1718,9 +1709,10 @@
             let seamElements = '';
 
             if (calc.stripsCount === 1) {
+                const wholeTxt = calc.rotated ? 'Цельное (поворот 90°, без швов)' : 'Цельное полотно (без швов)';
                 seamElements = `
-                    <text x="${rectX + rectW / 2}" y="${rectY + rectH / 2 + 4}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#047857">
-                        Цельное полотно (без швов)
+                    <text x="${rectX + rectW / 2}" y="${rectY + rectH / 2 + 4}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#047857">
+                        ${wholeTxt}
                     </text>
                 `;
             } else {
@@ -1773,9 +1765,12 @@
 
             let weldDetailsHtml = '';
             if (calc.stripsCount === 1) {
+                const cutBadge = calc.rotated
+                    ? `✓ Без спайки (поворот 90°: отрез ${calc.H} мм из рулона ${calc.rollWidth} мм)`
+                    : '✓ Без спаечных швов';
                 weldDetailsHtml = `
                     <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 leading-snug">
-                        <span class="text-emerald-700 font-bold">✓ Без спаечных швов</span>
+                        <span class="text-emerald-700 font-bold">${cutBadge}</span>
                         <span class="shrink-0">Заготовка: <strong>${calc.clearFilmW} × ${calc.clearFilmH} мм</strong></span>
                     </div>
                     ${slopeNote}
@@ -2184,7 +2179,7 @@
             document.getElementById('inpFilmType').value = activeWin.filmType;
             document.getElementById('inpSideBorder').value = activeWin.sideBorder;
             document.getElementById('inpBottomBorder').value = activeWin.bottomBorder;
-            const isNoPocket = (activeWin.bottomMountType || 'plastic_match') === 'none_no_pocket';
+            const isNoPocket = (activeWin.bottomMountType || 'none_no_pocket') === 'none_no_pocket';
             const inpPocketEl = document.getElementById('inpPocket');
             if (inpPocketEl) {
                 inpPocketEl.value = isNoPocket ? 0 : activeWin.pocket;
@@ -2192,14 +2187,16 @@
                 inpPocketEl.classList.toggle('opacity-50', isNoPocket);
             }
             const topMountEl = document.getElementById('inpTopMountType');
-            if (topMountEl) topMountEl.value = activeWin.topMountType || 'eyelet10';
+            if (topMountEl) topMountEl.value = activeWin.topMountType || 'screw';
             document.getElementById('inpSwivelType').value = activeWin.swivelType || 'plastic_match';
             const bottomMountEl = document.getElementById('inpBottomMountType');
-            if (bottomMountEl) bottomMountEl.value = activeWin.bottomMountType || 'plastic_match';
+            if (bottomMountEl) bottomMountEl.value = activeWin.bottomMountType || 'none_no_pocket';
             document.getElementById('inpStep').value = activeWin.step;
-            document.getElementById('chkAutoStraps').checked = activeWin.autoStraps;
-            document.getElementById('inpStrapsCount').value = calc ? calc.strapsCount : activeWin.strapsCount;
-            document.getElementById('inpStrapsCount').disabled = activeWin.autoStraps;
+            document.getElementById('chkAutoStraps').checked = !!activeWin.autoStraps;
+            document.getElementById('inpStrapsCount').value = activeWin.autoStraps
+                ? (calc ? calc.strapsCount : 0)
+                : (activeWin.strapsCount === '' ? '' : (Number(activeWin.strapsCount) || 0));
+            document.getElementById('inpStrapsCount').disabled = !!activeWin.autoStraps;
 
             // Отрисовка списка молний с отступами от левого или правого края (пропускаем пересборку DOM при вводе цифр, чтобы не терялся фокус)
             if (!Array.isArray(activeWin.zippersList)) {
@@ -2400,13 +2397,13 @@
                 borderColor: lastWin ? lastWin.borderColor : 'brown',
                 sideBorder: 50,
                 bottomBorder: 50,
-                pocket: 50,
-                topMountType: lastWin ? (lastWin.topMountType || 'eyelet10') : 'eyelet10',
+                pocket: lastWin ? (lastWin.bottomMountType === 'none_no_pocket' ? 0 : (lastWin.pocket ?? 0)) : 0,
+                topMountType: lastWin ? (lastWin.topMountType || 'screw') : 'screw',
                 swivelType: lastWin ? lastWin.swivelType : 'plastic_match',
-                bottomMountType: lastWin ? (lastWin.bottomMountType || 'plastic_match') : 'plastic_match',
-                step: 375,
-                autoStraps: true,
-                strapsCount: '',
+                bottomMountType: lastWin ? (lastWin.bottomMountType || 'none_no_pocket') : 'none_no_pocket',
+                step: 400,
+                autoStraps: false,
+                strapsCount: 0,
                 zippers: 0,
                 zippersList: []
             });
@@ -2479,8 +2476,8 @@
 
             state.windows = [{
                 id: 1, shape: 'rect', width: '', height: '', heightRight: '', filmType: '700_1400',
-                borderColor: 'brown', sideBorder: 50, bottomBorder: 50, pocket: 50,
-                topMountType: 'eyelet10', swivelType: 'plastic_match', bottomMountType: 'plastic_match', step: 375, autoStraps: true, strapsCount: '', zippers: 0, zippersList: []
+                borderColor: 'brown', sideBorder: 50, bottomBorder: 50, pocket: 0,
+                topMountType: 'screw', swivelType: 'plastic_match', bottomMountType: 'none_no_pocket', step: 400, autoStraps: false, strapsCount: 0, zippers: 0, zippersList: []
             }];
             state.activeWindowId = 1;
             renderAll();
