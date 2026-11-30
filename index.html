@@ -3173,6 +3173,27 @@ function getTargetSheet() {
   return ss.getSheets()[0];
 }
 
+function ensureHeaders(sheet) {
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'ID', 'Номер заказа', 'Дата', 'Статус', 'Клиент', 'Телефон',
+      'Адрес / Объект', 'Менеджер', 'Кол-во окон', 'Площадь (м2)',
+      'Сумма (руб)', 'Комментарий', 'Обновлено', 'JSON_DATA'
+    ];
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setFontWeight('bold')
+      .setBackground('#1b2430')
+      .setFontColor('#ffffff')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+    var widths = [110, 115, 100, 180, 160, 145, 220, 140, 95, 105, 115, 220, 155, 140];
+    for (var i = 0; i < widths.length; i++) {
+      sheet.setColumnWidth(i + 1, widths[i]);
+    }
+  }
+}
+
 function tgApi(method, bodyObj) {
   return UrlFetchApp.fetch('https://api.telegram.org/bot' + TG_BOT_TOKEN + '/' + method, {
     method: 'post',
@@ -3182,27 +3203,133 @@ function tgApi(method, bodyObj) {
   });
 }
 
-function buildKeyboard(orderNum, stage) {
-  var key = String(orderNum || 'Б/Н').slice(0, 40);
+function buildKeyboard(orderNum, stage, mountDate) {
+  var key = String(orderNum || 'Б/Н').trim().slice(0, 18) || 'Б/Н';
+  var dateTag = mountDate ? String(mountDate).slice(0, 18) : '';
+
+  var row1, row2, row3;
+
   if (stage === 'accepted') {
-    return { inline_keyboard: [[
-      { text: '🛠 В производстве (изготавливается)', callback_data: 'tk_working:' + key },
+    row1 = [
+      { text: '🛠 В производстве', callback_data: 'tk_working:' + key },
       { text: '🟢 Готово', callback_data: 'tk_ready:' + key }
-    ]] };
-  }
-  if (stage === 'ready') {
-    return { inline_keyboard: [[
+    ];
+    row2 = [
+      { text: '🔒 Назначить монтаж', callback_data: 'tk_l_mplan:' + key },
+      { text: '🔒 Связаться с клиентом', callback_data: 'tk_l_contact:' + key }
+    ];
+    row3 = [
+      { text: '🔒 Монтаж назначен', callback_data: 'tk_l_mdate:' + key },
+      { text: '🔒 Монтаж завершен', callback_data: 'tk_l_mdone:' + key }
+    ];
+  } else if (stage === 'ready') {
+    row1 = [
       { text: '✅ Принят в производство', callback_data: 'tk_done:' + key },
-      { text: '🏁 ГОТОВО (Заказ изготовлен)', callback_data: 'tk_done:' + key }
-    ]] };
+      { text: '🏁 ГОТОВО', callback_data: 'tk_done:' + key }
+    ];
+    row2 = [
+      { text: '🔧 Назначить монтаж', callback_data: 'tk_mplan:' + key },
+      { text: '🔒 Связаться с клиентом', callback_data: 'tk_l_contact:' + key }
+    ];
+    row3 = [
+      { text: '🔒 Монтаж назначен', callback_data: 'tk_l_mdate:' + key },
+      { text: '🔒 Монтаж завершен', callback_data: 'tk_l_mdone:' + key }
+    ];
+  } else if (stage === 'mount_assigning') {
+    row1 = [
+      { text: '✅ Принят в производство', callback_data: 'tk_done:' + key },
+      { text: '🏁 ГОТОВО', callback_data: 'tk_done:' + key }
+    ];
+    row2 = [
+      { text: '✅ Назначить монтаж', callback_data: 'tk_mplan_ok:' + key },
+      { text: '📞 Связаться с клиентом', callback_data: 'tk_contact:' + key }
+    ];
+    row3 = [
+      { text: '🔒 Монтаж назначен', callback_data: 'tk_l_mdate:' + key },
+      { text: '🔒 Монтаж завершен', callback_data: 'tk_l_mdone:' + key }
+    ];
+  } else if (stage === 'mount_contacted') {
+    row1 = [
+      { text: '✅ Принят в производство', callback_data: 'tk_done:' + key },
+      { text: '🏁 ГОТОВО', callback_data: 'tk_done:' + key }
+    ];
+    row2 = [
+      { text: '✅ Назначить монтаж', callback_data: 'tk_mplan_ok:' + key },
+      { text: '📞 Связаться с клиентом', callback_data: 'tk_contact:' + key }
+    ];
+    row3 = [
+      { text: '📅 Монтаж назначен', callback_data: 'tk_mdate:' + key },
+      { text: '🔒 Монтаж завершен', callback_data: 'tk_l_mdone:' + key }
+    ];
+  } else if (stage === 'mount_scheduled') {
+    row1 = [
+      { text: '✅ Принят в производство', callback_data: 'tk_done:' + key },
+      { text: '🏁 ГОТОВО', callback_data: 'tk_done:' + key }
+    ];
+    row2 = [
+      { text: '✅ Назначить монтаж', callback_data: 'tk_mplan_ok:' + key },
+      { text: '📞 Связаться с клиентом', callback_data: 'tk_contact:' + key }
+    ];
+    row3 = [
+      { text: dateTag ? ('📅 Монтаж: ' + dateTag) : '📅 Монтаж назначен', callback_data: 'tk_mdate:' + key },
+      { text: '🏁 Монтаж завершен', callback_data: 'tk_mdone:' + key }
+    ];
+  } else if (stage === 'mount_completed') {
+    row1 = [
+      { text: '✅ Принят в производство', callback_data: 'tk_done:' + key },
+      { text: '🏁 ГОТОВО', callback_data: 'tk_done:' + key }
+    ];
+    row2 = [
+      { text: '✅ Назначить монтаж', callback_data: 'tk_mplan_ok:' + key },
+      { text: '📞 Связаться с клиентом', callback_data: 'tk_contact:' + key }
+    ];
+    row3 = [
+      { text: dateTag ? ('📅 Монтаж: ' + dateTag) : '📅 Монтаж назначен', callback_data: 'tk_mdone_ok:' + key },
+      { text: '✅ МОНТАЖ ЗАВЕРШЕН', callback_data: 'tk_mdone_ok:' + key }
+    ];
+  } else {
+    // stage === 'sent'
+    row1 = [
+      { text: '▶️ Принят в производство', callback_data: 'tk_accept:' + key },
+      { text: '🔒 Готово', callback_data: 'tk_l_ready:' + key }
+    ];
+    row2 = [
+      { text: '🔒 Назначить монтаж', callback_data: 'tk_l_mplan:' + key },
+      { text: '🔒 Связаться с клиентом', callback_data: 'tk_l_contact:' + key }
+    ];
+    row3 = [
+      { text: '🔒 Монтаж назначен', callback_data: 'tk_l_mdate:' + key },
+      { text: '🔒 Монтаж завершен', callback_data: 'tk_l_mdone:' + key }
+    ];
   }
-  return { inline_keyboard: [[
-    { text: '▶️ Принят в производство', callback_data: 'tk_accept:' + key },
-    { text: '🔒 Готово (недоступно)', callback_data: 'tk_locked:' + key }
-  ]] };
+
+  return { inline_keyboard: [row1, row2, row3] };
 }
 
-function updateOrderStatusInSheet(orderNum, newStatus, statusLabel, workerName) {
+function findOrderInSheet(orderNum) {
+  var sheet = getTargetSheet();
+  var data = sheet.getDataRange().getValues();
+  var target = String(orderNum || '').trim();
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][1]).trim() === target) {
+      var obj = null;
+      if (data[i][13]) {
+        try { obj = JSON.parse(data[i][13]); } catch (e) {}
+      }
+      return {
+        rowIndex: i + 1,
+        number: String(data[i][1] || ''),
+        clientName: String(data[i][4] || (obj && obj.clientName) || ''),
+        clientPhone: String(data[i][5] || (obj && obj.clientPhone) || ''),
+        clientAddress: String(data[i][6] || (obj && obj.clientAddress) || ''),
+        obj: obj
+      };
+    }
+  }
+  return null;
+}
+
+function updateOrderStatusInSheet(orderNum, newStatus, statusLabel, workerName, mountDate) {
   var sheet = getTargetSheet();
   var data = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
@@ -3215,6 +3342,7 @@ function updateOrderStatusInSheet(orderNum, newStatus, statusLabel, workerName) 
           obj.statusLabel = statusLabel;
           obj.updatedAt = new Date().toISOString();
           if (workerName) obj.lastWorker = workerName;
+          if (mountDate) obj.mountDate = mountDate;
           sheet.getRange(i + 1, 13).setValue(obj.updatedAt);
           sheet.getRange(i + 1, 14).setValue(JSON.stringify(obj));
         } catch (err) {}
@@ -3224,24 +3352,126 @@ function updateOrderStatusInSheet(orderNum, newStatus, statusLabel, workerName) 
   }
 }
 
+function formatPhoneClean(raw) {
+  var digits = String(raw || '').replace(/\\D/g, '');
+  if (digits.length === 11 && digits.charAt(0) === '8') {
+    digits = '7' + digits.slice(1);
+  }
+  return digits;
+}
+
+function buildQuickDateKeyboard(orderNum) {
+  var key = String(orderNum || 'Б/Н').trim().slice(0, 18) || 'Б/Н';
+  var daysNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var btns = [];
+  var now = new Date();
+  for (var d = 1; d <= 6; d++) {
+    var dt = new Date(now.getTime() + d * 86400000);
+    var dd = ('0' + dt.getDate()).slice(-2);
+    var mm = ('0' + (dt.getMonth() + 1)).slice(-2);
+    var yyyy = dt.getFullYear();
+    var shortDate = dd + '.' + mm;
+    var fullDate = dd + '.' + mm + '.' + yyyy;
+    var prefix = d === 1 ? 'Завтра ' : (daysNames[dt.getDay()] + ' ');
+    btns.push({ text: '📅 ' + prefix + shortDate, callback_data: 'tk_sd:' + key + ':' + fullDate });
+  }
+  return {
+    inline_keyboard: [
+      [btns[0], btns[1]],
+      [btns[2], btns[3]],
+      [btns[4], btns[5]],
+      [{ text: '✍️ Ввести дату вручную', callback_data: 'tk_mmanual:' + key }]
+    ]
+  };
+}
+
+function applyMountDate(chatId, orderMsgId, orderNum, dateText, workerName, promptMsgId) {
+  var cleanDate = String(dateText || '').trim().slice(0, 40);
+  if (!cleanDate) return;
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('mdate_' + orderNum, cleanDate);
+
+  if (orderMsgId) {
+    tgApi('editMessageReplyMarkup', {
+      chat_id: chatId,
+      message_id: Number(orderMsgId),
+      reply_markup: buildKeyboard(orderNum, 'mount_scheduled', cleanDate)
+    });
+  }
+  if (promptMsgId) {
+    tgApi('editMessageReplyMarkup', {
+      chat_id: chatId,
+      message_id: Number(promptMsgId),
+      reply_markup: { inline_keyboard: [] }
+    });
+  }
+  tgApi('sendMessage', {
+    chat_id: chatId,
+    reply_to_message_id: orderMsgId ? Number(orderMsgId) : undefined,
+    parse_mode: 'HTML',
+    text: '📅 <b>МОНТАЖ ПО ЗАКАЗУ № ' + orderNum + ' НАЗНАЧЕН НА ' + cleanDate + '</b>\\n👷 Назначил: <b>' + workerName + '</b>\\n<i>После завершения монтажа и сдачи объекта нажмите «🏁 Монтаж завершен» под заказом.</i>'
+  });
+  updateOrderStatusInSheet(orderNum, 'ready', 'Монтаж назначен (' + cleanDate + ')', workerName, cleanDate);
+}
+
 function handleTelegramCallback(cq) {
   var dataStr = String(cq.data || '');
   var chatId = cq.message && cq.message.chat ? cq.message.chat.id : TG_CHAT_ID;
   var messageId = cq.message ? cq.message.message_id : null;
   var from = cq.from || {};
-  var workerName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || 'Мастер цеха';
+  var userId = from.id || 0;
+  var workerName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || 'Сотрудник';
   var nowStr = Utilities.formatDate(new Date(), 'Europe/Moscow', 'HH:mm');
+  var props = PropertiesService.getScriptProperties();
 
-  if (dataStr.indexOf('tk_locked:') === 0) {
+  // Блокированные кнопки — понятные подсказки
+  if (dataStr.indexOf('tk_locked:') === 0 || dataStr.indexOf('tk_l_ready:') === 0) {
     tgApi('answerCallbackQuery', {
       callback_query_id: cq.id,
-      text: '⚠️ Кнопка «Готово» заблокирована! Сначала нажмите «▶️ Принят в производство».',
+      text: '⚠️ Сначала нажмите «▶️ Принят в производство», чтобы начать изготовление.',
       show_alert: true
     });
-  } else if (dataStr.indexOf('tk_accept:') === 0) {
+    return;
+  }
+  if (dataStr.indexOf('tk_l_mplan:') === 0) {
+    tgApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: '⚠️ Сначала цех должен изготовить заказ и нажать «🟢 Готово».',
+      show_alert: true
+    });
+    return;
+  }
+  if (dataStr.indexOf('tk_l_contact:') === 0) {
+    tgApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: '⚠️ Сначала нажмите «🔧 Назначить монтаж», чтобы открыть контакты клиента.',
+      show_alert: true
+    });
+    return;
+  }
+  if (dataStr.indexOf('tk_l_mdate:') === 0) {
+    tgApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: '⚠️ Сначала нажмите «📞 Связаться с клиентом» и согласуйте дату монтажа.',
+      show_alert: true
+    });
+    return;
+  }
+  if (dataStr.indexOf('tk_l_mdone:') === 0) {
+    tgApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: '⚠️ Сначала нажмите «📅 Монтаж назначен» и укажите дату монтажа.',
+      show_alert: true
+    });
+    return;
+  }
+
+  // 1. Принят в производство
+  if (dataStr.indexOf('tk_accept:') === 0) {
     var orderNum = dataStr.slice('tk_accept:'.length);
     tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🛠 Заказ № ' + orderNum + ' принят в производство!' });
     if (messageId) {
+      props.setProperty('ordmsg_' + orderNum, String(messageId));
       tgApi('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: buildKeyboard(orderNum, 'accepted') });
     }
     tgApi('sendMessage', {
@@ -3251,26 +3481,229 @@ function handleTelegramCallback(cq) {
       text: '🛠 <b>ЗАКАЗ № ' + orderNum + ' ПРИНЯТ В ПРОИЗВОДСТВО (ИЗГОТАВЛИВАЕТСЯ)</b>\\n👷 Принял в работу: <b>' + workerName + '</b> (' + nowStr + ')\\n<i>После завершения нажмите кнопку «🟢 Готово» под заказом.</i>'
     });
     updateOrderStatusInSheet(orderNum, 'workshop', 'В цеху (Раскрой)', workerName);
-  } else if (dataStr.indexOf('tk_working:') === 0) {
+    return;
+  }
+
+  if (dataStr.indexOf('tk_working:') === 0) {
     var orderNumW = dataStr.slice('tk_working:'.length);
     tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🛠 Заказ № ' + orderNumW + ' уже в работе. Нажмите «🟢 Готово» по завершении.', show_alert: true });
-  } else if (dataStr.indexOf('tk_ready:') === 0) {
+    return;
+  }
+
+  // 2. Готово -> разблокирует «Назначить монтаж»
+  if (dataStr.indexOf('tk_ready:') === 0) {
     var orderNumR = dataStr.slice('tk_ready:'.length);
-    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🎉 Заказ № ' + orderNumR + ' отмечен как ГОТОВЫЙ!' });
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🎉 Заказ № ' + orderNumR + ' готов! Разблокирована кнопка «🔧 Назначить монтаж».' });
     if (messageId) {
+      props.setProperty('ordmsg_' + orderNumR, String(messageId));
       tgApi('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: buildKeyboard(orderNumR, 'ready') });
     }
     tgApi('sendMessage', {
       chat_id: chatId,
       reply_to_message_id: messageId,
       parse_mode: 'HTML',
-      text: '✅ <b>ЗАКАЗ № ' + orderNumR + ' ГОТОВ К ВЫДАЧЕ / МОНТАЖУ!</b>\\n👷 Изготовил и сдал: <b>' + workerName + '</b> (' + nowStr + ')'
+      text: '✅ <b>ЗАКАЗ № ' + orderNumR + ' ГОТОВ К МОНТАЖУ!</b>\\n👷 Изготовил: <b>' + workerName + '</b> (' + nowStr + ')\\n<i>Теперь можно нажать «🔧 Назначить монтаж».</i>'
     });
     updateOrderStatusInSheet(orderNumR, 'ready', 'Готов к выдаче', workerName);
-  } else if (dataStr.indexOf('tk_done:') === 0) {
-    var orderNumD = dataStr.slice('tk_done:'.length);
-    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '✅ Заказ № ' + orderNumD + ' уже изготовлен.' });
+    return;
   }
+
+  // 3. Назначить монтаж -> разблокирует «Связаться с клиентом»
+  if (dataStr.indexOf('tk_mplan:') === 0) {
+    var orderNumP = dataStr.slice('tk_mplan:'.length);
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🔧 Монтаж взят в работу! Нажмите «📞 Связаться с клиентом».' });
+    if (messageId) {
+      props.setProperty('ordmsg_' + orderNumP, String(messageId));
+      tgApi('editMessageReplyMarkup', { chat_id: chatId, message_id: messageId, reply_markup: buildKeyboard(orderNumP, 'mount_assigning') });
+    }
+    tgApi('sendMessage', {
+      chat_id: chatId,
+      reply_to_message_id: messageId,
+      parse_mode: 'HTML',
+      text: '🔧 <b>НАЗНАЧЕНИЕ МОНТАЖА — ЗАКАЗ № ' + orderNumP + '</b>\\n👷 Ответственный: <b>' + workerName + '</b> (' + nowStr + ')\\n<i>Нажмите «📞 Связаться с клиентом», чтобы получить номер телефона и согласовать дату.</i>'
+    });
+    updateOrderStatusInSheet(orderNumP, 'ready', 'Назначение монтажа', workerName);
+    return;
+  }
+
+  // 4. Связаться с клиентом -> показывает телефон из заказа и разблокирует «Монтаж назначен»
+  if (dataStr.indexOf('tk_contact:') === 0) {
+    var orderNumC = dataStr.slice('tk_contact:'.length);
+    var rec = findOrderInSheet(orderNumC);
+    var clientName = rec && rec.clientName ? rec.clientName : 'Не указано';
+    var clientPhone = rec && rec.clientPhone ? rec.clientPhone : 'Не указан';
+    var clientAddr = rec && rec.clientAddress ? rec.clientAddress : '—';
+    var digits = formatPhoneClean(clientPhone);
+    var telDisplay = digits.length >= 11 ? ('+' + digits) : clientPhone;
+
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '📞 Телефон клиента отправлен в чат!' });
+
+    var existingDate = props.getProperty('mdate_' + orderNumC) || '';
+    var nextStage = existingDate ? 'mount_scheduled' : 'mount_contacted';
+    if (messageId) {
+      props.setProperty('ordmsg_' + orderNumC, String(messageId));
+      tgApi('editMessageReplyMarkup', {
+        chat_id: chatId,
+        message_id: messageId,
+        reply_markup: buildKeyboard(orderNumC, nextStage, existingDate)
+      });
+    }
+
+    var contactBtns = [];
+    if (digits.length >= 11) {
+      contactBtns.push([
+        { text: '📲 Telegram клиента', url: 'https://t.me/+' + digits },
+        { text: '💬 WhatsApp клиента', url: 'https://wa.me/' + digits }
+      ]);
+    }
+    var contactPayload = {
+      chat_id: chatId,
+      reply_to_message_id: messageId,
+      parse_mode: 'HTML',
+      text: [
+        '📞 <b>КОНТАКТЫ КЛИЕНТА — ЗАКАЗ № ' + orderNumC + '</b>',
+        '👤 Заказчик: <b>' + clientName + '</b>',
+        '☎️ Телефон (нажмите для звонка): <b>' + telDisplay + '</b>',
+        '📍 Объект: <b>' + clientAddr + '</b>',
+        '',
+        '<i>После согласования даты с клиентом нажмите «📅 Монтаж назначен» под заказом.</i>'
+      ].join('\\n')
+    };
+    if (contactBtns.length > 0) {
+      contactPayload.reply_markup = { inline_keyboard: contactBtns };
+    }
+    tgApi('sendMessage', contactPayload);
+    return;
+  }
+
+  // 5. Монтаж назначен -> запрос даты монтажа (быстрые кнопки + ввод вручную)
+  if (dataStr.indexOf('tk_mdate:') === 0) {
+    var orderNumD = dataStr.slice('tk_mdate:'.length);
+    if (messageId) {
+      props.setProperty('ordmsg_' + orderNumD, String(messageId));
+    }
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '📅 Выберите дату монтажа или введите вручную' });
+    var promptRes = tgApi('sendMessage', {
+      chat_id: chatId,
+      reply_to_message_id: messageId,
+      parse_mode: 'HTML',
+      text: '📅 <b>ЗАКАЗ № ' + orderNumD + ' — УКАЖИТЕ ДАТУ МОНТАЖА</b>\\nВыберите дату ниже или нажмите <b>«✍️ Ввести дату вручную»</b> (можно также ответить на это сообщение текстом, например: <code>15.12.2026</code>):',
+      reply_markup: buildQuickDateKeyboard(orderNumD)
+    });
+    try {
+      var parsedPrompt = JSON.parse(promptRes.getContentText());
+      if (parsedPrompt && parsedPrompt.ok && parsedPrompt.result && parsedPrompt.result.message_id) {
+        props.setProperty('pmsg_' + chatId + '_' + parsedPrompt.result.message_id, JSON.stringify({
+          orderNum: orderNumD,
+          orderMsgId: messageId || props.getProperty('ordmsg_' + orderNumD) || ''
+        }));
+      }
+    } catch (e) {}
+    return;
+  }
+
+  // 5a. Быстрый выбор даты кнопкой
+  if (dataStr.indexOf('tk_sd:') === 0) {
+    var rest = dataStr.slice('tk_sd:'.length);
+    var sepIdx = rest.lastIndexOf(':');
+    if (sepIdx > 0) {
+      var ordKey = rest.slice(0, sepIdx);
+      var chosenDate = rest.slice(sepIdx + 1);
+      var ordMsgId = props.getProperty('ordmsg_' + ordKey) || '';
+      tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '📅 Дата монтажа сохранена: ' + chosenDate });
+      applyMountDate(chatId, ordMsgId, ordKey, chosenDate, workerName, messageId);
+    }
+    return;
+  }
+
+  // 5b. Ввести дату вручную (ForceReply — работает даже при включённом Privacy Mode в группах!)
+  if (dataStr.indexOf('tk_mmanual:') === 0) {
+    var ordKeyM = dataStr.slice('tk_mmanual:'.length);
+    var ordMsgIdM = props.getProperty('ordmsg_' + ordKeyM) || '';
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '✍️ Введите дату в ответ на сообщение бота' });
+    var frRes = tgApi('sendMessage', {
+      chat_id: chatId,
+      reply_to_message_id: messageId,
+      parse_mode: 'HTML',
+      text: '✍️ <b>ЗАКАЗ № ' + ordKeyM + '</b> — напишите дату монтажа в ответ на это сообщение (например: <b>15.12.2026</b> или <b>15.12 в 10:00</b>):',
+      reply_markup: { force_reply: true, selective: true, input_field_placeholder: 'Например: 15.12.2026' }
+    });
+    try {
+      var parsedFr = JSON.parse(frRes.getContentText());
+      if (parsedFr && parsedFr.ok && parsedFr.result && parsedFr.result.message_id) {
+        var metaJson = JSON.stringify({ orderNum: ordKeyM, orderMsgId: ordMsgIdM, promptMsgId: messageId });
+        props.setProperty('pmsg_' + chatId + '_' + parsedFr.result.message_id, metaJson);
+        props.setProperty('pusr_' + chatId + '_' + userId, metaJson);
+      }
+    } catch (e) {}
+    return;
+  }
+
+  // 6. Монтаж завершен -> объект сдан!
+  if (dataStr.indexOf('tk_mdone:') === 0) {
+    var orderNumF = dataStr.slice('tk_mdone:'.length);
+    var savedDate = props.getProperty('mdate_' + orderNumF) || '';
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🎉 Монтаж заказа № ' + orderNumF + ' завершён!' });
+    if (messageId) {
+      tgApi('editMessageReplyMarkup', {
+        chat_id: chatId,
+        message_id: messageId,
+        reply_markup: buildKeyboard(orderNumF, 'mount_completed', savedDate)
+      });
+    }
+    tgApi('sendMessage', {
+      chat_id: chatId,
+      reply_to_message_id: messageId,
+      parse_mode: 'HTML',
+      text: [
+        '🎉 <b>МОНТАЖ ЗАВЕРШЕН — ЗАКАЗ № ' + orderNumF + ' СДАН!</b>',
+        '👷 Бригада: <b>' + workerName + '</b> (' + nowStr + ')',
+        savedDate ? ('📅 Дата монтажа: <b>' + savedDate + '</b>') : ''
+      ].filter(Boolean).join('\\n')
+    });
+    updateOrderStatusInSheet(orderNumF, 'shipped', 'Отгружен / Закрыт', workerName, savedDate);
+    return;
+  }
+
+  if (dataStr.indexOf('tk_mplan_ok:') === 0) {
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '✅ Монтаж уже взят в работу. Используйте кнопки ниже.', show_alert: false });
+    return;
+  }
+  if (dataStr.indexOf('tk_mdone_ok:') === 0) {
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '🎉 Заказ полностью смонтирован и сдан!', show_alert: false });
+    return;
+  }
+  if (dataStr.indexOf('tk_done:') === 0) {
+    var orderNumDone = dataStr.slice('tk_done:'.length);
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: '✅ Заказ № ' + orderNumDone + ' изготовлен в цеху.' });
+    return;
+  }
+}
+
+function handleTelegramMessage(msg) {
+  if (!msg || !msg.text || !msg.chat) return;
+  var chatId = msg.chat.id;
+  var userId = msg.from ? msg.from.id : 0;
+  var props = PropertiesService.getScriptProperties();
+  var metaStr = null;
+  var replyId = msg.reply_to_message ? msg.reply_to_message.message_id : null;
+
+  if (replyId) {
+    metaStr = props.getProperty('pmsg_' + chatId + '_' + replyId);
+  }
+  if (!metaStr && userId) {
+    metaStr = props.getProperty('pusr_' + chatId + '_' + userId);
+  }
+  if (!metaStr) return;
+
+  try {
+    var meta = JSON.parse(metaStr);
+    if (replyId) props.deleteProperty('pmsg_' + chatId + '_' + replyId);
+    if (userId) props.deleteProperty('pusr_' + chatId + '_' + userId);
+    var from = msg.from || {};
+    var workerName = [from.first_name, from.last_name].filter(Boolean).join(' ') || from.username || 'Монтажная бригада';
+    applyMountDate(chatId, meta.orderMsgId, meta.orderNum, msg.text, workerName, meta.promptMsgId || null);
+  } catch (e) {}
 }
 
 function doPost(e) {
@@ -3279,14 +3712,15 @@ function doPost(e) {
     handleTelegramCallback(payload.callback_query);
     return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   }
+  if (payload.message) {
+    handleTelegramMessage(payload.message);
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  }
   if (payload.update_id) {
     return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   }
   var sheet = getTargetSheet();
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(['ID', 'Номер заказа', 'Дата', 'Статус', 'Клиент', 'Телефон', 'Адрес / Объект', 'Менеджер', 'Кол-во окон', 'Площадь (м2)', 'Сумма (руб)', 'Комментарий', 'Обновлено', 'JSON_DATA']);
-    sheet.getRange(1, 1, 1, 14).setFontWeight('bold').setBackground('#1b2430').setFontColor('#ffffff');
-  }
+  ensureHeaders(sheet);
   if (payload.action === 'delete') {
     var rows = sheet.getDataRange().getValues();
     for (var i = 1; i < rows.length; i++) {
@@ -3322,6 +3756,7 @@ function doPost(e) {
 
 function doGet(e) {
   var sheet = getTargetSheet();
+  ensureHeaders(sheet);
   var rows = sheet.getDataRange().getValues();
   var orders = [];
   for (var i = 1; i < rows.length; i++) {
@@ -3333,7 +3768,6 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({ ok: true, orders: orders.reverse() })).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Автоматические напоминания о сроках в цех 24/7 (запускается ежедневно в 09:00 сервером Google)
 function checkDeadlinesDaily() {
   var sheet = getTargetSheet();
   var rows = sheet.getDataRange().getValues();
@@ -3369,15 +3803,16 @@ function checkDeadlinesDaily() {
   }
 }
 
-// Запустите эту функцию 1 раз в Apps Script после публикации новой версии Web App!
 function setupTelegram24x7() {
+  var sheet = getTargetSheet();
+  ensureHeaders(sheet);
   var res = tgApi('setWebhook', { url: WEBAPP_URL, allowed_updates: ['callback_query', 'message'] });
-  Logger.log('setWebhook: ' + res.getContentText());
+  Logger.log('setWebhook (' + WEBAPP_URL + '): ' + res.getContentText());
   ScriptApp.getProjectTriggers().forEach(function(t) {
     if (t.getHandlerFunction() === 'checkDeadlinesDaily') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('checkDeadlinesDaily').timeBased().everyDays(1).atHour(9).create();
-  Logger.log('Daily 09:00 trigger created!');
+  Logger.log('Headers ensured & daily 09:00 trigger created!');
 }`;
 
         function initPersistence() {
@@ -4731,36 +5166,131 @@ function setupTelegram24x7() {
             return canvasToPngBlob(cnv);
         }
 
-        function buildWorkshopInlineKeyboard(orderNum, stage = 'sent') {
-            const safeKey = String(orderNum || 'Б/Н').trim().slice(0, 22) || 'Б/Н';
+        function buildWorkshopInlineKeyboard(orderNum, stage = 'sent', mountDate = '') {
+            const safeKey = String(orderNum || 'Б/Н').trim().slice(0, 18) || 'Б/Н';
+            const dateTag = mountDate ? String(mountDate).slice(0, 18) : '';
             if (stage === 'accepted') {
-                // После нажатия «Принят в производство»: заказ изготавливается, кнопка «Готово» становится активной
                 return {
                     inline_keyboard: [
                         [
-                            { text: '🛠 В производстве (изготавливается)', callback_data: `tk_working:${safeKey}` },
+                            { text: '🛠 В производстве', callback_data: `tk_working:${safeKey}` },
                             { text: '🟢 Готово', callback_data: `tk_ready:${safeKey}` }
+                        ],
+                        [
+                            { text: '🔒 Назначить монтаж', callback_data: `tk_l_mplan:${safeKey}` },
+                            { text: '🔒 Связаться с клиентом', callback_data: `tk_l_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: '🔒 Монтаж назначен', callback_data: `tk_l_mdate:${safeKey}` },
+                            { text: '🔒 Монтаж завершен', callback_data: `tk_l_mdone:${safeKey}` }
                         ]
                     ]
                 };
             }
             if (stage === 'ready') {
-                // После нажатия «Готово»: заказ полностью изготовлен
                 return {
                     inline_keyboard: [
                         [
                             { text: '✅ Принят в производство', callback_data: `tk_done:${safeKey}` },
-                            { text: '🏁 ГОТОВО (Заказ изготовлен)', callback_data: `tk_done:${safeKey}` }
+                            { text: '🏁 ГОТОВО', callback_data: `tk_done:${safeKey}` }
+                        ],
+                        [
+                            { text: '🔧 Назначить монтаж', callback_data: `tk_mplan:${safeKey}` },
+                            { text: '🔒 Связаться с клиентом', callback_data: `tk_l_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: '🔒 Монтаж назначен', callback_data: `tk_l_mdate:${safeKey}` },
+                            { text: '🔒 Монтаж завершен', callback_data: `tk_l_mdone:${safeKey}` }
                         ]
                     ]
                 };
             }
-            // Исходное состояние при поступлении заказа в цех: «Принят в производство» активна, «Готово» заблокирована
+            if (stage === 'mount_assigning') {
+                return {
+                    inline_keyboard: [
+                        [
+                            { text: '✅ Принят в производство', callback_data: `tk_done:${safeKey}` },
+                            { text: '🏁 ГОТОВО', callback_data: `tk_done:${safeKey}` }
+                        ],
+                        [
+                            { text: '✅ Назначить монтаж', callback_data: `tk_mplan_ok:${safeKey}` },
+                            { text: '📞 Связаться с клиентом', callback_data: `tk_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: '🔒 Монтаж назначен', callback_data: `tk_l_mdate:${safeKey}` },
+                            { text: '🔒 Монтаж завершен', callback_data: `tk_l_mdone:${safeKey}` }
+                        ]
+                    ]
+                };
+            }
+            if (stage === 'mount_contacted') {
+                return {
+                    inline_keyboard: [
+                        [
+                            { text: '✅ Принят в производство', callback_data: `tk_done:${safeKey}` },
+                            { text: '🏁 ГОТОВО', callback_data: `tk_done:${safeKey}` }
+                        ],
+                        [
+                            { text: '✅ Назначить монтаж', callback_data: `tk_mplan_ok:${safeKey}` },
+                            { text: '📞 Связаться с клиентом', callback_data: `tk_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: '📅 Монтаж назначен', callback_data: `tk_mdate:${safeKey}` },
+                            { text: '🔒 Монтаж завершен', callback_data: `tk_l_mdone:${safeKey}` }
+                        ]
+                    ]
+                };
+            }
+            if (stage === 'mount_scheduled') {
+                return {
+                    inline_keyboard: [
+                        [
+                            { text: '✅ Принят в производство', callback_data: `tk_done:${safeKey}` },
+                            { text: '🏁 ГОТОВО', callback_data: `tk_done:${safeKey}` }
+                        ],
+                        [
+                            { text: '✅ Назначить монтаж', callback_data: `tk_mplan_ok:${safeKey}` },
+                            { text: '📞 Связаться с клиентом', callback_data: `tk_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: dateTag ? `📅 Монтаж: ${dateTag}` : '📅 Монтаж назначен', callback_data: `tk_mdate:${safeKey}` },
+                            { text: '🏁 Монтаж завершен', callback_data: `tk_mdone:${safeKey}` }
+                        ]
+                    ]
+                };
+            }
+            if (stage === 'mount_completed') {
+                return {
+                    inline_keyboard: [
+                        [
+                            { text: '✅ Принят в производство', callback_data: `tk_done:${safeKey}` },
+                            { text: '🏁 ГОТОВО', callback_data: `tk_done:${safeKey}` }
+                        ],
+                        [
+                            { text: '✅ Назначить монтаж', callback_data: `tk_mplan_ok:${safeKey}` },
+                            { text: '📞 Связаться с клиентом', callback_data: `tk_contact:${safeKey}` }
+                        ],
+                        [
+                            { text: dateTag ? `📅 Монтаж: ${dateTag}` : '📅 Монтаж назначен', callback_data: `tk_mdone_ok:${safeKey}` },
+                            { text: '✅ МОНТАЖ ЗАВЕРШЕН', callback_data: `tk_mdone_ok:${safeKey}` }
+                        ]
+                    ]
+                };
+            }
+            // Исходное состояние при поступлении заказа в цех: активна только «Принят в производство», остальные 5 этапов заблокированы
             return {
                 inline_keyboard: [
                     [
                         { text: '▶️ Принят в производство', callback_data: `tk_accept:${safeKey}` },
-                        { text: '🔒 Готово (недоступно)', callback_data: `tk_locked:${safeKey}` }
+                        { text: '🔒 Готово', callback_data: `tk_l_ready:${safeKey}` }
+                    ],
+                    [
+                        { text: '🔒 Назначить монтаж', callback_data: `tk_l_mplan:${safeKey}` },
+                        { text: '🔒 Связаться с клиентом', callback_data: `tk_l_contact:${safeKey}` }
+                    ],
+                    [
+                        { text: '🔒 Монтаж назначен', callback_data: `tk_l_mdate:${safeKey}` },
+                        { text: '🔒 Монтаж завершен', callback_data: `tk_l_mdone:${safeKey}` }
                     ]
                 ]
             };
@@ -5288,18 +5818,28 @@ function setupTelegram24x7() {
                 const pdfFilename = `Раскрой_в_цех_Заказ_${cleanOrderNum}.pdf`;
 
                 const payObj = PAYMENT_LABELS[state.order.paymentStatus] || PAYMENT_LABELS.unpaid;
+                const uniqueBorderColors = [];
+                detailedItems.forEach(({ win }) => {
+                    const cObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
+                    if (cObj && cObj.name && !uniqueBorderColors.includes(cObj.name)) {
+                        uniqueBorderColors.push(cObj.name);
+                    }
+                });
+                const borderColorsText = uniqueBorderColors.join(', ') || 'Коричневый';
+
                 const pdfCaption = [
                     `📄 <b>ФАЙЛ РАСКРОЯ В ЦЕХ — ЗАКАЗ № ${state.order.number || 'Б/Н'} (${allPdfCanvases.length} стр.)</b>`,
                     `💳 Оплата: <b>${payObj.label} (подтверждена менеджером)</b>`,
                     `📅 Запуск: <b>${formatRuDate(state.order.startDate)}</b>  →  🔥 <b>СДАЧА ДО: ${formatRuDate(state.order.deadlineDate)} (14 дн.)</b>`,
                     `📍 Объект: <b>${state.order.clientAddress || '—'}</b> • Заказчик: <b>${state.order.clientName || '—'}</b>`,
                     `📐 Изделий: <b>${detailedItems.length} шт. (${summary.totalArea.toFixed(2)} м²)</b>`,
+                    `🎨 Кант: <b>${borderColorsText}</b>`,
                     state.order.comment ? `⚠️ Примечание: <b>${state.order.comment}</b>` : '',
                     ``,
-                    `👇 <i>Нажмите <b>«▶️ Принят в производство»</b>, чтобы начать изготовление и разблокировать кнопку <b>«Готово»</b>:</i>`
+                    `👇 <i>Нажмите <b>«▶️ Принят в производство»</b>, чтобы начать изготовление и разблокировать следующие этапы:</i>`
                 ].filter(Boolean).join('\n');
 
-                // Отправляем 1 общий PDF-документ с кнопками «▶️ Принят в производство» и «🔒 Готово (недоступно)»
+                // Отправляем 1 общий PDF-документ с кнопками этапов производства и монтажа
                 const docSent = await sendTelegramDocumentBlob(
                     pdfBlob,
                     pdfCaption,
@@ -5307,7 +5847,7 @@ function setupTelegram24x7() {
                     buildWorkshopInlineKeyboard(state.order.number || 'Б/Н', 'sent')
                 );
 
-                if (btnText) btnText.textContent = 'Оплата → В цех (14 дн.)';
+                if (btnText) btnText.textContent = 'В цех (14 дн.)';
                 if (docSent) {
                     showToast(`PDF-файл «${pdfFilename}» отправлен в Telegram цеха!`);
                 }
