@@ -740,9 +740,9 @@
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
                     <div>
                         <div class="text-xs font-bold uppercase text-emerald-800">Привязанная Google Таблица</div>
-                        <div class="text-xs font-mono text-emerald-700 truncate">ID: 1KsMMil7jG9TRZqlTiyv3JVE4BRniZ5drQzOYB_wCFA4 (TENTARKO — Журнал производства мягких окон)</div>
+                        <div class="text-xs font-mono text-emerald-700 truncate">ID: 1i30jrbygA21Wf8eFwJytkpoj3DAkMAUJ2d-g7l4pu3Q (TENTARKO — Журнал производства мягких окон)</div>
                     </div>
-                    <a href="https://docs.google.com/spreadsheets/d/1KsMMil7jG9TRZqlTiyv3JVE4BRniZ5drQzOYB_wCFA4/edit#gid=0" target="_blank" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg whitespace-nowrap transition">
+                    <a href="https://docs.google.com/spreadsheets/d/1i30jrbygA21Wf8eFwJytkpoj3DAkMAUJ2d-g7l4pu3Q/edit#gid=0" target="_blank" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg whitespace-nowrap transition">
                         Открыть таблицу ↗
                     </a>
                 </div>
@@ -1002,7 +1002,7 @@
             paid:    { label: 'Оплачен 100%', badge: 'bg-emerald-50 text-emerald-700 border-emerald-300' }
         };
 
-        const DEFAULT_GSHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A/exec';
+        const DEFAULT_GSHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwkWN3mUif8iiEXlg5J8X8YR4_j92Z5Jz7WOOALjg-SioCZWw01bkHVghLgtjt4SdMI/exec';
         const DEFAULT_TG_BOT_TOKEN = '9102690277:AAFqbNHbV2kGgv4iFWEnV-C3BPORBSuoVaQ';
         const DEFAULT_TG_CHAT_ID = '-5255256364';
 
@@ -3165,11 +3165,11 @@
         // =========================================================================
         // 10. БАЗА ЗАКАЗОВ (LOCALSTORAGE + СИНХРОНИЗАЦИЯ С GOOGLE ТАБЛИЦАМИ)
         // =========================================================================
-        const GOOGLE_SHEET_ID = '1KsMMil7jG9TRZqlTiyv3JVE4BRniZ5drQzOYB_wCFA4';
-        const GOOGLE_APPS_SCRIPT_TEMPLATE = `var SPREADSHEET_ID = '1KsMMil7jG9TRZqlTiyv3JVE4BRniZ5drQzOYB_wCFA4';
+        const GOOGLE_SHEET_ID = '1i30jrbygA21Wf8eFwJytkpoj3DAkMAUJ2d-g7l4pu3Q';
+        const GOOGLE_APPS_SCRIPT_TEMPLATE = `var SPREADSHEET_ID = '1i30jrbygA21Wf8eFwJytkpoj3DAkMAUJ2d-g7l4pu3Q';
 var TG_BOT_TOKEN = '9102690277:AAFqbNHbV2kGgv4iFWEnV-C3BPORBSuoVaQ';
 var TG_CHAT_ID = '-5255256364';
-var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A/exec';
+var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwkWN3mUif8iiEXlg5J8X8YR4_j92Z5Jz7WOOALjg-SioCZWw01bkHVghLgtjt4SdMI/exec';
 
 function getTargetSheet() {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -3394,7 +3394,8 @@ function setupTelegram24x7() {
                     ordersHistory = (JSON.parse(savedHistory) || []).filter(o => o.id !== 'demo_TO61112038' && o.number !== 'TO61112038');
                     localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(ordersHistory));
                 }
-                gsheetsWebhookUrl = localStorage.getItem(STORAGE_KEYS.GSHEETS_URL) || DEFAULT_GSHEETS_WEBHOOK_URL;
+                const savedGsUrl = localStorage.getItem(STORAGE_KEYS.GSHEETS_URL);
+                gsheetsWebhookUrl = (!savedGsUrl || savedGsUrl.includes('AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A')) ? DEFAULT_GSHEETS_WEBHOOK_URL : savedGsUrl;
                 localStorage.setItem(STORAGE_KEYS.GSHEETS_URL, gsheetsWebhookUrl);
                 tgBotToken = localStorage.getItem(STORAGE_KEYS.TG_TOKEN) || DEFAULT_TG_BOT_TOKEN;
                 tgChatId = localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || DEFAULT_TG_CHAT_ID;
