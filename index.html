@@ -4354,9 +4354,6 @@ function setupTelegram24x7() {
                 return;
             }
             try {
-                const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=100`);
-                const data = await res.json();
-
                 // Собираем все уникальные чаты (включая ранее обнаруженные), ставя ГРУППЫ (id < 0) на первое место
                 const chatsMap = new Map();
                 try {
@@ -4366,26 +4363,80 @@ function setupTelegram24x7() {
                     });
                 } catch (e) {}
 
-                if (data.ok && Array.isArray(data.result)) {
-                    data.result.forEach(upd => {
-                        cacheTelegramChatFromUpdate(upd);
-                        const c = upd.message?.chat || upd.my_chat_member?.chat || upd.chat_member?.chat || upd.channel_post?.chat || upd.callback_query?.message?.chat;
-                        if (c && c.id) {
-                            const isGroup = c.type === 'group' || c.type === 'supergroup' || c.type === 'channel' || Number(c.id) < 0;
-                            const title = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || String(c.id);
-                            chatsMap.set(String(c.id), {
-                                id: String(c.id),
-                                title,
-                                type: c.type,
-                                isGroup
-                            });
+                let webhookActive = false;
+                let tgApiError = '';
+                try {
+                    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=100`);
+                    const data = await res.json();
+                    if (data && data.ok && Array.isArray(data.result)) {
+                        data.result.forEach(upd => {
+                            cacheTelegramChatFromUpdate(upd);
+                            const c = upd.message?.chat || upd.my_chat_member?.chat || upd.chat_member?.chat || upd.channel_post?.chat || upd.callback_query?.message?.chat;
+                            if (c && c.id) {
+                                const isGroup = c.type === 'group' || c.type === 'supergroup' || c.type === 'channel' || Number(c.id) < 0;
+                                const title = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || String(c.id);
+                                chatsMap.set(String(c.id), {
+                                    id: String(c.id),
+                                    title,
+                                    type: c.type,
+                                    isGroup,
+                                    updatedAt: new Date().toISOString()
+                                });
+                            }
+                        });
+                    } else if (data && !data.ok) {
+                        tgApiError = String(data.description || '');
+                        if (data.error_code === 409 || /webhook is active/i.test(tgApiError)) {
+                            webhookActive = true;
                         }
-                    });
+                    }
+                } catch (tgErr) {
+                    console.warn('getUpdates error:', tgErr);
                 }
 
-                const allChats = Array.from(chatsMap.values()).sort((a, b) => (b.isGroup ? 1 : 0) - (a.isGroup ? 1 : 0));
+                // Если активен 24/7 вебхук (Telegram возвращает 409 на getUpdates) или используется основной бот — запрашиваем найденные чаты с сервера Apps Script
+                const gsUrl = (typeof gsheetsWebhookUrl === 'string' && gsheetsWebhookUrl) ? gsheetsWebhookUrl : DEFAULT_GSHEETS_WEBHOOK_URL;
+                if (gsUrl && (webhookActive || token === DEFAULT_TG_BOT_TOKEN)) {
+                    try {
+                        const sep = gsUrl.includes('?') ? '&' : '?';
+                        const whRes = await fetch(`${gsUrl}${sep}action=chats&t=${Date.now()}`);
+                        const whData = await whRes.json();
+                        if (whData && whData.ok && Array.isArray(whData.chats)) {
+                            let cached = {};
+                            try { cached = JSON.parse(localStorage.getItem(STORAGE_KEYS.TG_CHATS_CACHE) || '{}'); } catch (e) {}
+                            whData.chats.forEach(c => {
+                                if (!c || !c.id) return;
+                                const item = {
+                                    id: String(c.id),
+                                    title: String(c.title || c.id),
+                                    type: String(c.type || (c.isGroup ? 'group' : 'private')),
+                                    isGroup: Boolean(c.isGroup || Number(c.id) < 0),
+                                    updatedAt: c.updatedAt || ''
+                                };
+                                chatsMap.set(item.id, item);
+                                cached[item.id] = item;
+                            });
+                            localStorage.setItem(STORAGE_KEYS.TG_CHATS_CACHE, JSON.stringify(cached));
+                        }
+                    } catch (whErr) {
+                        console.warn('Apps Script chats fetch error:', whErr);
+                    }
+                }
+
+                const allChats = Array.from(chatsMap.values()).sort((a, b) => {
+                    const gDiff = (b.isGroup ? 1 : 0) - (a.isGroup ? 1 : 0);
+                    if (gDiff !== 0) return gDiff;
+                    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+                });
+
                 if (allChats.length === 0) {
-                    showToast('Добавьте бота в группу, напишите в ней /start и нажмите «Найти группу»');
+                    if (webhookActive && token === DEFAULT_TG_BOT_TOKEN) {
+                        showToast('Бот работает в режиме 24/7 (вебхук). Напишите /start в группе — бот сразу пришлёт ID и группа появится здесь!');
+                    } else if (webhookActive) {
+                        showToast('У этого бота активен webhook (Telegram блокирует getUpdates). Вставьте ID группы вручную или отключите webhook.');
+                    } else {
+                        showToast('Добавьте бота в группу, напишите в ней /start и нажмите «Найти группу»');
+                    }
                     return;
                 }
 
@@ -4394,7 +4445,9 @@ function setupTelegram24x7() {
                 const listEl = document.getElementById('tgDetectedChatsList');
                 if (box && listEl) {
                     box.classList.remove('hidden');
-                    listEl.innerHTML = allChats.map(c => `
+                    listEl.innerHTML = allChats.map(c => {
+                        const safeTitle = String(c.title || c.id).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return `
                         <button type="button" onclick="selectDetectedTgChat('${c.id}')" class="w-full text-left px-3 py-2 rounded-lg border transition flex items-center justify-between ${
                             c.isGroup
                                 ? 'bg-white border-sky-400 hover:bg-sky-100/70'
@@ -4404,14 +4457,15 @@ function setupTelegram24x7() {
                                 <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded ${
                                     c.isGroup ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
                                 }">${c.isGroup ? '👥 ГРУППА ЦЕХА' : '👤 ЛИЧНЫЙ ЧАТ'}</span>
-                                <span class="text-xs font-bold text-slate-900">${c.title}</span>
+                                <span class="text-xs font-bold text-slate-900">${safeTitle}</span>
                             </div>
                             <span class="font-mono text-xs font-bold text-sky-700">${c.id}</span>
                         </button>
-                    `).join('');
+                    `;
+                    }).join('');
                 }
 
-                // Автоматически выбираем первую найденную ГРУППУ (если группа есть)
+                // Автоматически выбираем самую свежую найденную ГРУППУ (если группа есть)
                 const firstGroup = allChats.find(c => c.isGroup) || allChats[0];
                 document.getElementById('inpTgChatId').value = firstGroup.id;
                 saveTelegramConfig();
@@ -4419,7 +4473,7 @@ function setupTelegram24x7() {
                 if (firstGroup.isGroup) {
                     showToast(`Выбрана группа: «${firstGroup.title}» (${firstGroup.id})`);
                 } else {
-                    showToast('Пока найден только личный чат. Добавьте бота в группу и напишите в ней /start');
+                    showToast('Пока найден только личный чат. Напишите /start в группе цеха и снова нажмите «Найти группу»');
                 }
             } catch (err) {
                 console.error(err);
