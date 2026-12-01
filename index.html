@@ -3043,7 +3043,25 @@
 
             printRoot.innerHTML = html;
             showToast('Сформированы листы А4 окон и отдельная страница канта для цеха');
-            setTimeout(() => window.print(), 120);
+            triggerPrintWithOrderTitle();
+        }
+
+        const APP_DEFAULT_TITLE = 'TENTARKO CAD — Инженерный раскрой и смета мягких окон';
+        function triggerPrintWithOrderTitle(customBase = '') {
+            const cleanName = String(customBase || state.order.number || 'БН')
+                .trim()
+                .replace(/[\\/:*?"<>|]+/g, '-') || 'БН';
+            document.title = cleanName;
+            const restoreTitle = () => {
+                document.title = APP_DEFAULT_TITLE;
+            };
+            window.addEventListener('afterprint', restoreTitle, { once: true });
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    if (document.hasFocus && document.hasFocus()) restoreTitle();
+                }, 500);
+            }, 120);
         }
 
         // =========================================================================
@@ -3183,7 +3201,7 @@
             });
 
             printRoot.innerHTML = html;
-            window.print();
+            triggerPrintWithOrderTitle();
         }
 
         function showToast(msg) {
