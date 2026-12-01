@@ -1170,15 +1170,18 @@
             const sideType = win.swivelType || 'plastic_match';
             const stepMm = Math.max(50, Number(win.step) || 400);
 
-            // Точный расчет координат: отступ от краев 25 мм и далее строго заданный шаг (с фиксацией крайнего угла и остатка)
-            const buildSteppedCoords = (fullLen, stepVal, offset = 25) => {
+            // Точный расчет координат: отступ от краев 25 мм и далее строго заданный шаг.
+            // Если предпоследний люверс попадает ближе 80 мм к крайнему (пересечение двух люверсов),
+            // предпоследний убираем и оставляем только крайний!
+            const buildSteppedCoords = (fullLen, stepVal, offset = 25, minGapMm = 80) => {
                 const endPos = fullLen - offset;
                 if (endPos <= offset + 1) {
                     return { coords: [Math.round((fullLen / 2) * 10) / 10], lastIntervalMm: 0 };
                 }
+                const safeMinGap = Math.max(25, Math.min(minGapMm, stepVal * 0.5));
                 const coords = [offset];
                 let current = offset;
-                while (current + stepVal < endPos - 0.5) {
+                while (current + stepVal <= endPos - safeMinGap + 0.01) {
                     current += stepVal;
                     coords.push(Math.round(current * 10) / 10);
                 }
