@@ -2865,12 +2865,13 @@
                         </div>
                     ` : ''}
 
-                    <h2 class="text-xs font-bold uppercase tracking-wider mb-2">1. Сводная таблица изделий, шага люверсов и комплектации (мм)</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-wider mb-2">1. Сводная таблица изделий, материала ПВХ, шага крепежа и комплектации (мм)</h2>
                     <table class="w-full text-[11px] border border-slate-300 border-collapse mb-5">
                         <thead>
                             <tr class="bg-slate-100 border-b border-slate-300">
                                 <th class="p-1.5 text-left">№</th>
                                 <th class="p-1.5 text-left">Габарит (Ш×В)</th>
+                                <th class="p-1.5 text-left">Материал ПВХ (рулон)</th>
                                 <th class="p-1.5 text-left">Шаг / отступ</th>
                                 <th class="p-1.5 text-left">Кант (цвет и размеры)</th>
                                 <th class="p-1.5 text-left">Фурнитура и молнии на окно</th>
@@ -2880,15 +2881,17 @@
                             ${validItems.map(({ win, idx, calc }) => {
                                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
-                                const topMountLbl = getMountTypeLabel(win.topMountType || 'eyelet10', colorObj.name.toLowerCase());
+                                const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
+                                const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
-                                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'plastic_match', colorObj.name.toLowerCase());
+                                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'none_no_pocket', colorObj.name.toLowerCase());
                                 return `
                                     <tr class="border-b border-slate-200">
                                         <td class="p-1.5 font-mono font-bold">№${idx + 1}</td>
                                         <td class="p-1.5 font-mono font-bold">${dimStr}</td>
+                                        <td class="p-1.5 font-mono text-[10px]"><b>ПВХ 700 мкм</b><br>рулон ${rollWidthM} м (${calc.rollWidth} мм)</td>
                                         <td class="p-1.5 font-mono">Отступ 25 мм • Шаг <b>${calc.stepMm} мм</b></td>
-                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name} (${colorObj.ral}):</b> верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}</td>
+                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}</td>
                                         <td class="p-1.5">Верх (${topMountLbl}): <b>${calc.eyeletsCount}</b>, Бока (${sideMountLbl}): <b>${calc.swivelsCount}</b>, Низ (${bottomMountLbl}): <b>${calc.bottomMountsCount}</b>, Ремни: <b>${calc.strapsCount}</b>${calc.zippersCount > 0 ? `, Молн: <b>${calc.zipperMeters} пог.м (${calc.zippersCount} шт)</b>` : ''}</td>
                                     </tr>
                                 `;
@@ -2896,7 +2899,7 @@
                         </tbody>
                     </table>
 
-                    <h2 class="text-xs font-bold uppercase tracking-wider mb-2">2. Суммарный расход окантовки и фурнитуры со склада (без цен)</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-wider mb-2">2. Суммарный расход ПВХ, окантовки и фурнитуры со склада (без цен)</h2>
                     <table class="w-full text-xs border border-slate-300 border-collapse">
                         <thead>
                             <tr class="bg-slate-100 border-b border-slate-300">
@@ -2907,7 +2910,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            ${(summary.allRows || summary.rows).filter(r => r.cat !== 'Производство' && r.cat !== 'Монтаж' && !String(r.name || '').startsWith('ПВХ 700 микрон')).map(r => `
+                            ${(summary.allRows || summary.rows).filter(r => r.cat !== 'Производство' && r.cat !== 'Монтаж').map(r => `
                                 <tr class="border-b border-slate-200">
                                     <td class="p-1.5 font-semibold">${r.cat}</td>
                                     <td class="p-1.5">${r.name}</td>
@@ -2923,9 +2926,10 @@
             // 2. Чертеж каждого окна НА ВСЮ СТРАНИЦУ А4 (без раскроя ПВХ пленки, кант вынесен на отдельную страницу)
             validItems.forEach(({ win, idx, calc }) => {
                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
-                const topMountLbl = getMountTypeLabel(win.topMountType || 'eyelet10', colorObj.name.toLowerCase());
+                const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
-                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'plastic_match', colorObj.name.toLowerCase());
+                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'none_no_pocket', colorObj.name.toLowerCase());
+                const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
                 const topLine = formatMountSideLine('Верх', topMountLbl, calc.topCoords, calc.stepMm, calc.topLastIntervalMm);
@@ -2936,7 +2940,7 @@
                 html += `
                     <div class="print-page-break p-3 font-sans text-slate-900">
                         <div class="flex justify-between items-center border-b-2 border-slate-900 pb-1.5 mb-2">
-                            <div class="font-bold text-base">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} (${colorObj.name} ${colorObj.ral})</div>
+                            <div class="font-bold text-base">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name}</div>
                             <div class="font-mono text-xs">Габарит: <strong>${dimHeaderStr}</strong> • Отступ от краев: <strong>25 мм</strong> • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
                         </div>
 
@@ -3706,19 +3710,48 @@ function handleTelegramMessage(msg) {
   } catch (e) {}
 }
 
+function isDuplicateTelegramUpdate(updateId) {
+  if (!updateId) return false;
+  var key = 'tg_upd_' + String(updateId);
+  var cache = CacheService.getScriptCache();
+  if (cache.get(key)) return true;
+  cache.put(key, '1', 21600); // 6 часов защита от повторов
+  return false;
+}
+
 function doPost(e) {
-  var payload = JSON.parse(e.postData.contents);
-  if (payload.callback_query) {
-    handleTelegramCallback(payload.callback_query);
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  var payload;
+  try {
+    payload = JSON.parse(e.postData.contents);
+  } catch (parseErr) {
+    return HtmlService.createHtmlOutput('ok');
   }
-  if (payload.message) {
-    handleTelegramMessage(payload.message);
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+
+  // Запросы от Telegram Webhook:
+  // 1) Дедупликация по update_id (гарантированно защищает от дублей сообщений)
+  // 2) Возвращаем HtmlService.createHtmlOutput('ok'), чтобы Google отдал HTTP 200 (а не 302 Found!)
+  if (payload.update_id || payload.callback_query || payload.message) {
+    try {
+      var lock = LockService.getScriptLock();
+      lock.tryLock(5000);
+      try {
+        if (isDuplicateTelegramUpdate(payload.update_id)) {
+          return HtmlService.createHtmlOutput('ok');
+        }
+        if (payload.callback_query) {
+          handleTelegramCallback(payload.callback_query);
+        } else if (payload.message) {
+          handleTelegramMessage(payload.message);
+        }
+      } finally {
+        try { lock.releaseLock(); } catch (le) {}
+      }
+    } catch (tgErr) {
+      Logger.log('Telegram webhook error: ' + tgErr);
+    }
+    return HtmlService.createHtmlOutput('ok');
   }
-  if (payload.update_id) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-  }
+
   var sheet = getTargetSheet();
   ensureHeaders(sheet);
   if (payload.action === 'delete') {
@@ -4627,16 +4660,17 @@ function setupTelegram24x7() {
 
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-            ctx.fillText('1. СВОДНАЯ ТАБЛИЦА ИЗДЕЛИЙ И ШАГА КРЕПЕЖА (ММ)', padX, cy);
+            ctx.fillText('1. СВОДНАЯ ТАБЛИЦА ИЗДЕЛИЙ, МАТЕРИАЛА ПВХ И ШАГА КРЕПЕЖА (ММ)', padX, cy);
             cy += 10;
 
             const tableW = W - padX * 2;
             const cols1 = [
-                { title: '№', w: 54 },
-                { title: 'Габарит (Ш×В)', w: 205 },
-                { title: 'Отступ / Шаг крепежа', w: 230 },
-                { title: 'Кант (цвет и размеры)', w: 325 },
-                { title: 'Фурнитура и молнии на окно', w: tableW - (54 + 205 + 230 + 325) }
+                { title: '№', w: 48 },
+                { title: 'Габарит (Ш×В)', w: 185 },
+                { title: 'ПВХ (рулон)', w: 175 },
+                { title: 'Отступ / Шаг', w: 196 },
+                { title: 'Кант (цвет и размеры)', w: 286 },
+                { title: 'Фурнитура и молнии на окно', w: tableW - (48 + 185 + 175 + 196 + 286) }
             ];
 
             const headerH = 28;
@@ -4650,7 +4684,7 @@ function setupTelegram24x7() {
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
             cols1.forEach((col) => {
-                ctx.fillText(col.title, cx + 8, cy + 18);
+                ctx.fillText(col.title, cx + 8, cy + 18, col.w - 14);
                 cx += col.w;
             });
             cy += headerH;
@@ -4659,11 +4693,12 @@ function setupTelegram24x7() {
             validItems.slice(0, 10).forEach(({ win, idx, calc }) => {
                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
-                const topMountLbl = getMountTypeLabel(win.topMountType || 'eyelet10', colorObj.name.toLowerCase());
+                const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
+                const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
-                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'plastic_match', colorObj.name.toLowerCase());
+                const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'none_no_pocket', colorObj.name.toLowerCase());
 
-                const borderLine1 = `${colorObj.name} (${colorObj.ral})`;
+                const borderLine1 = `${colorObj.name}`;
                 const borderLine2 = `верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}`;
 
                 const hwLine1 = `Верх (${topMountLbl}): ${calc.eyeletsCount}, Бока (${sideMountLbl}): ${calc.swivelsCount}`;
@@ -4683,21 +4718,28 @@ function setupTelegram24x7() {
                 ctx.fillText(dimStr, rx + 8, cy + 29, cols1[1].w - 14);
                 rx += cols1[1].w;
 
-                ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                ctx.fillText(`Отступ 25 мм • Шаг ${calc.stepMm} мм`, rx + 8, cy + 29, cols1[2].w - 14);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText('ПВХ 700 мкм', rx + 8, cy + 20, cols1[2].w - 14);
+                ctx.fillStyle = '#0369a1';
+                ctx.fillText(`рулон ${rollWidthM} м (${calc.rollWidth} мм)`, rx + 8, cy + 40, cols1[2].w - 14);
+                ctx.fillStyle = '#0f172a';
                 rx += cols1[2].w;
 
                 ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                ctx.fillText(borderLine1, rx + 8, cy + 20, cols1[3].w - 14);
-                ctx.fillStyle = '#475569';
-                ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                ctx.fillText(borderLine2, rx + 8, cy + 40, cols1[3].w - 14);
-                ctx.fillStyle = '#0f172a';
+                ctx.fillText(`Отступ 25 мм • Шаг ${calc.stepMm} мм`, rx + 8, cy + 29, cols1[3].w - 14);
                 rx += cols1[3].w;
 
                 ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                ctx.fillText(hwLine1, rx + 8, cy + 20, cols1[4].w - 14);
-                ctx.fillText(hwLine2, rx + 8, cy + 40, cols1[4].w - 14);
+                ctx.fillText(borderLine1, rx + 8, cy + 20, cols1[4].w - 14);
+                ctx.fillStyle = '#475569';
+                ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+                ctx.fillText(borderLine2, rx + 8, cy + 40, cols1[4].w - 14);
+                ctx.fillStyle = '#0f172a';
+                rx += cols1[4].w;
+
+                ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+                ctx.fillText(hwLine1, rx + 8, cy + 20, cols1[5].w - 14);
+                ctx.fillText(hwLine2, rx + 8, cy + 40, cols1[5].w - 14);
 
                 cy += rowH1;
             });
@@ -4706,7 +4748,7 @@ function setupTelegram24x7() {
 
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-            ctx.fillText('2. СУММАРНЫЙ РАСХОД ОКАНТОВКИ И ФУРНИТУРЫ СО СКЛАДА (БЕЗ ЦЕН)', padX, cy);
+            ctx.fillText('2. СУММАРНЫЙ РАСХОД ПВХ, ОКАНТОВКИ И ФУРНИТУРЫ СО СКЛАДА (БЕЗ ЦЕН)', padX, cy);
             cy += 10;
 
             const cols2 = [
@@ -4741,7 +4783,7 @@ function setupTelegram24x7() {
             cy += headerH;
 
             const warehouseRows = (summary.allRows || summary.rows).filter(
-                r => r.cat !== 'Производство' && r.cat !== 'Монтаж' && !String(r.name || '').startsWith('ПВХ 700 микрон')
+                r => r.cat !== 'Производство' && r.cat !== 'Монтаж'
             );
             const rowH2 = 26;
             warehouseRows.forEach((r) => {
@@ -4819,13 +4861,14 @@ function setupTelegram24x7() {
 
             ctx.fillStyle = '#0f172a';
             ctx.font = `bold 16px ${fontFamily}`;
-            const leftHeaderText = `В ЦЕХ • Окно №${idx + 1} из ${totalWindows} — Заказ ${state.order.number || 'Б/Н'} (${colorObj.name} ${colorObj.ral})`;
-            ctx.fillText(leftHeaderText, padX, cy, Math.floor(boxW * 0.48));
+            const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
+            const leftHeaderText = `В ЦЕХ • Окно №${idx + 1}/${totalWindows} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name}`;
+            ctx.fillText(leftHeaderText, padX, cy, Math.floor(boxW * 0.52));
 
             ctx.textAlign = 'right';
             ctx.font = `bold 16px ${fontFamily}`;
             const rightHeaderText = `Габарит: ${dimHeaderStr} • Отступ: 25 мм • Шаг: ${calc.stepMm} мм • ${calc.pocket > 0 ? `Карман: ${calc.pocket} мм` : 'Без кармана'}`;
-            ctx.fillText(rightHeaderText, W - padX, cy, Math.floor(boxW * 0.50));
+            ctx.fillText(rightHeaderText, W - padX, cy, Math.floor(boxW * 0.46));
             ctx.textAlign = 'left';
 
             cy += 12;
@@ -5819,13 +5862,19 @@ function setupTelegram24x7() {
 
                 const payObj = PAYMENT_LABELS[state.order.paymentStatus] || PAYMENT_LABELS.unpaid;
                 const uniqueBorderColors = [];
-                detailedItems.forEach(({ win }) => {
+                const uniquePvcRolls = [];
+                detailedItems.forEach(({ win, calc }) => {
                     const cObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                     if (cObj && cObj.name && !uniqueBorderColors.includes(cObj.name)) {
                         uniqueBorderColors.push(cObj.name);
                     }
+                    const rollStr = `рулон ${(calc.rollWidth / 1000).toFixed(1)} м (${calc.rollWidth} мм)`;
+                    if (!uniquePvcRolls.includes(rollStr)) {
+                        uniquePvcRolls.push(rollStr);
+                    }
                 });
                 const borderColorsText = uniqueBorderColors.join(', ') || 'Коричневый';
+                const pvcRollsText = uniquePvcRolls.join(', ') || 'рулон 1.4 м (1400 мм)';
 
                 const pdfCaption = [
                     `📄 <b>ФАЙЛ РАСКРОЯ В ЦЕХ — ЗАКАЗ № ${state.order.number || 'Б/Н'} (${allPdfCanvases.length} стр.)</b>`,
@@ -5833,6 +5882,7 @@ function setupTelegram24x7() {
                     `📅 Запуск: <b>${formatRuDate(state.order.startDate)}</b>  →  🔥 <b>СДАЧА ДО: ${formatRuDate(state.order.deadlineDate)} (14 дн.)</b>`,
                     `📍 Объект: <b>${state.order.clientAddress || '—'}</b> • Заказчик: <b>${state.order.clientName || '—'}</b>`,
                     `📐 Изделий: <b>${detailedItems.length} шт. (${summary.totalArea.toFixed(2)} м²)</b>`,
+                    `🎞 Материал ПВХ: <b>ПВХ 700 мкм — ${pvcRollsText}</b>`,
                     `🎨 Кант: <b>${borderColorsText}</b>`,
                     state.order.comment ? `⚠️ Примечание: <b>${state.order.comment}</b>` : '',
                     ``,
