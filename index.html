@@ -960,7 +960,9 @@
             strap: 180,
             zipper: 450,
             work_m2: 350,
-            mounting_m2: 500
+            mounting_m2: 500,
+            delivery: 0,
+            consumables: 0
         };
 
         function getMountTypeLabel(type, colorNameLower = 'в цвет') {
@@ -1891,7 +1893,9 @@
         // =========================================================================
         // 6. СВОДНАЯ СПЕЦИФИКАЦИЯ И СМЕТА ЗАКАЗА
         // =========================================================================
-        function calculateOrderSummary() {
+        function calculateOrderSummary(customWindows = null, customPrices = null) {
+            const targetWindows = Array.isArray(customWindows) ? customWindows : state.windows;
+            const activePrices = customPrices || prices;
             let totalArea = 0;
             let gross700_1400Area = 0;
             let gross700_2000Area = 0;
@@ -1919,7 +1923,7 @@
                 else eyeletsCount += count;
             };
 
-            state.windows.forEach(w => {
+            targetWindows.forEach(w => {
                 const c = calculateWindowEngineering(w);
                 if (!c) return;
 
@@ -2078,7 +2082,7 @@
                 rollGroups.forEach(g => {
                     if (g.area > 0) {
                         const qty = Math.round(g.area * 100) / 100;
-                        const unitPrice = Number(prices[g.key]) || 0;
+                        const unitPrice = Number(activePrices[g.key]) || 0;
                         estimateRows.push({
                             cat: 'Материалы',
                             name: `Мягкое окно ПВХ 700 мкм + окантовка 650 г/м² (${g.label})`,
@@ -2092,7 +2096,7 @@
 
                 // 2. Ремешки подвязочные (цена за шт ровно из прайс-листа)
                 if (strapsCount > 0) {
-                    const strapPrice = Number(prices.strap) || 0;
+                    const strapPrice = Number(activePrices.strap) || 0;
                     estimateRows.push({
                         cat: 'Комплектующие',
                         name: 'Ремешок подвязочный с фастексом (в цвет окантовки)',
@@ -2106,7 +2110,7 @@
                 // 3. Молнии дверные (расчет в погонных метрах ровно по цене из прайс-листа)
                 if (zipperMeters > 0) {
                     const zipperQty = Math.round(zipperMeters * 100) / 100;
-                    const zipperPrice = Number(prices.zipper) || 0;
+                    const zipperPrice = Number(activePrices.zipper) || 0;
                     estimateRows.push({
                         cat: 'Комплектующие',
                         name: `Молния дверная двусторонняя усиленная (${zippersTotalCount} шт.)`,
@@ -2118,7 +2122,7 @@
                 }
 
                 // 4. Монтаж (площадь * цена за м² ровно из прайс-листа)
-                const mountingRate = Number(prices.mounting_m2 ?? prices.mounting ?? 0);
+                const mountingRate = Number(activePrices.mounting_m2 ?? activePrices.mounting ?? 0);
                 if (mountingRate > 0) {
                     const mountingTotal = Math.round(areaQty * mountingRate);
                     estimateRows.push({
@@ -2128,6 +2132,32 @@
                         unit: 'м²',
                         price: mountingRate,
                         sum: mountingTotal
+                    });
+                }
+
+                // 5. Доставка на объект (из прайс-листа)
+                const deliveryPrice = Number(activePrices.delivery ?? 0);
+                if (deliveryPrice > 0) {
+                    estimateRows.push({
+                        cat: 'Доставка',
+                        name: 'Доставка на объект',
+                        qty: 1,
+                        unit: 'усл.',
+                        price: deliveryPrice,
+                        sum: Math.round(deliveryPrice)
+                    });
+                }
+
+                // 6. Расходные материалы (из прайс-листа)
+                const consumablesPrice = Number(activePrices.consumables ?? 0);
+                if (consumablesPrice > 0) {
+                    estimateRows.push({
+                        cat: 'Расходники',
+                        name: 'Расходные материалы',
+                        qty: 1,
+                        unit: 'компл.',
+                        price: consumablesPrice,
+                        sum: Math.round(consumablesPrice)
                     });
                 }
             }
@@ -2816,13 +2846,15 @@
                     film700_2600: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 2.6 м (₽ / м²)',
                     strap: 'Ремешок подвязочный с фастексом (₽ / шт)',
                     zipper: 'Молния дверная двусторонняя (₽ / пог.м)',
-                    mounting_m2: 'Монтаж мягких окон на объекте (₽ / м²)'
+                    mounting_m2: 'Монтаж мягких окон на объекте (₽ / м²)',
+                    delivery: 'Доставка на объект (₽ / заказ)',
+                    consumables: 'Расходные материалы (₽ / заказ)'
                 };
 
                 document.getElementById('pricesFormContainer').innerHTML = Object.keys(labels).map(key => `
                     <div class="flex items-center justify-between gap-4">
                         <label class="text-xs font-medium text-slate-700">${labels[key]}</label>
-                        <input type="number" min="0" step="1" value="${prices[key]}" oninput="updatePrice('${key}', Number(this.value))" onchange="updatePrice('${key}', Number(this.value))" class="w-28 px-3 py-1.5 text-right font-mono font-bold text-sm border border-slate-300 rounded-lg">
+                        <input type="number" min="0" step="1" value="${prices[key] ?? 0}" oninput="updatePrice('${key}', Number(this.value))" onchange="updatePrice('${key}', Number(this.value))" class="w-28 px-3 py-1.5 text-right font-mono font-bold text-sm border border-slate-300 rounded-lg">
                     </div>
                 `).join('');
 
@@ -2833,6 +2865,7 @@
                 modal.classList.remove('flex');
                 localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
                 renderAll();
+                renderHistoryTable();
                 showToast('Прайс-лист сохранен и применен к смете');
             }
         }
@@ -2841,6 +2874,7 @@
             prices[key] = Math.max(0, Number(val) || 0);
             localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
             renderAll();
+            renderHistoryTable();
         }
 
         function resetDefaultPrices() {
@@ -2848,6 +2882,7 @@
             localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
             togglePricesModal();
             togglePricesModal();
+            renderHistoryTable();
             showToast('Расценки сброшены к базовым');
         }
 
@@ -4121,6 +4156,31 @@ function setupTelegram24x7() {
             modal.classList.remove('flex');
         }
 
+        function getLiveOrderSummary(o) {
+            if (!o) return { totalCost: 0, totalArea: 0, windowsCount: 0 };
+            const isCurrent = Boolean(
+                (o.id && state.order.id && o.id === state.order.id) ||
+                (!state.order.id && o.number && state.order.number && String(o.number).trim().toLowerCase() === String(state.order.number).trim().toLowerCase())
+            );
+            const winSource = isCurrent
+                ? state.windows
+                : (Array.isArray(o.windows) && o.windows.length > 0 ? o.windows : null);
+            if (winSource && winSource.length > 0) {
+                const live = calculateOrderSummary(winSource, prices);
+                const validCount = winSource.filter(w => calculateWindowEngineering(w) !== null).length;
+                return {
+                    totalCost: live.totalCost,
+                    totalArea: live.totalArea,
+                    windowsCount: validCount || o.windowsCount || 0
+                };
+            }
+            return {
+                totalCost: Number(o.totalCost || 0),
+                totalArea: Number(o.totalArea || 0),
+                windowsCount: Number(o.windowsCount || 0)
+            };
+        }
+
         function renderHistoryTable() {
             const query = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('historyStatusFilter')?.value || 'all';
@@ -4134,8 +4194,9 @@ function setupTelegram24x7() {
                 return haystack.includes(query);
             });
 
-            const totalSum = filtered.reduce((acc, o) => acc + (Number(o.totalCost) || 0), 0);
-            const totalArea = filtered.reduce((acc, o) => acc + (Number(o.totalArea) || 0), 0);
+            const liveByOrder = filtered.map(o => ({ o, live: getLiveOrderSummary(o) }));
+            const totalSum = liveByOrder.reduce((acc, item) => acc + item.live.totalCost, 0);
+            const totalArea = liveByOrder.reduce((acc, item) => acc + item.live.totalArea, 0);
 
             const statsBar = document.getElementById('historyStatsBar');
             if (statsBar) {
@@ -4163,7 +4224,7 @@ function setupTelegram24x7() {
                 return;
             }
 
-            tbody.innerHTML = filtered.map(o => {
+            tbody.innerHTML = liveByOrder.map(({ o, live }) => {
                 const st = ORDER_STATUSES[o.status] || ORDER_STATUSES.calc;
                 const statusOptionsHtml = Object.keys(ORDER_STATUSES).map(k => `
                     <option value="${k}" ${o.status === k ? 'selected' : ''}>${ORDER_STATUSES[k].label}</option>
@@ -4171,7 +4232,9 @@ function setupTelegram24x7() {
 
                 const payInfo = PAYMENT_LABELS[o.paymentStatus] || PAYMENT_LABELS.unpaid;
                 const paidVal = Number(o.paidAmount || 0);
-                const totalVal = Number(o.totalCost || 0);
+                const totalVal = live.totalCost;
+                const areaVal = live.totalArea;
+                const winsCountVal = live.windowsCount;
                 const remDays = getDaysRemaining(o.deadlineDate);
 
                 let deadlineCellHtml = `<div class="font-mono text-xs text-slate-500">Расчет: ${formatRuDate(o.date)}</div>`;
@@ -4213,8 +4276,8 @@ function setupTelegram24x7() {
                             <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}</div>
                         </td>
                         <td class="py-3 px-3 text-center font-mono">
-                            <span class="font-bold text-slate-900">${o.windowsCount || 0} шт</span>
-                            <span class="block text-[11px] text-slate-500">${Number(o.totalArea || 0).toFixed(2)} м²</span>
+                            <span class="font-bold text-slate-900">${winsCountVal} шт</span>
+                            <span class="block text-[11px] text-slate-500">${areaVal.toFixed(2)} м²</span>
                         </td>
                         <td class="py-3 px-4 text-right font-mono">
                             <div class="font-bold text-slate-900">${totalVal.toLocaleString('ru-RU')} ₽</div>
@@ -6072,11 +6135,14 @@ function setupTelegram24x7() {
                 return;
             }
             const headers = ['ID', 'Номер заказа', 'Дата', 'Статус', 'Клиент', 'Телефон', 'Адрес', 'Менеджер', 'Окон (шт)', 'Площадь (м2)', 'Сумма (руб)', 'Комментарий'];
-            const rows = ordersHistory.map(o => [
-                o.id, o.number, o.date, (ORDER_STATUSES[o.status]?.label || o.status),
-                o.clientName, o.clientPhone, o.clientAddress, o.manager,
-                o.windowsCount, o.totalArea, o.totalCost, o.comment
-            ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+            const rows = ordersHistory.map(o => {
+                const live = getLiveOrderSummary(o);
+                return [
+                    o.id, o.number, o.date, (ORDER_STATUSES[o.status]?.label || o.status),
+                    o.clientName, o.clientPhone, o.clientAddress, o.manager,
+                    live.windowsCount, live.totalArea, live.totalCost, o.comment
+                ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
+            });
 
             const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

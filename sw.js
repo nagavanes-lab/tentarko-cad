@@ -1,4 +1,4 @@
-const CACHE_NAME = "tentarko-cad-v20";
+const CACHE_NAME = "tentarko-cad-v21";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
