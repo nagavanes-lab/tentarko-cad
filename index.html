@@ -139,9 +139,12 @@
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 10mm;
+                margin: 8mm;
             }
-            body {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
                 background: #ffffff !important;
                 color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
@@ -151,6 +154,32 @@
             .print-only { display: block !important; }
             .print-page-break { page-break-before: always; break-before: page; }
             .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
+            .print-window-sheet {
+                height: 184mm !important;
+                max-height: 184mm !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .print-window-svg-box {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                overflow: hidden !important;
+            }
+            .print-window-svg-box svg {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: 100% !important;
+                max-height: 100% !important;
+                display: block !important;
+            }
         }
     </style>
 </head>
@@ -2941,17 +2970,17 @@
                 const rightLine = formatMountSideLine('Право (от верха)', sideMountLbl, calc.sideAllCoordsRight, calc.stepMm, calc.sideLastIntervalRightMm);
 
                 html += `
-                    <div class="print-page-break p-3 font-sans text-slate-900">
-                        <div class="flex justify-between items-center border-b-2 border-slate-900 pb-1.5 mb-2">
-                            <div class="font-bold text-base">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name}</div>
-                            <div class="font-mono text-xs">Габарит: <strong>${dimHeaderStr}</strong> • Отступ от краев: <strong>25 мм</strong> • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
+                    <div class="print-page-break print-window-sheet p-2 font-sans text-slate-900">
+                        <div class="shrink-0 flex justify-between items-center gap-3 border-b-2 border-slate-900 pb-1.5 mb-1.5">
+                            <div class="font-bold text-sm leading-tight">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name}</div>
+                            <div class="font-mono text-[11px] text-right shrink-0">Габарит: <strong>${dimHeaderStr}</strong> • Отступ: <strong>25 мм</strong> • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
                         </div>
 
-                        <div class="w-full border border-slate-300 rounded p-2 bg-white">
+                        <div class="print-window-svg-box w-full border border-slate-300 rounded p-1.5 bg-white">
                             ${buildWindowSVG(win, calc, true, true)}
                         </div>
 
-                        <div class="mt-2 border border-slate-300 rounded p-2.5 bg-slate-50 grid grid-cols-12 gap-3 text-[10px] font-mono leading-snug">
+                        <div class="shrink-0 print-avoid-break mt-1.5 border border-slate-300 rounded p-2 bg-slate-50 grid grid-cols-12 gap-3 text-[10px] font-mono leading-snug">
                             <div class="col-span-9 space-y-0.5">
                                 <div><b>${topLine}</b></div>
                                 <div><b>${botLine}</b></div>
@@ -3125,7 +3154,7 @@
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
                 html += `
-                    <div class="print-page-break p-4 font-sans text-slate-900">
+                    <div class="print-page-break print-avoid-break p-3 font-sans text-slate-900">
                         <div class="flex justify-between items-center border-b border-slate-400 pb-2 mb-3">
                             <div class="font-bold text-base">Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'}</div>
                             <div class="font-mono text-xs">Габарит: <strong>${dimHeaderStr}</strong> • Площадь: <strong>${calc.grossAreaM2.toFixed(2)} м²</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
@@ -5008,8 +5037,9 @@ function setupTelegram24x7() {
             }
             footerH = Math.min(340, footerH);
 
-            // Чертеж окна занимает всё оставшееся пространство листа A4 над нижней ведомостью
-            const boxH = H - cy - footerH - 22;
+            // Чертеж окна занимает всё оставшееся пространство листа A4 над нижней ведомостью (с безопасным полем снизу 32px ~7мм для принтеров)
+            const bottomSafeMargin = 32;
+            const boxH = H - cy - footerH - (bottomSafeMargin + 10);
 
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(padX, cy, boxW, boxH);
