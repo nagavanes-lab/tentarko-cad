@@ -212,27 +212,37 @@
                 </div>
 
                 <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                    <button onclick="openCalendarModal()" class="h-8 sm:h-9 px-2 sm:px-3.5 rounded-lg bg-slate-850 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold transition border border-slate-700 flex items-center gap-1 sm:gap-2" title="Открыть календарь производства и монтажа">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span class="hidden xs:inline sm:inline">Календарь</span>
+                    </button>
+
                     <button onclick="openHistoryModal()" class="h-8 sm:h-9 px-2 sm:px-3.5 rounded-lg bg-slate-850 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold transition border border-slate-700 flex items-center gap-1 sm:gap-2" title="Открыть журнал всех заказов">
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                         <span class="hidden xs:inline sm:inline">База</span>
                         <span id="historyCountBadge" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-brand-500 text-slate-900 rounded-full leading-none">0</span>
                     </button>
 
-                    <button onclick="openGSheetsModal()" class="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1.5" title="Настройка синхронизации с Google Таблицей">
+                    <button onclick="openGSheetsModal()" class="manager-only h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1.5" title="Настройка синхронизации с Google Таблицей">
                         <span id="gsheetsStatusDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
                         <span class="hidden md:inline">Google Таблица</span>
                         <span class="md:hidden text-[10px] font-mono">Табл</span>
                     </button>
 
-                    <button onclick="openTelegramModal()" class="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1.5" title="Настройка Telegram-уведомлений в цех">
+                    <button onclick="openTelegramModal()" class="manager-only h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1.5" title="Настройка Telegram-уведомлений в цех">
                         <span id="tgStatusDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
                         <span class="hidden md:inline">Telegram Цех</span>
                         <span class="md:hidden text-[10px] font-mono">TG</span>
                     </button>
 
-                    <button onclick="togglePricesModal()" class="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1" title="Настройка расценок материалов и работ">
+                    <button onclick="togglePricesModal()" class="manager-only h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1" title="Настройка расценок материалов и работ">
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="hidden md:inline">Прайс-лист</span>
+                    </button>
+
+                    <button onclick="openPinSettingsModal()" class="manager-only h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-300 text-[11px] sm:text-xs font-medium transition border border-slate-700 flex items-center gap-1" title="PIN-код менеджера и ссылка для цеха">
+                        <span>🔒</span>
+                        <span class="hidden lg:inline">PIN</span>
                     </button>
                 </div>
             </div>
@@ -898,6 +908,120 @@
         </div>
     </div>
 
+    <!-- МОДАЛЬНОЕ ОКНО: КАЛЕНДАРЬ ПРОИЗВОДСТВА И МОНТАЖА -->
+    <div id="calendarModal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs hidden items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-6xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-6 bg-emerald-400 rounded-full"></span>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-lg leading-tight">📅 Календарь заказов — Производство и Монтаж</h3>
+                        <p class="text-[11px] text-slate-400">Сроки сдачи в цеху (+14 дн.), назначенные монтажи и клик по заказу для открытия раскроя</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="fetchOrdersFromGSheets().then(() => renderCalendarModal())" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                        🔄 Обновить
+                    </button>
+                    <button onclick="closeCalendarModal()" class="ml-1 text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                </div>
+            </div>
+
+            <!-- Навигация по месяцам и фильтры -->
+            <div class="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="shiftCalendarMonth(-1)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition">◀</button>
+                    <div id="calendarMonthTitle" class="min-w-[145px] text-center font-bold text-sm sm:text-base text-slate-900 capitalize">Декабрь 2026</div>
+                    <button onclick="shiftCalendarMonth(1)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition">▶</button>
+                    <button onclick="jumpCalendarToday()" class="ml-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">Сегодня</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <button type="button" onclick="setCalendarFilter('all')" id="calFilter_all" class="px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white transition">Все</button>
+                    <button type="button" onclick="setCalendarFilter('deadline')" id="calFilter_deadline" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">🟠 Сдача (цех)</button>
+                    <button type="button" onclick="setCalendarFilter('mount')" id="calFilter_mount" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">🔧 Монтаж</button>
+                </div>
+                <div class="hidden lg:flex items-center gap-3 text-[11px] text-slate-600 font-medium">
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></span>Сдача</span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-500 mr-1"></span>Монтаж</span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Готово/Сдан</span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1"></span>Просрочен</span>
+                </div>
+            </div>
+
+            <!-- Сетка календаря + панель выбранного заказа -->
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
+                <div class="hidden sm:grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-slate-500 pb-1">
+                    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div class="text-rose-500">Сб</div><div class="text-rose-500">Вс</div>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-7 gap-1.5"></div>
+
+                <!-- Карточка выбранного заказа -->
+                <div id="calendarSelectedCard" class="hidden bg-slate-50 border-2 border-brand-400 rounded-xl p-4 shadow-xs"></div>
+            </div>
+
+            <div class="px-4 sm:px-6 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <span id="calendarStatsSummary">Заказов в этом месяце: 0</span>
+                <button onclick="closeCalendarModal()" class="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН ВХОДА ПО PIN-КОДУ (МЕНЕДЖЕР) -->
+    <div id="managerPinOverlay" class="fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden p-6 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 text-brand-400 flex items-center justify-center text-2xl font-bold shadow">🔒</div>
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">TENTARKO CAD — Менеджер</h2>
+                <p class="text-xs text-slate-500 mt-1">Введите PIN-код для доступа к ценам и редактированию базы</p>
+            </div>
+            <form onsubmit="event.preventDefault(); submitManagerPin();" class="space-y-3">
+                <input type="password" inputmode="numeric" id="inpManagerPin" autocomplete="off" placeholder="Введите PIN-код" class="w-full h-12 px-4 text-center text-xl font-mono font-bold tracking-[0.35em] bg-slate-50 border-2 border-slate-300 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white">
+                <div id="managerPinError" class="hidden text-xs font-bold text-rose-600">Неверный PIN-код. Попробуйте снова.</div>
+                <button type="submit" class="w-full h-11 rounded-xl bg-brand-500 hover:bg-brand-600 text-slate-900 font-extrabold text-sm transition shadow-sm">
+                    Войти как менеджер
+                </button>
+            </form>
+            <div class="pt-3 border-t border-slate-200 space-y-2">
+                <a href="./ceh.html" class="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <span>🛠 Перейти в режим Цеха (без PIN и без цен)</span>
+                </a>
+                <p class="text-[11px] text-slate-400">Для цеха всегда открыта отдельная страница <span class="font-mono font-semibold text-slate-600">ceh.html</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКА PIN-КОДА И ССЫЛКА ДЛЯ ЦЕХА -->
+    <div id="pinSettingsModal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm">🔒 Доступ менеджера и ссылка для Цеха</h3>
+                <button onclick="closePinSettingsModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs text-slate-700">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+                    <div class="font-bold text-emerald-900">🛠 Отдельная ссылка для сотрудников цеха (без цен):</div>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="workshopLinkDisplay" readonly value="https://nagavanes-lab.github.io/tentarko-cad/ceh.html" class="flex-1 px-2.5 py-1.5 font-mono text-[11px] bg-white border border-emerald-300 rounded-lg text-slate-800">
+                        <button type="button" onclick="copyWorkshopLink()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg shrink-0">Копировать</button>
+                    </div>
+                    <p class="text-[11px] text-emerald-800">В цеху видны раскрой, календарь, ФИО/телефон и база (только просмотр), но полностью скрыты все цены и редактирование базы.</p>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-slate-200">
+                    <label class="block font-bold text-slate-800">Сменить PIN-код менеджера (на этом устройстве):</label>
+                    <div class="flex gap-2">
+                        <input type="text" inputmode="numeric" id="inpNewManagerPin" placeholder="Новый PIN (напр. 2026)" class="flex-1 px-3 py-2 font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg">
+                        <button type="button" onclick="saveNewManagerPin()" class="px-3.5 py-2 bg-brand-500 hover:bg-brand-600 text-slate-900 font-bold rounded-lg">Сохранить</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+                <button type="button" onclick="lockManagerSession()" class="text-xs font-bold text-rose-600 hover:text-rose-700 underline">🔒 Заблокировать (выйти)</button>
+                <button type="button" onclick="closePinSettingsModal()" class="px-4 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-lg">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
     <!-- МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ БЫСТРОГО ДОСТУПА (ДЛЯ IPHONE И ANDROID) -->
     <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-800 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom,4px)+6px)] no-print shadow-2xl">
         <div class="grid grid-cols-5 gap-1">
@@ -928,6 +1052,8 @@
     <div id="printDocumentRoot" class="hidden print-only"></div>
 
     <script>
+        const WORKSHOP_MODE = false;
+        const DEFAULT_MANAGER_PIN = '1234';
         // =========================================================================
         // 1. КОНФИГУРАЦИЯ, ПРАЙС-ЛИСТ И ЦВЕТА
         // =========================================================================
@@ -2415,29 +2541,50 @@
             }
 
             const summary = calculateOrderSummary();
-            document.getElementById('summaryTotalArea').textContent = `${summary.totalArea.toFixed(2)} м²`;
-            document.getElementById('summaryTotalCost').textContent = `${summary.totalCost.toLocaleString('ru-RU')} ₽`;
+            const sumAreaEl = document.getElementById('summaryTotalArea');
+            if (sumAreaEl) sumAreaEl.textContent = `${summary.totalArea.toFixed(2)} м²`;
+            const sumCostEl = document.getElementById('summaryTotalCost');
+            if (sumCostEl && !WORKSHOP_MODE) sumCostEl.textContent = `${summary.totalCost.toLocaleString('ru-RU')} ₽`;
             renderPaymentAndDeadlineBar(summary.totalCost);
 
             const summaryBody = document.getElementById('summaryTableBody');
-            if (summary.rows.length === 0) {
-                summaryBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">Заполните размеры окон в миллиметрах для автоматического расчета сметы</td></tr>`;
-            } else {
-                summaryBody.innerHTML = summary.rows.map(row => `
-                    <tr class="hover:bg-slate-50/80 transition align-top sm:align-middle">
-                        <td class="hidden sm:table-cell py-3 px-4">
-                            <span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 text-slate-700">${row.cat}</span>
-                        </td>
-                        <td class="py-2.5 sm:py-3 px-3 sm:px-4 font-medium text-slate-900 leading-normal">
-                            <div>${row.name}</div>
-                            <div class="sm:hidden text-[11px] font-mono text-slate-500 mt-0.5">${row.qty} ${row.unit} × ${row.price.toLocaleString('ru-RU')} ₽</div>
-                        </td>
-                        <td class="hidden sm:table-cell py-2.5 sm:py-3 px-2 sm:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${row.qty} <span class="md:hidden text-[10px] font-normal text-slate-500">${row.unit}</span></td>
-                        <td class="hidden md:table-cell py-3 px-4 text-center font-mono text-xs text-slate-500">${row.unit}</td>
-                        <td class="hidden sm:table-cell py-3 px-3 sm:px-4 text-right font-mono text-slate-600 whitespace-nowrap">${row.price.toLocaleString('ru-RU')} ₽</td>
-                        <td class="py-2.5 sm:py-3 px-3 sm:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${row.sum.toLocaleString('ru-RU')} ₽</td>
-                    </tr>
-                `).join('');
+            if (summaryBody && !WORKSHOP_MODE) {
+                if (summary.rows.length === 0) {
+                    summaryBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">Заполните размеры окон в миллиметрах для автоматического расчета сметы</td></tr>`;
+                } else {
+                    summaryBody.innerHTML = summary.rows.map(row => `
+                        <tr class="hover:bg-slate-50/80 transition align-top sm:align-middle">
+                            <td class="hidden sm:table-cell py-3 px-4">
+                                <span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 text-slate-700">${row.cat}</span>
+                            </td>
+                            <td class="py-2.5 sm:py-3 px-3 sm:px-4 font-medium text-slate-900 leading-normal">
+                                <div>${row.name}</div>
+                                <div class="sm:hidden text-[11px] font-mono text-slate-500 mt-0.5">${row.qty} ${row.unit} × ${row.price.toLocaleString('ru-RU')} ₽</div>
+                            </td>
+                            <td class="hidden sm:table-cell py-2.5 sm:py-3 px-2 sm:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${row.qty} <span class="md:hidden text-[10px] font-normal text-slate-500">${row.unit}</span></td>
+                            <td class="hidden md:table-cell py-3 px-4 text-center font-mono text-xs text-slate-500">${row.unit}</td>
+                            <td class="hidden sm:table-cell py-3 px-3 sm:px-4 text-right font-mono text-slate-600 whitespace-nowrap">${row.price.toLocaleString('ru-RU')} ₽</td>
+                            <td class="py-2.5 sm:py-3 px-3 sm:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${row.sum.toLocaleString('ru-RU')} ₽</td>
+                        </tr>
+                    `).join('');
+                }
+            } else if (summaryBody && WORKSHOP_MODE) {
+                // В режиме Цеха выводим только расход материалов и фурнитуры со склада (БЕЗ ЦЕН!)
+                const whRows = (summary.allRows || []).filter(r => r.cat !== 'Производство' && r.cat !== 'Монтаж');
+                if (whRows.length === 0) {
+                    summaryBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-xs text-slate-400">Заполните размеры окон в миллиметрах для расчёта расхода материалов</td></tr>`;
+                } else {
+                    summaryBody.innerHTML = whRows.map(row => `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="hidden sm:table-cell py-2.5 px-4">
+                                <span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded bg-slate-100 text-slate-700">${row.cat}</span>
+                            </td>
+                            <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-900">${row.name}</td>
+                            <td class="py-2.5 px-3 sm:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${row.qty}</td>
+                            <td class="py-2.5 px-3 sm:px-4 text-center font-mono text-xs text-slate-500">${row.unit}</td>
+                        </tr>
+                    `).join('');
+                }
             }
         }
 
@@ -2534,7 +2681,7 @@
                 paymentStatus: 'unpaid', paidAmount: 0, startDate: '', deadlineDate: ''
             };
             syncOrderInputsFromState();
-            document.getElementById('orderSavedIndicator').classList.add('hidden');
+            document.getElementById('orderSavedIndicator')?.classList.add('hidden');
 
             state.windows = [{
                 id: 1, shape: 'rect', width: '', height: '', heightRight: '', filmType: '700_1400',
@@ -2779,33 +2926,39 @@
         }
 
         function updateOrderMeta() {
-            state.order.number = document.getElementById('orderNumber').value;
-            state.order.status = document.getElementById('orderStatus').value;
-            state.order.date = document.getElementById('orderDate').value;
-            state.order.clientName = document.getElementById('clientName').value;
-            state.order.clientPhone = document.getElementById('clientPhone').value;
-            state.order.clientAddress = document.getElementById('clientAddress').value;
-            state.order.manager = document.getElementById('orderManager').value;
-            state.order.comment = document.getElementById('orderComment').value;
-            state.order.paymentStatus = document.getElementById('paymentStatus').value;
-            state.order.paidAmount = Math.max(0, Number(document.getElementById('paidAmount').value) || 0);
-            state.order.startDate = document.getElementById('productionStartDate').value;
-            state.order.deadlineDate = document.getElementById('productionDeadlineDate').value;
+            const getV = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+            state.order.number = getV('orderNumber');
+            state.order.status = getV('orderStatus') || state.order.status || 'calc';
+            state.order.date = getV('orderDate');
+            state.order.clientName = getV('clientName');
+            state.order.clientPhone = getV('clientPhone');
+            state.order.clientAddress = getV('clientAddress');
+            state.order.manager = getV('orderManager');
+            state.order.comment = getV('orderComment');
+            if (!WORKSHOP_MODE) {
+                state.order.paymentStatus = getV('paymentStatus') || 'unpaid';
+                state.order.paidAmount = Math.max(0, Number(getV('paidAmount')) || 0);
+            }
+            state.order.startDate = getV('productionStartDate');
+            state.order.deadlineDate = getV('productionDeadlineDate');
         }
 
         function syncOrderInputsFromState() {
-            document.getElementById('orderNumber').value = state.order.number || '';
-            document.getElementById('orderStatus').value = state.order.status || 'calc';
-            document.getElementById('orderDate').value = state.order.date || '';
-            document.getElementById('clientName').value = state.order.clientName || '';
-            document.getElementById('clientPhone').value = state.order.clientPhone || '';
-            document.getElementById('clientAddress').value = state.order.clientAddress || '';
-            document.getElementById('orderManager').value = state.order.manager || '';
-            document.getElementById('orderComment').value = state.order.comment || '';
-            document.getElementById('paymentStatus').value = state.order.paymentStatus || 'unpaid';
-            document.getElementById('paidAmount').value = state.order.paidAmount || 0;
-            document.getElementById('productionStartDate').value = state.order.startDate || '';
-            document.getElementById('productionDeadlineDate').value = state.order.deadlineDate || '';
+            const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setV('orderNumber', state.order.number || '');
+            setV('orderStatus', state.order.status || 'calc');
+            setV('orderDate', state.order.date || '');
+            setV('clientName', state.order.clientName || '');
+            setV('clientPhone', state.order.clientPhone || '');
+            setV('clientAddress', state.order.clientAddress || '');
+            setV('orderManager', state.order.manager || '');
+            setV('orderComment', state.order.comment || '');
+            if (!WORKSHOP_MODE) {
+                setV('paymentStatus', state.order.paymentStatus || 'unpaid');
+                setV('paidAmount', state.order.paidAmount || 0);
+            }
+            setV('productionStartDate', state.order.startDate || '');
+            setV('productionDeadlineDate', state.order.deadlineDate || '');
         }
 
         function loadDemoOrder() {
@@ -2837,6 +2990,7 @@
         }
 
         function togglePricesModal() {
+            if (WORKSHOP_MODE) return;
             const modal = document.getElementById('pricesModal');
             const isHidden = modal.classList.contains('hidden');
             if (isHidden) {
@@ -3103,6 +3257,7 @@
         // 9. ПОЛНЫЙ ДОКУМЕНТ СО СМЕТОЙ И ЧЕРТЕЖАМИ (ДЛЯ КЛИЕНТА / МЕНЕДЖЕРА)
         // =========================================================================
         function prepareAndPrint() {
+            if (WORKSHOP_MODE) { printWorkshopCutOnly(); return; }
             updateOrderMeta();
             const validItems = state.windows
                 .map((win, idx) => ({ win, idx, calc: calculateWindowEngineering(win) }))
@@ -4011,6 +4166,7 @@ function setupTelegram24x7() {
         }
 
         async function saveCurrentOrder() {
+            if (WORKSHOP_MODE) { showToast('Режим Цеха: сохранение в базу отключено'); return; }
             updateOrderMeta();
             const validWindows = state.windows.filter(w => calculateWindowEngineering(w) !== null);
             if (validWindows.length === 0) {
@@ -4108,7 +4264,7 @@ function setupTelegram24x7() {
 
         async function fetchOrdersFromGSheets() {
             if (!gsheetsWebhookUrl) {
-                openGSheetsModal();
+                if (!WORKSHOP_MODE) openGSheetsModal();
                 showToast('Сначала укажите URL скрипта Google Таблицы');
                 return;
             }
@@ -4117,21 +4273,32 @@ function setupTelegram24x7() {
             if (btn) btn.textContent = 'Загрузка из Google Таблицы...';
 
             try {
-                const res = await fetch(gsheetsWebhookUrl, { method: 'GET' });
+                const fetchUrl = WORKSHOP_MODE
+                    ? `${gsheetsWebhookUrl}${gsheetsWebhookUrl.includes('?') ? '&' : '?'}action=workshopOrders&t=${Date.now()}`
+                    : `${gsheetsWebhookUrl}${gsheetsWebhookUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+                const res = await fetch(fetchUrl, { method: 'GET' });
                 const data = await res.json();
                 if (data && Array.isArray(data.orders)) {
-                    const mergedMap = new Map();
-                    ordersHistory.forEach(o => mergedMap.set(o.id || o.number, o));
-                    data.orders.forEach(cloudOrder => {
-                        if (cloudOrder && (cloudOrder.id || cloudOrder.number)) {
-                            mergedMap.set(cloudOrder.id || cloudOrder.number, cloudOrder);
-                        }
-                    });
-                    ordersHistory = Array.from(mergedMap.values());
-                    saveHistoryToLocal();
+                    if (WORKSHOP_MODE) {
+                        ordersHistory = data.orders.filter(o => o && (o.id || o.number));
+                        updateHistoryBadges();
+                    } else {
+                        const mergedMap = new Map();
+                        ordersHistory.forEach(o => mergedMap.set(o.id || o.number, o));
+                        data.orders.forEach(cloudOrder => {
+                            if (cloudOrder && (cloudOrder.id || cloudOrder.number)) {
+                                mergedMap.set(cloudOrder.id || cloudOrder.number, cloudOrder);
+                            }
+                        });
+                        ordersHistory = Array.from(mergedMap.values());
+                        saveHistoryToLocal();
+                    }
                     renderHistoryTable();
-                    checkAndSendDeadlineReminders(false);
-                    showToast(`Синхронизировано заказов из Google Таблицы: ${data.orders.length}`);
+                    if (!document.getElementById('calendarModal')?.classList.contains('hidden')) {
+                        renderCalendarModal();
+                    }
+                    if (!WORKSHOP_MODE) checkAndSendDeadlineReminders(false);
+                    showToast(`Загружено заказов из базы: ${data.orders.length}`);
                 } else {
                     showToast('Ответ получен, но список заказов пуст');
                 }
@@ -4200,13 +4367,19 @@ function setupTelegram24x7() {
 
             const statsBar = document.getElementById('historyStatsBar');
             if (statsBar) {
-                statsBar.innerHTML = `
-                    <span>Найдено: <strong class="text-slate-900">${filtered.length}</strong></span>
-                    <span>•</span>
-                    <span>Площадь: <strong class="text-slate-900">${totalArea.toFixed(2)} м²</strong></span>
-                    <span>•</span>
-                    <span>Сумма: <strong class="text-brand-700">${totalSum.toLocaleString('ru-RU')} ₽</strong></span>
-                `;
+                statsBar.innerHTML = WORKSHOP_MODE
+                    ? `
+                        <span>Найдено: <strong class="text-slate-900">${filtered.length}</strong></span>
+                        <span>•</span>
+                        <span>Площадь: <strong class="text-slate-900">${totalArea.toFixed(2)} м²</strong></span>
+                    `
+                    : `
+                        <span>Найдено: <strong class="text-slate-900">${filtered.length}</strong></span>
+                        <span>•</span>
+                        <span>Площадь: <strong class="text-slate-900">${totalArea.toFixed(2)} м²</strong></span>
+                        <span>•</span>
+                        <span>Сумма: <strong class="text-brand-700">${totalSum.toLocaleString('ru-RU')} ₽</strong></span>
+                    `;
             }
 
             const tbody = document.getElementById('historyTableBody');
@@ -4215,9 +4388,9 @@ function setupTelegram24x7() {
             if (filtered.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="8" class="py-12 text-center text-slate-400">
+                        <td colspan="${WORKSHOP_MODE ? 7 : 8}" class="py-12 text-center text-slate-400">
                             <div class="text-sm font-semibold text-slate-600 mb-1">Заказы не найдены</div>
-                            <div class="text-xs">Нажмите «Сохранить заказ» в верхнем меню или загрузите заказы из Google Таблицы</div>
+                            <div class="text-xs">${WORKSHOP_MODE ? 'Нажмите «Обновить из базы» чтобы загрузить актуальные заказы' : 'Нажмите «Сохранить заказ» в верхнем меню или загрузите заказы из Google Таблицы'}</div>
                         </td>
                     </tr>
                 `;
@@ -4236,6 +4409,9 @@ function setupTelegram24x7() {
                 const areaVal = live.totalArea;
                 const winsCountVal = live.windowsCount;
                 const remDays = getDaysRemaining(o.deadlineDate);
+                const phoneRaw = String(o.clientPhone || '').trim();
+                const phoneDigits = phoneRaw.replace(/\D/g, '');
+                const phoneHref = phoneDigits.length >= 10 ? `tel:+${phoneDigits.startsWith('8') && phoneDigits.length === 11 ? '7' + phoneDigits.slice(1) : phoneDigits}` : '';
 
                 let deadlineCellHtml = `<div class="font-mono text-xs text-slate-500">Расчет: ${formatRuDate(o.date)}</div>`;
                 if (o.deadlineDate) {
@@ -4251,9 +4427,29 @@ function setupTelegram24x7() {
                     deadlineCellHtml = `
                         <div class="font-mono text-[11px] text-slate-500">Запуск: ${formatRuDate(o.startDate || o.date)}</div>
                         <div class="font-mono text-xs font-bold text-rose-700">Сдача: ${formatRuDate(o.deadlineDate)}</div>
+                        ${o.mountDate ? `<div class="font-mono text-[11px] font-bold text-sky-700">🔧 Монтаж: ${o.mountDate}</div>` : ''}
                         <span class="inline-block mt-0.5 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded border ${dayBadgeCls}">${dayText}</span>
                     `;
                 }
+
+                const statusCellHtml = WORKSHOP_MODE
+                    ? `<span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge}">${o.statusLabel || st.label}</span>`
+                    : `<select onchange="changeOrderStatusInHistory('${o.id}', this.value)" class="px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge} focus:outline-none cursor-pointer">${statusOptionsHtml}</select>`;
+
+                const sumCellHtml = WORKSHOP_MODE
+                    ? ''
+                    : `
+                        <td class="py-3 px-4 text-right font-mono">
+                            <div class="font-bold text-slate-900">${totalVal.toLocaleString('ru-RU')} ₽</div>
+                            <span class="inline-block px-1.5 py-0.5 text-[10px] font-sans font-bold rounded border ${payInfo.badge}">
+                                ${payInfo.label}${paidVal > 0 && paidVal < totalVal ? `: ${paidVal.toLocaleString('ru-RU')} ₽` : ''}
+                            </span>
+                        </td>
+                    `;
+
+                const deleteBtnHtml = WORKSHOP_MODE
+                    ? ''
+                    : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ">✕</button>`;
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
@@ -4262,14 +4458,10 @@ function setupTelegram24x7() {
                             <div class="text-[10px] font-normal text-slate-400">${o.updatedAt || ''}</div>
                         </td>
                         <td class="py-3 px-3">${deadlineCellHtml}</td>
-                        <td class="py-3 px-3">
-                            <select onchange="changeOrderStatusInHistory('${o.id}', this.value)" class="px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge} focus:outline-none cursor-pointer">
-                                ${statusOptionsHtml}
-                            </select>
-                        </td>
+                        <td class="py-3 px-3">${statusCellHtml}</td>
                         <td class="py-3 px-4">
                             <div class="font-semibold text-slate-900">${o.clientName || '—'}</div>
-                            <div class="font-mono text-xs text-slate-500">${o.clientPhone || ''}</div>
+                            <div class="font-mono text-xs text-slate-500">${phoneHref ? `<a href="${phoneHref}" class="text-sky-700 hover:underline">${phoneRaw}</a>` : phoneRaw}</div>
                         </td>
                         <td class="py-3 px-4">
                             <div class="text-slate-800">${o.clientAddress || '—'}</div>
@@ -4279,12 +4471,7 @@ function setupTelegram24x7() {
                             <span class="font-bold text-slate-900">${winsCountVal} шт</span>
                             <span class="block text-[11px] text-slate-500">${areaVal.toFixed(2)} м²</span>
                         </td>
-                        <td class="py-3 px-4 text-right font-mono">
-                            <div class="font-bold text-slate-900">${totalVal.toLocaleString('ru-RU')} ₽</div>
-                            <span class="inline-block px-1.5 py-0.5 text-[10px] font-sans font-bold rounded border ${payInfo.badge}">
-                                ${payInfo.label}${paidVal > 0 && paidVal < totalVal ? `: ${paidVal.toLocaleString('ru-RU')} ₽` : ''}
-                            </span>
-                        </td>
+                        ${sumCellHtml}
                         <td class="py-3 px-4 text-right">
                             <div class="flex items-center justify-end gap-1.5">
                                 <button onclick="loadOrderFromHistory('${o.id}')" class="px-2.5 py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-lg transition" title="Открыть заказ в калькуляторе">
@@ -4293,9 +4480,7 @@ function setupTelegram24x7() {
                                 <button onclick="openOrderAndPrintWorkshop('${o.id}')" class="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition" title="Печать раскроя в цех">
                                     В цех
                                 </button>
-                                <button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ">
-                                    ✕
-                                </button>
+                                ${deleteBtnHtml}
                             </div>
                         </td>
                     </tr>
@@ -4304,6 +4489,7 @@ function setupTelegram24x7() {
         }
 
         async function changeOrderStatusInHistory(orderId, newStatus) {
+            if (WORKSHOP_MODE) return;
             const ord = ordersHistory.find(o => o.id === orderId);
             if (!ord) return;
             ord.status = newStatus;
@@ -4346,7 +4532,8 @@ function setupTelegram24x7() {
             };
 
             syncOrderInputsFromState();
-            document.getElementById('orderSavedIndicator').classList.remove('hidden');
+            const savedInd = document.getElementById('orderSavedIndicator');
+            if (savedInd && !WORKSHOP_MODE) savedInd.classList.remove('hidden');
 
             if (Array.isArray(ord.windows) && ord.windows.length > 0) {
                 state.windows = JSON.parse(JSON.stringify(ord.windows));
@@ -4364,6 +4551,7 @@ function setupTelegram24x7() {
         }
 
         async function deleteOrderFromHistory(orderId) {
+            if (WORKSHOP_MODE) return;
             const ord = ordersHistory.find(o => o.id === orderId);
             if (!ord) return;
             ordersHistory = ordersHistory.filter(o => o.id !== orderId);
@@ -4384,6 +4572,7 @@ function setupTelegram24x7() {
         }
 
         function openGSheetsModal() {
+            if (WORKSHOP_MODE) return;
             document.getElementById('inpGSheetsUrl').value = gsheetsWebhookUrl || '';
             document.getElementById('appsScriptCodeBlock').textContent = GOOGLE_APPS_SCRIPT_TEMPLATE;
             const modal = document.getElementById('gsheetsModal');
@@ -4420,6 +4609,7 @@ function setupTelegram24x7() {
         // 11. УВЕДОМЛЕНИЯ В TELEGRAM-ЧАТ ЦЕХА И ЗАПУСК В ПРОИЗВОДСТВО (+14 ДНЕЙ)
         // =========================================================================
         function openTelegramModal() {
+            if (WORKSHOP_MODE) return;
             document.getElementById('inpTgBotToken').value = tgBotToken || '';
             document.getElementById('inpTgChatId').value = tgChatId || '';
             const modal = document.getElementById('telegramModal');
@@ -5938,6 +6128,7 @@ function setupTelegram24x7() {
         }
 
         async function confirmPaymentAndSendToWorkshop() {
+            if (WORKSHOP_MODE) return;
             updateOrderMeta();
 
             // Обязательная проверка ФИО и полного номера телефона заказчика перед отправкой в Telegram
@@ -6272,20 +6463,353 @@ function setupTelegram24x7() {
             deferredPwaPrompt = null;
         }
 
+        // =========================================================================
+        // 13. КАЛЕНДАРЬ ПРОИЗВОДСТВА И МОНТАЖА + PIN-КОД МЕНЕДЖЕРА
+        // =========================================================================
+        let calendarViewDate = new Date();
+        let calendarFilterMode = 'all';
+
+        function parseOrderDateIso(raw) {
+            if (!raw) return null;
+            const s = String(raw).trim();
+            const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+            const ruMatch = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+            if (ruMatch) {
+                const dd = ruMatch[1].padStart(2, '0');
+                const mm = ruMatch[2].padStart(2, '0');
+                return `${ruMatch[3]}-${mm}-${dd}`;
+            }
+            const ruShort = s.match(/(\d{1,2})\.(\d{1,2})(?!\.\d)/);
+            if (ruShort) {
+                const dd = ruShort[1].padStart(2, '0');
+                const mm = ruShort[2].padStart(2, '0');
+                return `${new Date().getFullYear()}-${mm}-${dd}`;
+            }
+            return null;
+        }
+
+        function openCalendarModal() {
+            const modal = document.getElementById('calendarModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderCalendarModal();
+        }
+
+        function closeCalendarModal() {
+            const modal = document.getElementById('calendarModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function shiftCalendarMonth(delta) {
+            calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + delta, 1);
+            renderCalendarModal();
+        }
+
+        function jumpCalendarToday() {
+            calendarViewDate = new Date();
+            renderCalendarModal();
+        }
+
+        function setCalendarFilter(mode) {
+            calendarFilterMode = mode || 'all';
+            ['all', 'deadline', 'mount'].forEach(m => {
+                const btn = document.getElementById('calFilter_' + m);
+                if (!btn) return;
+                if (m === calendarFilterMode) {
+                    btn.className = 'px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white transition';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition';
+                }
+            });
+            renderCalendarModal();
+        }
+
+        function renderCalendarModal() {
+            const gridEl = document.getElementById('calendarGrid');
+            const titleEl = document.getElementById('calendarMonthTitle');
+            const statsEl = document.getElementById('calendarStatsSummary');
+            const cardEl = document.getElementById('calendarSelectedCard');
+            if (!gridEl || !titleEl) return;
+            if (cardEl) cardEl.classList.add('hidden');
+
+            const year = calendarViewDate.getFullYear();
+            const month = calendarViewDate.getMonth();
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            titleEl.textContent = `${monthNames[month]} ${year}`;
+
+            const today = new Date();
+            const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            // Собираем события по дням (YYYY-MM-DD -> массив событий)
+            const eventsByDay = {};
+            const addEv = (iso, ev) => {
+                if (!iso) return;
+                if (!eventsByDay[iso]) eventsByDay[iso] = [];
+                eventsByDay[iso].push(ev);
+            };
+
+            (ordersHistory || []).forEach(o => {
+                if (!o) return;
+                const dlIso = parseOrderDateIso(o.deadlineDate);
+                const mIso = parseOrderDateIso(o.mountDate);
+                const calcIso = parseOrderDateIso(o.date);
+
+                if (dlIso && (calendarFilterMode === 'all' || calendarFilterMode === 'deadline')) {
+                    const isDone = o.status === 'ready' || o.status === 'shipped';
+                    const isOverdue = !isDone && dlIso < todayIso;
+                    addEv(dlIso, {
+                        kind: 'deadline',
+                        badge: isDone ? '✅' : (isOverdue ? '🔴' : '🟠'),
+                        cls: isDone
+                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
+                            : (isOverdue
+                                ? 'bg-rose-100 text-rose-900 border-rose-300 hover:bg-rose-200'
+                                : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'),
+                        label: `${o.number || 'Б/Н'} • ${o.clientName || o.clientAddress || 'Сдача'}`,
+                        order: o
+                    });
+                }
+                if (mIso && (calendarFilterMode === 'all' || calendarFilterMode === 'mount')) {
+                    const isShipped = o.status === 'shipped';
+                    addEv(mIso, {
+                        kind: 'mount',
+                        badge: isShipped ? '✅' : '🔧',
+                        cls: isShipped
+                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
+                            : 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200',
+                        label: `${o.number || 'Б/Н'} • Монтаж`,
+                        order: o
+                    });
+                }
+                if (!dlIso && !mIso && calcIso && calendarFilterMode === 'all') {
+                    addEv(calcIso, {
+                        kind: 'calc',
+                        badge: '📝',
+                        cls: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
+                        label: `${o.number || 'Б/Н'} • ${o.clientName || 'Расчет'}`,
+                        order: o
+                    });
+                }
+            });
+
+            const firstDay = new Date(year, month, 1);
+            const startDow = (firstDay.getDay() + 6) % 7; // 0 = Пн ... 6 = Вс
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            let cellsHtml = '';
+            for (let i = 0; i < startDow; i++) {
+                cellsHtml += `<div class="hidden sm:block min-h-[86px] rounded-lg bg-slate-50/60 border border-slate-100"></div>`;
+            }
+
+            let monthEventCount = 0;
+            const dayNamesShort = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayEvents = eventsByDay[iso] || [];
+                monthEventCount += dayEvents.length;
+                const isToday = iso === todayIso;
+                const dt = new Date(year, month, d);
+                const dow = dt.getDay();
+                const isWeekend = dow === 0 || dow === 6;
+
+                // На мобильных скрываем пустые дни, чтобы список был компактным и удобным
+                const mobileVis = dayEvents.length === 0 && !isToday ? 'hidden sm:flex' : 'flex';
+
+                const badgesHtml = dayEvents.map(ev => {
+                    const safeId = String(ev.order.id || '').replace(/'/g, "\\'");
+                    const safeLbl = String(ev.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `
+                        <button type="button" onclick="selectCalendarOrder('${safeId}')" class="w-full text-left px-1.5 py-1 rounded border text-[10px] sm:text-[11px] font-bold leading-tight truncate transition ${ev.cls}" title="${safeLbl}">
+                            ${ev.badge} ${safeLbl}
+                        </button>
+                    `;
+                }).join('');
+
+                cellsHtml += `
+                    <div class="${mobileVis} flex-col min-h-[72px] sm:min-h-[96px] p-1.5 rounded-lg border transition ${
+                        isToday
+                            ? 'bg-brand-50/70 border-brand-500 ring-1 ring-brand-400'
+                            : (isWeekend ? 'bg-slate-50/80 border-slate-200' : 'bg-white border-slate-200')
+                    }">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-mono font-bold ${isToday ? 'px-1.5 py-0.5 rounded bg-brand-500 text-slate-900' : (isWeekend ? 'text-rose-600' : 'text-slate-700')}">
+                                ${d}<span class="sm:hidden ml-1 font-sans font-semibold text-[11px]">${dayNamesShort[dow]}</span>
+                            </span>
+                            ${dayEvents.length > 0 ? `<span class="text-[10px] font-mono font-bold text-slate-400">${dayEvents.length}</span>` : ''}
+                        </div>
+                        <div class="space-y-1 flex-1">${badgesHtml}</div>
+                    </div>
+                `;
+            }
+
+            if (monthEventCount === 0) {
+                cellsHtml += `<div class="sm:hidden py-6 text-center text-xs text-slate-400">В этом месяце запланированных заказов нет</div>`;
+            }
+
+            gridEl.innerHTML = cellsHtml;
+            if (statsEl) {
+                statsEl.textContent = `Событий в этом месяце: ${monthEventCount} • Всего заказов в базе: ${ordersHistory.length}`;
+            }
+        }
+
+        function selectCalendarOrder(orderId) {
+            const cardEl = document.getElementById('calendarSelectedCard');
+            const o = (ordersHistory || []).find(item => String(item.id) === String(orderId));
+            if (!cardEl || !o) return;
+
+            const st = ORDER_STATUSES[o.status] || ORDER_STATUSES.calc;
+            const live = typeof getLiveOrderSummary === 'function' ? getLiveOrderSummary(o) : { totalCost: o.totalCost || 0, totalArea: o.totalArea || 0, windowsCount: o.windowsCount || 0 };
+            const phoneRaw = String(o.clientPhone || '').trim();
+            const phoneDigits = phoneRaw.replace(/\D/g, '');
+            const phoneHref = phoneDigits.length >= 10 ? `tel:+${phoneDigits.startsWith('8') && phoneDigits.length === 11 ? '7' + phoneDigits.slice(1) : phoneDigits}` : '';
+            const safeId = String(o.id).replace(/'/g, "\\'");
+
+            cardEl.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1.5 text-xs sm:text-sm">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono font-extrabold text-base text-slate-900">Заказ № ${o.number || 'Б/Н'}</span>
+                            <span class="px-2 py-0.5 text-[11px] font-bold rounded border ${st.badge}">${o.statusLabel || st.label}</span>
+                            ${o.deadlineDate ? `<span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-rose-50 text-rose-700 border border-rose-200">Сдача: ${formatRuDate(o.deadlineDate)}</span>` : ''}
+                            ${o.mountDate ? `<span class="px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-sky-50 text-sky-800 border border-sky-200">🔧 Монтаж: ${o.mountDate}</span>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-slate-700">
+                            <div>👤 Клиент: <strong class="text-slate-900">${o.clientName || '—'}</strong></div>
+                            <div>☎️ Телефон: ${phoneHref ? `<a href="${phoneHref}" class="font-mono font-bold text-sky-700 underline">${phoneRaw}</a>` : `<strong class="font-mono">${phoneRaw || '—'}</strong>`}</div>
+                            <div>📍 Объект: <strong class="text-slate-900">${o.clientAddress || '—'}</strong></div>
+                            <div>📐 Изделий: <strong class="font-mono">${live.windowsCount} шт. (${Number(live.totalArea || 0).toFixed(2)} м²)</strong>${!WORKSHOP_MODE ? ` • <strong class="font-mono text-brand-700">${Number(live.totalCost || 0).toLocaleString('ru-RU')} ₽</strong>` : ''}</div>
+                        </div>
+                        ${o.comment ? `<div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">⚠️ ${o.comment}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="loadOrderFromHistory('${safeId}'); closeCalendarModal();" class="px-3.5 py-2 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-lg transition">
+                            📐 Открыть раскрой
+                        </button>
+                        <button type="button" onclick="closeCalendarModal(); openOrderAndPrintWorkshop('${safeId}');" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
+                            🖨 Печать в цех
+                        </button>
+                    </div>
+                </div>
+            `;
+            cardEl.classList.remove('hidden');
+            cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function getActiveManagerPin() {
+            return localStorage.getItem('tentarko_manager_pin_v1') || DEFAULT_MANAGER_PIN;
+        }
+
+        function initManagerPinGate() {
+            if (WORKSHOP_MODE) return;
+            const overlay = document.getElementById('managerPinOverlay');
+            if (!overlay) return;
+            const expectedPin = getActiveManagerPin();
+            const savedUnlock = localStorage.getItem('tentarko_manager_unlocked_v1');
+            if (savedUnlock === expectedPin) {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            } else {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                setTimeout(() => document.getElementById('inpManagerPin')?.focus(), 100);
+            }
+        }
+
+        function submitManagerPin() {
+            const inp = document.getElementById('inpManagerPin');
+            const err = document.getElementById('managerPinError');
+            const entered = String(inp?.value || '').trim();
+            const expectedPin = getActiveManagerPin();
+            if (entered === expectedPin) {
+                localStorage.setItem('tentarko_manager_unlocked_v1', expectedPin);
+                const overlay = document.getElementById('managerPinOverlay');
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                }
+                if (err) err.classList.add('hidden');
+                if (inp) inp.value = '';
+                showToast('Доступ менеджера открыт');
+            } else {
+                if (err) err.classList.remove('hidden');
+                if (inp) { inp.value = ''; inp.focus(); }
+            }
+        }
+
+        function openPinSettingsModal() {
+            if (WORKSHOP_MODE) return;
+            const modal = document.getElementById('pinSettingsModal');
+            if (!modal) return;
+            const linkEl = document.getElementById('workshopLinkDisplay');
+            if (linkEl && location.protocol.startsWith('http')) {
+                const base = location.href.split('?')[0].split('#')[0].replace(/index\.html$/, '');
+                linkEl.value = (base.endsWith('/') ? base : base + '/') + 'ceh.html';
+            }
+            const pinInp = document.getElementById('inpNewManagerPin');
+            if (pinInp) pinInp.value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePinSettingsModal() {
+            const modal = document.getElementById('pinSettingsModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveNewManagerPin() {
+            const val = String(document.getElementById('inpNewManagerPin')?.value || '').trim();
+            if (val.length < 4) {
+                showToast('PIN-код должен быть не короче 4 символов');
+                return;
+            }
+            localStorage.setItem('tentarko_manager_pin_v1', val);
+            localStorage.setItem('tentarko_manager_unlocked_v1', val);
+            closePinSettingsModal();
+            showToast('Новый PIN-код менеджера сохранён!');
+        }
+
+        function lockManagerSession() {
+            localStorage.removeItem('tentarko_manager_unlocked_v1');
+            closePinSettingsModal();
+            initManagerPinGate();
+        }
+
+        function copyWorkshopLink() {
+            const el = document.getElementById('workshopLinkDisplay');
+            if (!el) return;
+            el.select();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(el.value).catch(() => {});
+            } else {
+                try { document.execCommand('copy'); } catch (e) {}
+            }
+            showToast('Ссылка для цеха скопирована!');
+        }
+
         window.onload = function () {
             initMobilePWA();
             if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }
             initPersistence();
+            initManagerPinGate();
             renderAll();
             if (gsheetsWebhookUrl) {
                 fetchOrdersFromGSheets();
             }
-            // Запускаем фоновый опрос нажатий кнопок («Принят в производство» / «Готово») в Telegram
-            pollTelegramCallbacks();
-            setInterval(pollTelegramCallbacks, 2500);
-            // Автоматическая проверка сроков заказов (уведомления за 7 дней и за 1 день до сдачи)
-            setTimeout(() => checkAndSendDeadlineReminders(false), 1500);
-            setInterval(() => checkAndSendDeadlineReminders(false), 60000);
+            if (!WORKSHOP_MODE) {
+                // Запускаем фоновый опрос нажатий кнопок («Принят в производство» / «Готово») в Telegram
+                pollTelegramCallbacks();
+                setInterval(pollTelegramCallbacks, 2500);
+                // Автоматическая проверка сроков заказов (уведомления за 7 дней и за 1 день до сдачи)
+                setTimeout(() => checkAndSendDeadlineReminders(false), 1500);
+                setInterval(() => checkAndSendDeadlineReminders(false), 60000);
+            }
         };
     </script>
 </body>
