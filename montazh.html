@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="TENTARKO Монтаж">
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
-    <link rel="stylesheet" href="./app.css?v=37">
+    <link rel="stylesheet" href="./app.css?v=38">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -194,7 +194,7 @@
                     <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
                         📅 Календарь монтажей
                     </h2>
-                    <p class="text-[11px] text-slate-400">Заказ появляется в календаре с даты нажатия в цеху «Отправлен на монтаж» и переходит на согласованную дату монтажа</p>
+                    <p class="text-[11px] text-slate-400">Заказ появляется в графике с даты передачи из цеха («Отправлен на монтаж») и отображается до окончания срока изготовления</p>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="shiftCalendarMonth(-1)" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">◀</button>
@@ -206,10 +206,11 @@
             <div class="p-3 sm:p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div id="calMonthTitle" class="text-sm sm:text-base font-extrabold text-slate-900 capitalize">—</div>
-                    <div class="flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px] font-bold">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">🔔 Новая (из цеха)</span>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-bold">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">🔔 Из цеха</span>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300">🔧 Принят</span>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📅 Монтаж назначен</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-600 text-white">📅 Дата монтажа</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">🔥 Окончание срока</span>
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">✅ Завершен</span>
                     </div>
                 </div>
@@ -1031,32 +1032,79 @@
             if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
+        function enumerateIsoRange(startIso, endIso, maxDays = 45) {
+            if (!startIso || !/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return [];
+            if (!endIso || !/^\d{4}-\d{2}-\d{2}$/.test(endIso) || endIso < startIso) {
+                return [startIso];
+            }
+            const [sy, sm, sd] = startIso.split('-').map(Number);
+            const [ey, em, ed] = endIso.split('-').map(Number);
+            let cur = Date.UTC(sy, sm - 1, sd);
+            const end = Date.UTC(ey, em - 1, ed);
+            const out = [];
+            let guard = 0;
+            while (cur <= end && guard < maxDays) {
+                const dt = new Date(cur);
+                out.push(
+                    dt.getUTCFullYear() + '-' +
+                    String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' +
+                    String(dt.getUTCDate()).padStart(2, '0')
+                );
+                cur += 86400000;
+                guard++;
+            }
+            return out;
+        }
+
         function buildCalendarEventsMap() {
-            // Строго по правилу: заказ появляется в календаре ТОЛЬКО после отправки из цеха (dispatchedAt)!
-            // - Если дата монтажа еще не назначена (new / accepted): отображаем заказ начиная с dispatchedAt
-            // - Если дата монтажа назначена (scheduled) или завершен (completed): главный маркер на mountDateIso (и мягкая отметка на dispatchedAt, если дни разные)
+            // Строго по правилу:
+            // Заказ появляется в графике монтажников с даты передачи из цеха («Отправлен на монтаж», dispatchedAt)
+            // и отображается каждый день до окончания срока изготовления (deadlineDate) включительно.
             const map = {};
             const addEv = (iso, ev) => {
                 if (!iso) return;
                 if (!map[iso]) map[iso] = [];
                 map[iso].push(ev);
             };
+            const priority = { scheduled: 0, deadline: 1, new_start: 2, accepted: 3, new_span: 4, scheduled_span: 5, completed: 6 };
+
             mountOrders.forEach(o => {
                 const stage = getOrderMountStage(o);
                 const dispIso = getOrderDispatchedIso(o);
+                const deadlineIso = (o.deadlineDate && /^\d{4}-\d{2}-\d{2}/.test(String(o.deadlineDate)))
+                    ? String(o.deadlineDate).slice(0, 10)
+                    : '';
+                const endIso = (deadlineIso && deadlineIso >= dispIso) ? deadlineIso : dispIso;
                 const mountIso = getOrderMountIso(o);
-                if (stage === 'scheduled' && mountIso) {
-                    addEv(mountIso, { order: o, kind: 'scheduled' });
-                    if (dispIso && dispIso !== mountIso) {
-                        addEv(dispIso, { order: o, kind: 'dispatched_ref' });
-                    }
-                } else if (stage === 'completed') {
+
+                if (stage === 'completed') {
                     addEv(mountIso || dispIso, { order: o, kind: 'completed' });
-                } else if (stage === 'accepted') {
-                    addEv(dispIso, { order: o, kind: 'accepted' });
-                } else {
-                    addEv(dispIso, { order: o, kind: 'new' });
+                    return;
                 }
+
+                const spanDays = enumerateIsoRange(dispIso, endIso, 45);
+                spanDays.forEach(dayIso => {
+                    if (stage === 'scheduled' && mountIso && dayIso === mountIso) {
+                        addEv(dayIso, { order: o, kind: 'scheduled' });
+                    } else if (deadlineIso && dayIso === deadlineIso) {
+                        addEv(dayIso, { order: o, kind: 'deadline' });
+                    } else if (stage === 'scheduled') {
+                        addEv(dayIso, { order: o, kind: 'scheduled_span' });
+                    } else if (stage === 'accepted') {
+                        addEv(dayIso, { order: o, kind: 'accepted' });
+                    } else {
+                        addEv(dayIso, { order: o, kind: dayIso === dispIso ? 'new_start' : 'new_span' });
+                    }
+                });
+
+                // Если согласованная дата монтажа вынесена за пределы срока изготовления — показываем её тоже
+                if (stage === 'scheduled' && mountIso && !spanDays.includes(mountIso)) {
+                    addEv(mountIso, { order: o, kind: 'scheduled' });
+                }
+            });
+
+            Object.keys(map).forEach(k => {
+                map[k].sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
             });
             return map;
         }
@@ -1091,18 +1139,24 @@
                 const chips = evs.slice(0, 3).map(ev => {
                     const num = escapeHtml(ev.order.number || 'Б/Н');
                     if (ev.kind === 'scheduled') {
-                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-sky-600 text-white truncate">📅 ${num}</div>`;
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-sky-600 text-white truncate" title="Назначенный монтаж">📅 ${num}</div>`;
+                    }
+                    if (ev.kind === 'deadline') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 truncate" title="Окончание срока изготовления">🔥 ${num}</div>`;
                     }
                     if (ev.kind === 'completed') {
-                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-emerald-600 text-white truncate">✅ ${num}</div>`;
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-emerald-600 text-white truncate" title="Монтаж завершен">✅ ${num}</div>`;
                     }
                     if (ev.kind === 'accepted') {
-                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-300 truncate">🔧 ${num}</div>`;
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-300 truncate" title="Принят в монтаж">🔧 ${num}</div>`;
                     }
-                    if (ev.kind === 'dispatched_ref') {
-                        return `<div class="px-1 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-500 truncate">🚐 ${num}</div>`;
+                    if (ev.kind === 'scheduled_span') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-200 truncate" title="В графике до срока изготовления">📅 ${num}</div>`;
                     }
-                    return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-amber-400 text-slate-950 truncate">🔔 ${num}</div>`;
+                    if (ev.kind === 'new_span') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 truncate" title="В графике до срока изготовления">🔔 ${num}</div>`;
+                    }
+                    return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-amber-400 text-slate-950 truncate" title="Передан из цеха в монтаж">🔔 ${num}</div>`;
                 }).join('');
                 const moreTag = evs.length > 3 ? `<div class="text-[9px] font-bold text-slate-500">+${evs.length - 3} ещё</div>` : '';
 
