@@ -1,4 +1,4 @@
-/* TENTARKO CAD v25 — Local Self-Contained Tailwind v3 Utility Bundle */
+/* TENTARKO CAD v26 — Local Self-Contained Tailwind v3 Utility Bundle */
 *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2e8f0; }
 html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
 body { margin: 0; line-height: inherit; }
@@ -423,6 +423,8 @@ img, video { max-width: 100%; height: auto; }
 .w-3\.5 { width: 0.875rem; }
 .w-4 { width: 1rem; }
 .w-40 { width: 10rem; }
+.w-5 { width: 1.25rem; }
+.w-64 { width: 16rem; }
 .w-7 { width: 1.75rem; }
 .w-8 { width: 2rem; }
 .w-\[116px\] { width: 116px; }
@@ -440,9 +442,6 @@ img, video { max-width: 100%; height: auto; }
 .border-l-emerald-500 { border-left-color: #10b981; }
 .border-l-rose-500 { border-left-color: #f43f5e; }
 .last\:border-b-0:last-child { border-bottom-width: 0px; }
-@media (min-width: 420px) {
-  .xs\:inline { display: inline; }
-}
 @media (min-width: 640px) {
   .sm\:align-middle { vertical-align: middle; }
   .sm\:block { display: block; }
@@ -485,7 +484,6 @@ img, video { max-width: 100%; height: auto; }
   .sm\:pt-0 { padding-top: 0px; }
   .sm\:pt-2 { padding-top: 0.5rem; }
   .sm\:px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .sm\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
   .sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
   .sm\:px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
   .sm\:px-4 { padding-left: 1rem; padding-right: 1rem; }
@@ -512,7 +510,6 @@ img, video { max-width: 100%; height: auto; }
 }
 @media (min-width: 768px) {
   .md\:hidden { display: none; }
-  .md\:inline { display: inline; }
   .md\:inline-block { display: inline-block; }
   .md\:table-cell { display: table-cell; }
 }
@@ -527,7 +524,6 @@ img, video { max-width: 100%; height: auto; }
   .lg\:flex { display: flex; }
   .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .lg\:inline { display: inline; }
 }
 @media (min-width: 1280px) {
   .xl\:col-span-4 { grid-column: span 4 / span 4; }
