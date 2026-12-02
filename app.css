@@ -1,4 +1,4 @@
-/* TENTARKO CAD v35 — Local Self-Contained Tailwind v3 Utility Bundle */
+/* TENTARKO CAD v36 — Local Self-Contained Tailwind v3 Utility Bundle */
 @keyframes pulse { 50% { opacity: 0.5; } }
 *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2e8f0; }
 html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -66,6 +66,7 @@ img, video { max-width: 100%; height: auto; }
 .bg-sky-600 { background-color: #0284c7; }
 .bg-slate-100 { background-color: #f1f5f9; }
 .bg-slate-200 { background-color: #e2e8f0; }
+.bg-slate-200\/80 { background-color: rgb(226 232 240 / 0.8); }
 .bg-slate-50 { background-color: #f8fafc; }
 .bg-slate-50\/60 { background-color: rgb(248 250 252 / 0.6); }
 .bg-slate-50\/70 { background-color: rgb(248 250 252 / 0.7); }
@@ -78,6 +79,7 @@ img, video { max-width: 100%; height: auto; }
 .bg-slate-900 { background-color: #1b2430; }
 .bg-slate-900\/60 { background-color: rgb(27 36 48 / 0.6); }
 .bg-slate-900\/65 { background-color: rgb(27 36 48 / 0.65); }
+.bg-slate-900\/80 { background-color: rgb(27 36 48 / 0.8); }
 .bg-slate-900\/95 { background-color: rgb(27 36 48 / 0.95); }
 .bg-white { background-color: #ffffff; }
 .bg-white\/60 { background-color: rgb(255 255 255 / 0.6); }
@@ -253,9 +255,11 @@ img, video { max-width: 100%; height: auto; }
 .max-h-\[88vh\] { max-height: 88vh; }
 .max-h-\[90vh\] { max-height: 90vh; }
 .max-h-\[92vh\] { max-height: 92vh; }
+.max-h-\[94vh\] { max-height: 94vh; }
 .max-w-2xl { max-width: 42rem; }
 .max-w-3xl { max-width: 48rem; }
 .max-w-4xl { max-width: 56rem; }
+.max-w-5xl { max-width: 64rem; }
 .max-w-6xl { max-width: 72rem; }
 .max-w-\[1600px\] { max-width: 1600px; }
 .max-w-lg { max-width: 32rem; }
@@ -342,6 +346,7 @@ img, video { max-width: 100%; height: auto; }
 .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
 .py-12 { padding-top: 3rem; padding-bottom: 3rem; }
 .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
 .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -385,6 +390,7 @@ img, video { max-width: 100%; height: auto; }
 .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
 .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
 .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
 .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
 .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
 .sticky { position: sticky; }
@@ -405,6 +411,7 @@ img, video { max-width: 100%; height: auto; }
 .text-brand-700 { color: #b45309; }
 .text-center { text-align: center; }
 .text-current { color: currentColor; }
+.text-emerald-300 { color: #6ee7b7; }
 .text-emerald-400 { color: #34d399; }
 .text-emerald-700 { color: #047857; }
 .text-emerald-800 { color: #065f46; }
@@ -422,6 +429,7 @@ img, video { max-width: 100%; height: auto; }
 .text-rose-800 { color: #9f1239; }
 .text-rose-900 { color: #881337; }
 .text-rose-950 { color: #4c0519; }
+.text-sky-300 { color: #7dd3fc; }
 .text-sky-400 { color: #38bdf8; }
 .text-sky-700 { color: #0369a1; }
 .text-sky-800 { color: #075985; }
@@ -474,6 +482,7 @@ img, video { max-width: 100%; height: auto; }
 .z-40 { z-index: 40; }
 .z-50 { z-index: 50; }
 .z-\[100\] { z-index: 100; }
+.z-\[90\] { z-index: 90; }
 .border-b-2 { border-bottom-width: 2px; }
 .border-l-4 { border-left-width: 4px; }
 .border-l-amber-500 { border-left-color: #f59e0b; }
