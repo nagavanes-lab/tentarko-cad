@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TENTARKO МОНТАЖ — Заявки, Календарь и Этапы</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TENTARKO Монтаж">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="stylesheet" href="./app.css?v=37">
+    <style>
+        html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+        body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        @media (max-width: 640px) {
+            input[type="text"], input[type="password"], input[type="email"], input[type="date"], select {
+                font-size: 16px !important;
+            }
+        }
+        .cal-day-cell { min-height: 74px; }
+        @media (max-width: 640px) {
+            .cal-day-cell { min-height: 54px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- ЭКРАН ВХОДА В TENTARKO CRM (ЕДИНЫЙ ДЛЯ ВСЕХ РОЛЕЙ, ПО УМОЛЧАНИЮ — МОНТАЖ) -->
+    <div id="authLoginOverlay" class="fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 px-6 py-5 text-white text-center space-y-2">
+                <div class="w-12 h-12 rounded-xl bg-sky-500 text-white font-extrabold flex items-center justify-center text-2xl mx-auto shadow-md">Т</div>
+                <div>
+                    <h2 id="authOverlayTitle" class="text-lg font-extrabold tracking-tight">TENTARKO CRM — Вход</h2>
+                    <p id="authOverlaySubtitle" class="text-xs text-slate-300 mt-0.5">Введите логин и пароль монтажной бригады</p>
+                </div>
+            </div>
+            <form id="authLoginForm" onsubmit="event.preventDefault(); submitAuthLogin();" class="p-5 sm:p-6 space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Выберите раздел для входа</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" id="portalBtn_sales" onclick="selectAuthPortal('sales')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                            <span class="text-lg leading-none">💼</span>
+                            <span class="text-[11px] font-extrabold leading-tight">Продажи</span>
+                        </button>
+                        <button type="button" id="portalBtn_workshop" onclick="selectAuthPortal('workshop')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                            <span class="text-lg leading-none">🛠</span>
+                            <span class="text-[11px] font-extrabold leading-tight">Цех</span>
+                        </button>
+                        <button type="button" id="portalBtn_installer" onclick="selectAuthPortal('installer')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-sky-600 text-white border-sky-700 shadow-xs">
+                            <span class="text-lg leading-none">🔧</span>
+                            <span class="text-[11px] font-extrabold leading-tight">Монтаж</span>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Логин или Email</label>
+                    <input type="text" id="inpAuthLogin" autocomplete="username" required placeholder="denis или name@tentarko.ru" class="w-full h-11 px-3.5 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500 focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Пароль</label>
+                    <div class="relative">
+                        <input type="password" id="inpAuthPassword" autocomplete="current-password" required placeholder="••••••••" class="w-full h-11 px-3.5 pr-11 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-sky-500 focus:bg-white">
+                        <button type="button" onclick="toggleAuthPasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1.5 py-1" title="Показать/скрыть пароль">👁</button>
+                    </div>
+                </div>
+                <div id="authLoginError" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+                <button type="submit" id="btnAuthSubmit" class="w-full h-11 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm transition shadow-sm">
+                    Войти — Монтаж
+                </button>
+                <p class="text-[11px] text-center text-slate-400 leading-snug">
+                    Доступ выдаётся администратором компании в разделе «Персонал».
+                </p>
+            </form>
+            <div id="authCheckingBox" class="hidden p-8 text-center space-y-2">
+                <div class="text-sm font-bold text-slate-700">Проверка авторизации...</div>
+                <div class="text-xs text-slate-400">Подключение к серверу TENTARKO</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-sky-500 flex items-center justify-center font-extrabold text-white text-lg shrink-0">Т</div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-sm sm:text-base tracking-tight leading-tight truncate">
+                        TENTARKO <span class="text-sky-400">МОНТАЖ</span>
+                    </h1>
+                    <p id="mountSyncStatus" class="text-[10px] sm:text-[11px] text-slate-400 leading-none truncate">Загрузка заявок...</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="fetchInstallerOrders(false)" id="btnRefreshMount" class="h-9 px-2.5 sm:px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5 transition" title="Обновить заявки">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Обновить</span>
+                </button>
+
+                <div class="relative">
+                    <button type="button" id="btnMountMenu" onclick="toggleMountMenu()" class="h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 text-xs font-bold transition" title="Меню">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        <span class="hidden sm:inline">Меню</span>
+                    </button>
+                    <div id="mountMenuDropdown" class="hidden absolute right-0 top-full mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50 space-y-1">
+                        <div id="menuCurrentUserBox" class="hidden px-3 py-2 mb-1 rounded-lg bg-slate-800/80 border border-slate-700/80">
+                            <div id="menuCurrentUserName" class="text-xs font-extrabold text-white truncate">—</div>
+                            <div id="menuCurrentUserRole" class="text-[10px] font-semibold text-sky-400 truncate">—</div>
+                        </div>
+
+                        <button type="button" onclick="toggleMountMenu(); toggleSoundEnabled();" id="btnMenuSoundToggle" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-slate-200 transition flex items-center justify-between gap-2">
+                            <span>🔔 Звук новых заявок</span>
+                            <span id="soundStateBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">ВКЛ</span>
+                        </button>
+
+                        <div id="menuPortalSwitchBox" class="hidden pt-1 mt-1 border-t border-slate-800 space-y-0.5">
+                            <div class="px-3 py-1 text-[10px] font-bold uppercase text-slate-400">Разделы CRM</div>
+                            <a href="./index.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-slate-200 transition flex items-center gap-2.5">
+                                <span class="w-4 text-center shrink-0">💼</span>
+                                <span class="truncate">Отдел продаж</span>
+                            </a>
+                            <a href="./ceh.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-emerald-300 transition flex items-center gap-2.5">
+                                <span class="w-4 text-center shrink-0">🛠</span>
+                                <span class="truncate">Производственный цех</span>
+                            </a>
+                            <a href="./montazh.html" class="w-full px-3 py-2 rounded-lg bg-slate-800 text-left text-xs font-bold text-sky-300 transition flex items-center gap-2.5">
+                                <span class="w-4 text-center shrink-0">🔧</span>
+                                <span class="truncate">Монтажная бригада</span>
+                            </a>
+                        </div>
+
+                        <div class="pt-1 mt-1 border-t border-slate-800">
+                            <button type="button" onclick="toggleMountMenu(); logoutAuthSession()" class="w-full px-3 py-2 rounded-lg hover:bg-rose-900/40 text-left text-xs font-semibold text-rose-400 transition flex items-center gap-2.5">
+                                <span class="w-4 text-center shrink-0">🚪</span>
+                                <span class="truncate">Выйти из аккаунта</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- БАННЕР НОВОЙ ЗАЯВКИ ИЗ ЦЕХА -->
+    <div id="newMountBanner" class="hidden bg-amber-500 text-slate-950 border-b border-amber-600 shadow-sm">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+                <span class="text-lg leading-none">🔔</span>
+                <span id="newMountBannerText">Поступила новая заявка на монтаж!</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openNewestMountOrder()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Открыть</button>
+                <button type="button" onclick="dismissNewMountBanner()" class="px-2 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 text-slate-950 text-xs font-bold">✕</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-5 space-y-4 sm:space-y-5 pb-10">
+
+        <!-- БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ ЭТАПОВ (4 СТАТУСА + ВСЕ) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        🔧 Заявки на монтаж
+                    </h2>
+                    <p class="text-[11px] text-slate-500">Заказы поступают сюда после нажатия в цеху «Отправлен на монтаж». Все этапы синхронизируются с Telegram.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="scrollToCalendar()" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition">
+                        📅 К календарю
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 карточки-вкладки этапов -->
+            <div id="mountStageTabs" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2"></div>
+
+            <!-- Список карточек заявок -->
+            <div id="mountOrdersList" class="space-y-3 pt-1">
+                <div class="text-center py-8 text-xs text-slate-400">Загрузка заявок на монтаж...</div>
+            </div>
+        </section>
+
+        <!-- ВСТРОЕННЫЙ КАЛЕНДАРЬ МОНТАЖЕЙ (ОТОБРАЖАЕТ ЗАКАЗЫ СТРОГО С ДАТЫ ОТПРАВКИ ИЗ ЦЕХА) -->
+        <section id="mountCalendarSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+                        📅 Календарь монтажей
+                    </h2>
+                    <p class="text-[11px] text-slate-400">Заказ появляется в календаре с даты нажатия в цеху «Отправлен на монтаж» и переходит на согласованную дату монтажа</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="shiftCalendarMonth(-1)" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">◀</button>
+                    <button type="button" onclick="resetCalendarToToday()" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">Сегодня</button>
+                    <button type="button" onclick="shiftCalendarMonth(1)" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">▶</button>
+                </div>
+            </div>
+
+            <div class="p-3 sm:p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="calMonthTitle" class="text-sm sm:text-base font-extrabold text-slate-900 capitalize">—</div>
+                    <div class="flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px] font-bold">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">🔔 Новая (из цеха)</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-300">🔧 Принят</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300">📅 Монтаж назначен</span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">✅ Завершен</span>
+                    </div>
+                </div>
+
+                <!-- Дни недели -->
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase">
+                    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div>
+                    <div class="text-rose-500">Сб</div><div class="text-rose-500">Вс</div>
+                </div>
+
+                <!-- Сетка календаря -->
+                <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+
+                <!-- Выбранный день / заказ в календаре -->
+                <div id="calSelectedDayBox" class="hidden pt-2 border-t border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="calSelectedDayTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">—</h3>
+                        <button type="button" onclick="clearSelectedCalendarDay()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Скрыть ✕</button>
+                    </div>
+                    <div id="calSelectedDayOrders" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- TOAST УВЕДОМЛЕНИЯ -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] hidden max-w-[92vw] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl border border-slate-700 text-center"></div>
+
+    <script>
+        const DEFAULT_GSHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwkWN3mUif8iiEXlg5J8X8YR4_j92Z5Jz7WOOALjg-SioCZWw01bkHVghLgtjt4SdMI/exec';
+        const AUTH_SESSION_KEY = 'tentarko_auth_session_v1';
+        const SOUND_ENABLED_KEY = 'tentarko_mount_sound_v1';
+
+        const STAFF_ROLE_META = {
+            admin:     { label: 'Администратор',        icon: '👑' },
+            sales:     { label: 'Отдел продаж',         icon: '💼' },
+            workshop:  { label: 'Производственный цех', icon: '🛠' },
+            installer: { label: 'Монтажная бригада',    icon: '🔧' }
+        };
+
+        const AUTH_PORTAL_META = {
+            sales:     { label: 'Отдел продаж', btnText: 'Войти — Отдел продаж', hint: 'Введите Email или логин отдела продаж / руководителя', targetUrl: './index.html' },
+            workshop:  { label: 'Цех',          btnText: 'Войти — Цех',          hint: 'Введите логин и пароль сотрудника цеха',               targetUrl: './ceh.html' },
+            installer: { label: 'Монтаж',       btnText: 'Войти — Монтаж',       hint: 'Введите логин и пароль монтажной бригады',             targetUrl: './montazh.html' }
+        };
+
+        let currentAuthSession = null;
+        let selectedAuthPortal = 'installer';
+        let mountOrders = [];
+        let activeStageTab = 'new';
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth();
+        let selectedCalDateIso = '';
+        let soundEnabled = localStorage.getItem(SOUND_ENABLED_KEY) !== '0';
+        let _audioCtx = null;
+        let _initialSyncDone = false;
+        let _knownNewIds = new Set();
+        let _latestNewOrderId = '';
+        let _pollInFlight = false;
+        let _pendingStageOverrides = {};
+        let _toastTimer = null;
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(_toastTimer);
+            _toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+        }
+
+        function todayLocalISO() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function addDaysISO(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function formatRuDateFromIso(iso) {
+            if (!iso) return '';
+            const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return String(iso);
+            return `${m[3]}.${m[2]}.${m[1]}`;
+        }
+
+        function parseMountDateToIso(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return '';
+            const isoM = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoM) return `${isoM[1]}-${isoM[2]}-${isoM[3]}`;
+            const ruM = s.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);
+            if (ruM) {
+                const dd = String(ruM[1]).padStart(2, '0');
+                const mm = String(ruM[2]).padStart(2, '0');
+                let yr = ruM[3] ? String(ruM[3]) : String(new Date().getFullYear());
+                if (yr.length === 2) yr = '20' + yr;
+                return `${yr}-${mm}-${dd}`;
+            }
+            return '';
+        }
+
+        function cleanPhoneDigits(raw) {
+            let d = String(raw || '').replace(/\D/g, '');
+            if (d.length === 11 && d.startsWith('8')) d = '7' + d.slice(1);
+            return d;
+        }
+
+        // Определяем этап монтажа для заказа (только заказы, отправленные на монтаж из цеха!)
+        function isOrderForInstallers(o) {
+            if (!o) return false;
+            if (o.deliveryType === 'pickup') return false;
+            return o.status === 'dispatched' || o.status === 'shipped';
+        }
+
+        function getOrderMountStage(o) {
+            if (!o) return 'new';
+            if (o.status === 'shipped' || o.mountStage === 'completed') return 'completed';
+            if (o.mountStage === 'scheduled' || (o.mountDate && String(o.mountDate).trim())) return 'scheduled';
+            if (o.mountStage === 'accepted') return 'accepted';
+            return 'new';
+        }
+
+        function getOrderDispatchedIso(o) {
+            if (o.dispatchedAt && /^\d{4}-\d{2}-\d{2}/.test(String(o.dispatchedAt))) {
+                return String(o.dispatchedAt).slice(0, 10);
+            }
+            // Fallback для старых уже отгруженных заказов без поля dispatchedAt
+            if (o.mountDateIso) return o.mountDateIso;
+            if (o.mountDate) {
+                const parsed = parseMountDateToIso(o.mountDate);
+                if (parsed) return parsed;
+            }
+            if (o.updatedAt) {
+                const parsedUpd = parseMountDateToIso(o.updatedAt);
+                if (parsedUpd) return parsedUpd;
+            }
+            return todayLocalISO();
+        }
+
+        function getOrderMountIso(o) {
+            if (o.mountDateIso && /^\d{4}-\d{2}-\d{2}/.test(String(o.mountDateIso))) {
+                return String(o.mountDateIso).slice(0, 10);
+            }
+            if (o.mountDate) return parseMountDateToIso(o.mountDate);
+            return '';
+        }
+
+        // Звуковое оповещение Пресет #8 («Курьер "Ту-ду!"»)
+        function unlockAudio() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!_audioCtx) _audioCtx = new AC();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+            } catch (e) {}
+        }
+
+        function playNewMountChime() {
+            if (!soundEnabled) return;
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!_audioCtx) _audioCtx = new AC();
+                if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+                const t = _audioCtx.currentTime;
+                const notes = [
+                    { f: 523.25, at: 0.00, dur: 0.16 },
+                    { f: 659.25, at: 0.12, dur: 0.16 },
+                    { f: 783.99, at: 0.24, dur: 0.22 },
+                    { f: 1046.5, at: 0.38, dur: 0.32 }
+                ];
+                notes.forEach(n => {
+                    const osc = _audioCtx.createOscillator();
+                    const g = _audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.f, t + n.at);
+                    g.gain.setValueAtTime(0.001, t + n.at);
+                    g.gain.exponentialRampToValueAtTime(0.28, t + n.at + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + n.at + n.dur);
+                    osc.connect(g);
+                    g.connect(_audioCtx.destination);
+                    osc.start(t + n.at);
+                    osc.stop(t + n.at + n.dur + 0.02);
+                });
+            } catch (e) {}
+        }
+
+        function toggleSoundEnabled() {
+            soundEnabled = !soundEnabled;
+            try { localStorage.setItem(SOUND_ENABLED_KEY, soundEnabled ? '1' : '0'); } catch (e) {}
+            updateSoundBadgeUI();
+            if (soundEnabled) playNewMountChime();
+            showToast(soundEnabled ? '🔔 Звук новых заявок включён' : '🔕 Звук новых заявок выключен');
+        }
+
+        function updateSoundBadgeUI() {
+            const b = document.getElementById('soundStateBadge');
+            if (!b) return;
+            b.textContent = soundEnabled ? 'ВКЛ' : 'ВЫКЛ';
+            b.className = soundEnabled
+                ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white'
+                : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
+        }
+
+        // --- АВТОРИЗАЦИЯ ---
+        function getAuthToken() {
+            return (currentAuthSession && currentAuthSession.token) ? String(currentAuthSession.token) : '';
+        }
+
+        function saveAuthSessionLocal(ses) {
+            currentAuthSession = ses;
+            try {
+                if (ses) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(ses));
+                else localStorage.removeItem(AUTH_SESSION_KEY);
+            } catch (e) {}
+        }
+
+        function loadAuthSessionLocal() {
+            try {
+                const raw = localStorage.getItem(AUTH_SESSION_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.token && parsed.user) return parsed;
+            } catch (e) {}
+            return null;
+        }
+
+        async function callApi(payload) {
+            const res = await fetch(DEFAULT_GSHEETS_WEBHOOK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            return await res.json();
+        }
+
+        function selectAuthPortal(portal) {
+            if (!AUTH_PORTAL_META[portal]) portal = 'installer';
+            selectedAuthPortal = portal;
+            ['sales', 'workshop', 'installer'].forEach(p => {
+                const b = document.getElementById('portalBtn_' + p);
+                if (!b) return;
+                if (p === portal) {
+                    const clr = p === 'workshop'
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                        : (p === 'installer' ? 'bg-sky-600 text-white border-sky-700 shadow-xs' : 'bg-slate-900 text-white border-slate-900 shadow-xs');
+                    b.className = `py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 ${clr}`;
+                } else {
+                    b.className = 'py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+                }
+            });
+            const meta = AUTH_PORTAL_META[portal];
+            const subEl = document.getElementById('authOverlaySubtitle');
+            const submitBtn = document.getElementById('btnAuthSubmit');
+            if (subEl) subEl.textContent = meta.hint;
+            if (submitBtn && !submitBtn.disabled) submitBtn.textContent = meta.btnText;
+        }
+
+        function toggleAuthPasswordVisibility() {
+            const inp = document.getElementById('inpAuthPassword');
+            if (!inp) return;
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
+        function showAuthOverlay(errMsg = '', isChecking = false) {
+            const ov = document.getElementById('authLoginOverlay');
+            const form = document.getElementById('authLoginForm');
+            const chk = document.getElementById('authCheckingBox');
+            const err = document.getElementById('authLoginError');
+            selectAuthPortal(selectedAuthPortal);
+            if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+            if (form) form.classList.toggle('hidden', isChecking);
+            if (chk) chk.classList.toggle('hidden', !isChecking);
+            if (err) {
+                if (errMsg) { err.textContent = errMsg; err.classList.remove('hidden'); }
+                else err.classList.add('hidden');
+            }
+        }
+
+        function hideAuthOverlay() {
+            const ov = document.getElementById('authLoginOverlay');
+            if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+        }
+
+        function toggleMountMenu() {
+            const dd = document.getElementById('mountMenuDropdown');
+            if (dd) dd.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const dd = document.getElementById('mountMenuDropdown');
+            const btn = document.getElementById('btnMountMenu');
+            if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && (!btn || !btn.contains(e.target))) {
+                dd.classList.add('hidden');
+            }
+        });
+
+        function applyUserUI(user) {
+            const meta = STAFF_ROLE_META[user.role] || { label: user.roleLabel || user.role, icon: '👤' };
+            const uBox = document.getElementById('menuCurrentUserBox');
+            const uName = document.getElementById('menuCurrentUserName');
+            const uRole = document.getElementById('menuCurrentUserRole');
+            const switchBox = document.getElementById('menuPortalSwitchBox');
+            if (uBox && uName && uRole) {
+                uName.textContent = user.name || user.login;
+                uRole.textContent = `${meta.icon} ${meta.label}`;
+                uBox.classList.remove('hidden');
+            }
+            if (switchBox) {
+                switchBox.classList.toggle('hidden', user.role !== 'admin' && user.role !== 'sales');
+            }
+            updateSoundBadgeUI();
+        }
+
+        let _booted = false;
+        function startInstallerApp(user, explicitPortal = null) {
+            if (user.role === 'workshop') {
+                window.location.href = './ceh.html';
+                return;
+            }
+            if (explicitPortal === 'sales' && (user.role === 'admin' || user.role === 'sales')) {
+                window.location.href = './index.html';
+                return;
+            }
+            if (explicitPortal === 'workshop' && (user.role === 'admin' || user.role === 'sales')) {
+                window.location.href = './ceh.html';
+                return;
+            }
+            hideAuthOverlay();
+            applyUserUI(user);
+            if (!_booted) {
+                _booted = true;
+                window.addEventListener('pointerdown', unlockAudio, { passive: true });
+                window.addEventListener('keydown', unlockAudio, { passive: true });
+                fetchInstallerOrders(false);
+                setInterval(() => {
+                    if (getAuthToken()) fetchInstallerOrders(true);
+                }, 15000);
+            } else {
+                fetchInstallerOrders(false);
+            }
+        }
+
+        async function initAuth() {
+            const saved = loadAuthSessionLocal();
+            if (!saved || !saved.token) {
+                showAuthOverlay('', false);
+                return;
+            }
+            currentAuthSession = saved;
+            showAuthOverlay('', true);
+            try {
+                const res = await callApi({ action: 'authMe', token: saved.token });
+                if (res && res.ok && res.user) {
+                    saveAuthSessionLocal({ token: saved.token, user: res.user, portal: 'installer' });
+                    startInstallerApp(res.user, null);
+                } else {
+                    saveAuthSessionLocal(null);
+                    showAuthOverlay('Сессия завершена. Войдите снова.', false);
+                }
+            } catch (err) {
+                showAuthOverlay('Нет связи с сервером авторизации. Попробуйте войти.', false);
+            }
+        }
+
+        async function submitAuthLogin() {
+            const login = String(document.getElementById('inpAuthLogin')?.value || '').trim();
+            const password = String(document.getElementById('inpAuthPassword')?.value || '');
+            const btn = document.getElementById('btnAuthSubmit');
+            const err = document.getElementById('authLoginError');
+            if (!login || !password) {
+                if (err) { err.textContent = 'Введите логин и пароль'; err.classList.remove('hidden'); }
+                return;
+            }
+            if (err) err.classList.add('hidden');
+            if (btn) { btn.disabled = true; btn.textContent = 'Проверка...'; }
+            try {
+                const res = await callApi({ action: 'authLogin', login, password });
+                if (res && res.ok && res.token && res.user) {
+                    const role = res.user.role;
+                    let targetPortal = selectedAuthPortal;
+                    if (role === 'workshop') targetPortal = 'workshop';
+                    if (role === 'installer') targetPortal = 'installer';
+                    saveAuthSessionLocal({ token: res.token, user: res.user, portal: targetPortal });
+                    document.getElementById('inpAuthPassword').value = '';
+                    showToast(`Добро пожаловать, ${res.user.name || res.user.login}!`);
+                    startInstallerApp(res.user, targetPortal);
+                } else {
+                    if (err) { err.textContent = (res && res.error) || 'Неверный логин или пароль'; err.classList.remove('hidden'); }
+                }
+            } catch (e) {
+                if (err) { err.textContent = 'Ошибка соединения с сервером'; err.classList.remove('hidden'); }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = (AUTH_PORTAL_META[selectedAuthPortal] || AUTH_PORTAL_META.installer).btnText; }
+            }
+        }
+
+        async function logoutAuthSession() {
+            const tok = getAuthToken();
+            saveAuthSessionLocal(null);
+            mountOrders = [];
+            renderAll();
+            if (tok) {
+                try { await callApi({ action: 'authLogout', token: tok }); } catch (e) {}
+            }
+            showAuthOverlay('', false);
+            showToast('Вы вышли из аккаунта');
+        }
+
+        // --- ЗАГРУЗКА ЗАЯВОК И СИНХРОНИЗАЦИЯ ---
+        async function fetchInstallerOrders(silent = false) {
+            const tok = getAuthToken();
+            if (!tok) return;
+            if (_pollInFlight && silent) return;
+            _pollInFlight = true;
+            const btn = document.getElementById('btnRefreshMount');
+            if (btn && !silent) btn.disabled = true;
+
+            try {
+                const url = `${DEFAULT_GSHEETS_WEBHOOK_URL}?action=workshopOrders&token=${encodeURIComponent(tok)}&t=${Date.now()}`;
+                const res = await fetch(url, { method: 'GET' });
+                const data = await res.json();
+                if (data && data.ok === false && (data.error === 'unauthorized' || data.error === 'forbidden')) {
+                    saveAuthSessionLocal(null);
+                    showAuthOverlay('Сессия истекла. Войдите снова.', false);
+                    return;
+                }
+                if (data && Array.isArray(data.orders)) {
+                    const nowMs = Date.now();
+                    const filtered = data.orders.filter(isOrderForInstallers);
+                    filtered.forEach(o => {
+                        const ov = _pendingStageOverrides[String(o.id)];
+                        if (ov && (nowMs - ov.ts < 15000)) {
+                            o.status = ov.status;
+                            o.statusLabel = ov.statusLabel;
+                            o.mountStage = ov.mountStage;
+                            if (ov.mountDate) o.mountDate = ov.mountDate;
+                            if (ov.mountDateIso) o.mountDateIso = ov.mountDateIso;
+                            if (ov.installerName) o.installerName = ov.installerName;
+                        }
+                    });
+                    mountOrders = filtered;
+
+                    // Проверяем новые заявки из цеха
+                    const newOnes = mountOrders.filter(o => getOrderMountStage(o) === 'new');
+                    if (!_initialSyncDone) {
+                        newOnes.forEach(o => _knownNewIds.add(String(o.id || o.number)));
+                        _initialSyncDone = true;
+                        if (newOnes.length > 0) activeStageTab = 'new';
+                        else if (mountOrders.some(o => getOrderMountStage(o) === 'accepted')) activeStageTab = 'accepted';
+                        else if (mountOrders.some(o => getOrderMountStage(o) === 'scheduled')) activeStageTab = 'scheduled';
+                        else activeStageTab = 'all';
+                    } else {
+                        const arrived = newOnes.filter(o => !_knownNewIds.has(String(o.id || o.number)));
+                        if (arrived.length > 0) {
+                            arrived.forEach(o => _knownNewIds.add(String(o.id || o.number)));
+                            const newest = arrived[0];
+                            _latestNewOrderId = String(newest.id);
+                            activeStageTab = 'new';
+                            showNewMountBanner(newest);
+                            playNewMountChime();
+                            showToast(`🔔 Новая заявка на монтаж: № ${newest.number || 'Б/Н'}!`);
+                        }
+                    }
+
+                    const stEl = document.getElementById('mountSyncStatus');
+                    if (stEl) {
+                        const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                        stEl.textContent = `Автопроверка 15 сек • обновлено в ${tStr}`;
+                    }
+                    renderAll();
+                }
+            } catch (err) {
+                console.error('fetchInstallerOrders error:', err);
+                if (!silent) showToast('Ошибка сети при загрузке заявок');
+            } finally {
+                _pollInFlight = false;
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function showNewMountBanner(ord) {
+            const b = document.getElementById('newMountBanner');
+            const t = document.getElementById('newMountBannerText');
+            if (!b || !t) return;
+            t.textContent = `Из цеха на монтаж поступил заказ № ${ord.number || 'Б/Н'} (${ord.clientName || 'Клиент'})`;
+            b.classList.remove('hidden');
+        }
+
+        function dismissNewMountBanner() {
+            const b = document.getElementById('newMountBanner');
+            if (b) b.classList.add('hidden');
+        }
+
+        function openNewestMountOrder() {
+            dismissNewMountBanner();
+            activeStageTab = 'new';
+            renderAll();
+            const card = document.getElementById('mountCard_' + _latestNewOrderId);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // --- ДЕЙСТВИЯ МОНТАЖНИКА (ОТПРАВКА В APPS SCRIPT + TELEGRAM + YOUGILE) ---
+        async function submitInstallerStage(orderId, stage, mountDateVal = '') {
+            const ord = mountOrders.find(o => String(o.id) === String(orderId));
+            if (!ord) return;
+            if (stage === 'mount_scheduled' && !mountDateVal) {
+                showToast('⚠️ Сначала выберите дату монтажа!');
+                return;
+            }
+            if (stage === 'mount_completed') {
+                if (!confirm(`Подтвердить завершение монтажа по заказу № ${ord.number || 'Б/Н'}? Уведомление сразу уйдёт в Telegram.`)) {
+                    return;
+                }
+            }
+
+            const workerName = (currentAuthSession && currentAuthSession.user && currentAuthSession.user.name) || 'Монтажник';
+            const nextStatus = stage === 'mount_completed' ? 'shipped' : 'dispatched';
+            const nextMountStage = stage === 'mount_accepted' ? 'accepted' : (stage === 'mount_scheduled' ? 'scheduled' : 'completed');
+            const ruDate = mountDateVal ? formatRuDateFromIso(mountDateVal) : (ord.mountDate || '');
+            const nextLabel = stage === 'mount_accepted'
+                ? 'Принят в монтаж'
+                : (stage === 'mount_scheduled' ? `Монтаж назначен (${ruDate})` : 'Монтаж завершен');
+
+            // Мгновенно обновляем локальный UI
+            ord.status = nextStatus;
+            ord.statusLabel = nextLabel;
+            ord.mountStage = nextMountStage;
+            ord.installerName = workerName;
+            if (stage === 'mount_scheduled') {
+                ord.mountDate = ruDate;
+                ord.mountDateIso = parseMountDateToIso(mountDateVal);
+            }
+            _pendingStageOverrides[String(ord.id)] = {
+                status: nextStatus,
+                statusLabel: nextLabel,
+                mountStage: nextMountStage,
+                mountDate: ord.mountDate || '',
+                mountDateIso: ord.mountDateIso || '',
+                installerName: workerName,
+                ts: Date.now()
+            };
+            if (String(_latestNewOrderId) === String(ord.id)) dismissNewMountBanner();
+            activeStageTab = nextMountStage;
+            renderAll();
+
+            try {
+                const res = await callApi({
+                    action: 'installerStatus',
+                    token: getAuthToken(),
+                    id: ord.id,
+                    number: ord.number,
+                    stage: stage,
+                    mountDate: mountDateVal || ''
+                });
+                if (res && res.ok) {
+                    if (res.mountDate) ord.mountDate = res.mountDate;
+                    if (res.mountDateIso) ord.mountDateIso = res.mountDateIso;
+                    if (res.dispatchedAt) ord.dispatchedAt = res.dispatchedAt;
+                    if (res.installerName) ord.installerName = res.installerName;
+                    renderAll();
+                    if (stage === 'mount_accepted') {
+                        showToast(`🔧 ${workerName} принял заказ № ${ord.number} в монтаж (уведомление отправлено в Telegram!)`);
+                    } else if (stage === 'mount_scheduled') {
+                        showToast(`📅 Дата монтажа ${ord.mountDate} сохранена и отправлена в Telegram!`);
+                    } else {
+                        showToast(`✅ Монтаж заказа № ${ord.number} завершён! Отправлено в Telegram.`);
+                    }
+                } else if (res && res.error === 'unauthorized') {
+                    saveAuthSessionLocal(null);
+                    showAuthOverlay('Сессия истекла. Войдите снова.', false);
+                } else {
+                    showToast((res && res.error) || 'Ошибка при обновлении этапа');
+                }
+            } catch (err) {
+                console.error('installerStatus error:', err);
+                showToast('Ошибка сети при синхронизации с Telegram');
+            }
+        }
+
+        function setQuickDateAndSave(orderId, isoDate) {
+            const inp = document.getElementById('inpMountDate_' + orderId);
+            if (inp) inp.value = isoDate;
+            submitInstallerStage(orderId, 'mount_scheduled', isoDate);
+        }
+
+        function savePickedMountDate(orderId) {
+            const inp = document.getElementById('inpMountDate_' + orderId);
+            const val = inp ? String(inp.value || '').trim() : '';
+            if (!val) {
+                showToast('⚠️ Выберите дату в календаре');
+                if (inp) inp.focus();
+                return;
+            }
+            submitInstallerStage(orderId, 'mount_scheduled', val);
+        }
+
+        // --- РЕНДЕР ВКЛАДОК И КАРТОЧЕК ---
+        function setActiveStageTab(tab) {
+            activeStageTab = tab;
+            renderStageTabs();
+            renderOrdersList();
+        }
+
+        function renderStageTabs() {
+            const el = document.getElementById('mountStageTabs');
+            if (!el) return;
+            const counts = { new: 0, accepted: 0, scheduled: 0, completed: 0, all: mountOrders.length };
+            mountOrders.forEach(o => {
+                const st = getOrderMountStage(o);
+                if (counts[st] !== undefined) counts[st]++;
+            });
+
+            const tabs = [
+                { id: 'new',       icon: '🔔', label: 'Новая заявка',     activeCls: 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs' },
+                { id: 'accepted',  icon: '🔧', label: 'Принят в монтаж',  activeCls: 'bg-indigo-600 text-white border-indigo-700 shadow-xs' },
+                { id: 'scheduled', icon: '📅', label: 'Дата назначена',   activeCls: 'bg-sky-600 text-white border-sky-700 shadow-xs' },
+                { id: 'completed', icon: '✅', label: 'Монтаж завершен',  activeCls: 'bg-emerald-600 text-white border-emerald-700 shadow-xs' },
+                { id: 'all',       icon: '📋', label: 'Все заявки',       activeCls: 'bg-slate-900 text-white border-slate-900 shadow-xs' }
+            ];
+
+            el.innerHTML = tabs.map(t => {
+                const isAct = activeStageTab === t.id;
+                const cls = isAct ? t.activeCls : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200';
+                const pulse = (t.id === 'new' && counts.new > 0 && !isAct) ? 'ring-2 ring-amber-400' : '';
+                return `
+                    <button type="button" onclick="setActiveStageTab('${t.id}')" class="px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${cls} ${pulse}">
+                        <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">${t.icon} ${t.label}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${isAct ? 'bg-black/15' : 'bg-slate-200 text-slate-800'} shrink-0">${counts[t.id]}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderSingleOrderCard(o, compactPrefix = '') {
+            const stage = getOrderMountStage(o);
+            const dispIso = getOrderDispatchedIso(o);
+            const dispRu = formatRuDateFromIso(dispIso);
+            const mountIso = getOrderMountIso(o);
+            const mountRu = o.mountDate || (mountIso ? formatRuDateFromIso(mountIso) : '');
+            const safeId = escapeHtml(String(o.id));
+            const inputId = `inpMountDate_${compactPrefix}${safeId}`;
+            const digits = cleanPhoneDigits(o.clientPhone);
+            const telHref = digits.length >= 11 ? `tel:+${digits}` : (o.clientPhone ? `tel:${escapeHtml(o.clientPhone)}` : '');
+            const mapHref = o.clientAddress ? `https://yandex.ru/maps/?text=${encodeURIComponent(o.clientAddress)}` : '';
+
+            const stageMeta = {
+                new:       { badge: 'bg-amber-100 text-amber-900 border-amber-300',     border: 'border-amber-300',   text: '🔔 Новая заявка' },
+                accepted:  { badge: 'bg-indigo-100 text-indigo-900 border-indigo-300',  border: 'border-indigo-300',  text: '🔧 Принят в монтаж' },
+                scheduled: { badge: 'bg-sky-100 text-sky-900 border-sky-300',           border: 'border-sky-300',     text: `📅 Монтаж: ${mountRu || 'назначен'}` },
+                completed: { badge: 'bg-emerald-100 text-emerald-900 border-emerald-300', border: 'border-emerald-300', text: '✅ Монтаж завершен' }
+            }[stage];
+
+            const tomIso = addDaysISO(1);
+            const afterTomIso = addDaysISO(2);
+            const plus3Iso = addDaysISO(3);
+            const defaultPickIso = mountIso || tomIso;
+
+            let actionsHtml = '';
+            if (stage === 'new') {
+                actionsHtml = `
+                    <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_accepted')" class="flex-1 min-w-[190px] h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
+                            🔧 Принять заказ в монтаж
+                        </button>
+                        <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                            📐 Раскрой
+                        </a>
+                    </div>
+                `;
+            } else if (stage === 'accepted') {
+                actionsHtml = `
+                    <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                        <div class="text-[11px] font-bold text-slate-600">📅 Согласовали дату с клиентом? Укажите дату монтажа:</div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="setQuickDateAndSave('${safeId}', '${tomIso}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold">Завтра (${formatRuDateFromIso(tomIso).slice(0,5)})</button>
+                            <button type="button" onclick="setQuickDateAndSave('${safeId}', '${afterTomIso}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold">Послезавтра (${formatRuDateFromIso(afterTomIso).slice(0,5)})</button>
+                            <button type="button" onclick="setQuickDateAndSave('${safeId}', '${plus3Iso}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold">+3 дня (${formatRuDateFromIso(plus3Iso).slice(0,5)})</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="${inputId}" value="${defaultPickIso}" class="h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900">
+                            <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_scheduled', document.getElementById('${inputId}').value)" class="flex-1 min-w-[170px] h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
+                                📅 Дата монтажа назначена
+                            </button>
+                            <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                                📐 Раскрой
+                            </a>
+                        </div>
+                    </div>
+                `;
+            } else if (stage === 'scheduled') {
+                actionsHtml = `
+                    <div class="pt-2.5 border-t border-slate-100 space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_completed')" class="flex-1 min-w-[190px] h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
+                                ✅ Монтаж завершен (Объект сдан)
+                            </button>
+                            <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                                📐 Раскрой
+                            </a>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span class="text-slate-500 font-semibold">Перенести дату:</span>
+                            <input type="date" id="${inputId}" value="${defaultPickIso}" class="h-8 px-2 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold">
+                            <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_scheduled', document.getElementById('${inputId}').value)" class="h-8 px-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold">Сохранить</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                actionsHtml = `
+                    <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-emerald-700">
+                            ✅ Объект успешно смонтирован и сдан${o.installerName ? ` • 👷 ${escapeHtml(o.installerName)}` : ''}
+                        </div>
+                        <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+                            📐 Раскрой
+                        </a>
+                    </div>
+                `;
+            }
+
+            return `
+                <article id="mountCard_${compactPrefix}${safeId}" class="rounded-2xl border-2 ${stageMeta.border} bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm sm:text-base font-extrabold text-slate-900">Заказ № ${escapeHtml(o.number || 'Б/Н')}</span>
+                                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${stageMeta.badge}">${stageMeta.text}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 font-semibold">
+                                <span>🚐 В монтаже с <strong class="text-slate-800">${dispRu}</strong></span>
+                                ${o.deadlineDate ? `<span>🔥 Срок до <strong class="text-rose-600">${formatRuDateFromIso(o.deadlineDate)}</strong></span>` : ''}
+                                ${o.installerName ? `<span>👷 <strong class="text-slate-800">${escapeHtml(o.installerName)}</strong></span>` : ''}
+                            </div>
+                        </div>
+                        <div class="text-right text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg shrink-0">
+                            📐 ${o.windowsCount || 0} изд. • ${Number(o.totalArea || 0).toFixed(1)} м²
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                        <div class="space-y-1 min-w-0">
+                            <div class="font-bold text-slate-900 truncate">👤 ${escapeHtml(o.clientName || 'Клиент не указан')}</div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${telHref ? `<a href="${telHref}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">📞 ${escapeHtml(o.clientPhone)}</a>` : '<span class="text-slate-400">Телефон не указан</span>'}
+                                ${digits.length >= 11 ? `<a href="https://wa.me/${digits}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold">💬 WhatsApp</a>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-1 min-w-0">
+                            <div class="text-slate-700 font-semibold break-words">📍 ${escapeHtml(o.clientAddress || 'Адрес не указан')}</div>
+                            ${mapHref ? `<a href="${mapHref}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline">🗺 Открыть на карте</a>` : ''}
+                        </div>
+                    </div>
+
+                    ${o.comment ? `<div class="text-xs bg-amber-50 border border-amber-200 text-amber-950 rounded-xl px-3 py-2 font-medium">💬 <strong>Комментарий:</strong> ${escapeHtml(o.comment)}</div>` : ''}
+
+                    ${actionsHtml}
+                </article>
+            `;
+        }
+
+        function renderOrdersList() {
+            const box = document.getElementById('mountOrdersList');
+            if (!box) return;
+            const list = activeStageTab === 'all'
+                ? mountOrders
+                : mountOrders.filter(o => getOrderMountStage(o) === activeStageTab);
+
+            if (list.length === 0) {
+                const emptyText = activeStageTab === 'new'
+                    ? 'Новых заявок из цеха пока нет. Как только цех нажмёт «Отправлен на монтаж», заказ сразу появится здесь и в календаре.'
+                    : 'На этом этапе пока нет заказов.';
+                box.innerHTML = `<div class="text-center py-8 px-4 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">${emptyText}</div>`;
+                return;
+            }
+            box.innerHTML = list.map(o => renderSingleOrderCard(o, '')).join('');
+        }
+
+        // --- ВСТРОЕННЫЙ КАЛЕНДАРЬ МОНТАЖЕЙ ---
+        function shiftCalendarMonth(delta) {
+            calMonth += delta;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        }
+
+        function resetCalendarToToday() {
+            const now = new Date();
+            calYear = now.getFullYear();
+            calMonth = now.getMonth();
+            selectedCalDateIso = todayLocalISO();
+            renderCalendar();
+        }
+
+        function scrollToCalendar() {
+            document.getElementById('mountCalendarSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function clearSelectedCalendarDay() {
+            selectedCalDateIso = '';
+            const box = document.getElementById('calSelectedDayBox');
+            if (box) box.classList.add('hidden');
+            renderCalendar();
+        }
+
+        function selectCalendarDay(iso) {
+            selectedCalDateIso = iso;
+            renderCalendar();
+            const box = document.getElementById('calSelectedDayBox');
+            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function buildCalendarEventsMap() {
+            // Строго по правилу: заказ появляется в календаре ТОЛЬКО после отправки из цеха (dispatchedAt)!
+            // - Если дата монтажа еще не назначена (new / accepted): отображаем заказ начиная с dispatchedAt
+            // - Если дата монтажа назначена (scheduled) или завершен (completed): главный маркер на mountDateIso (и мягкая отметка на dispatchedAt, если дни разные)
+            const map = {};
+            const addEv = (iso, ev) => {
+                if (!iso) return;
+                if (!map[iso]) map[iso] = [];
+                map[iso].push(ev);
+            };
+            mountOrders.forEach(o => {
+                const stage = getOrderMountStage(o);
+                const dispIso = getOrderDispatchedIso(o);
+                const mountIso = getOrderMountIso(o);
+                if (stage === 'scheduled' && mountIso) {
+                    addEv(mountIso, { order: o, kind: 'scheduled' });
+                    if (dispIso && dispIso !== mountIso) {
+                        addEv(dispIso, { order: o, kind: 'dispatched_ref' });
+                    }
+                } else if (stage === 'completed') {
+                    addEv(mountIso || dispIso, { order: o, kind: 'completed' });
+                } else if (stage === 'accepted') {
+                    addEv(dispIso, { order: o, kind: 'accepted' });
+                } else {
+                    addEv(dispIso, { order: o, kind: 'new' });
+                }
+            });
+            return map;
+        }
+
+        function renderCalendar() {
+            const titleEl = document.getElementById('calMonthTitle');
+            const gridEl = document.getElementById('calGrid');
+            if (!titleEl || !gridEl) return;
+
+            const monthDate = new Date(calYear, calMonth, 1);
+            titleEl.textContent = monthDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+
+            const eventsMap = buildCalendarEventsMap();
+            const todayIso = todayLocalISO();
+            const firstDow = (monthDate.getDay() + 6) % 7; // Пн = 0
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+            const cells = [];
+            for (let i = 0; i < firstDow; i++) {
+                cells.push(`<div class="cal-day-cell rounded-xl bg-slate-50/60 border border-slate-100"></div>`);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const evs = eventsMap[iso] || [];
+                const isToday = iso === todayIso;
+                const isSel = iso === selectedCalDateIso;
+                const ring = isSel
+                    ? 'border-sky-500 ring-2 ring-sky-300 bg-sky-50/40'
+                    : (isToday ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white hover:bg-slate-50');
+
+                const chips = evs.slice(0, 3).map(ev => {
+                    const num = escapeHtml(ev.order.number || 'Б/Н');
+                    if (ev.kind === 'scheduled') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-sky-600 text-white truncate">📅 ${num}</div>`;
+                    }
+                    if (ev.kind === 'completed') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-emerald-600 text-white truncate">✅ ${num}</div>`;
+                    }
+                    if (ev.kind === 'accepted') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-indigo-100 text-indigo-900 border border-indigo-300 truncate">🔧 ${num}</div>`;
+                    }
+                    if (ev.kind === 'dispatched_ref') {
+                        return `<div class="px-1 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-500 truncate">🚐 ${num}</div>`;
+                    }
+                    return `<div class="px-1 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-amber-400 text-slate-950 truncate">🔔 ${num}</div>`;
+                }).join('');
+                const moreTag = evs.length > 3 ? `<div class="text-[9px] font-bold text-slate-500">+${evs.length - 3} ещё</div>` : '';
+
+                cells.push(`
+                    <button type="button" onclick="selectCalendarDay('${iso}')" class="cal-day-cell rounded-xl border ${ring} p-1 sm:p-1.5 text-left flex flex-col gap-0.5 transition overflow-hidden">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-[11px] sm:text-xs font-extrabold ${isToday ? 'px-1.5 rounded-full bg-slate-900 text-white' : 'text-slate-700'}">${day}</span>
+                            ${evs.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-sky-500 sm:hidden"></span>` : ''}
+                        </div>
+                        <div class="space-y-0.5 w-full min-w-0">${chips}${moreTag}</div>
+                    </button>
+                `);
+            }
+
+            gridEl.innerHTML = cells.join('');
+
+            // Обновляем панель выбранного дня
+            const selBox = document.getElementById('calSelectedDayBox');
+            const selTitle = document.getElementById('calSelectedDayTitle');
+            const selOrders = document.getElementById('calSelectedDayOrders');
+            if (selectedCalDateIso && selBox && selTitle && selOrders) {
+                const dayEvs = eventsMap[selectedCalDateIso] || [];
+                selBox.classList.remove('hidden');
+                selTitle.textContent = `📅 События за ${formatRuDateFromIso(selectedCalDateIso)} (${dayEvs.length})`;
+                if (dayEvs.length === 0) {
+                    selOrders.innerHTML = `<div class="text-xs text-slate-500 py-3 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">На эту дату монтажей и поступивших из цеха заявок нет.</div>`;
+                } else {
+                    const seen = new Set();
+                    const uniqueOrders = [];
+                    dayEvs.forEach(ev => {
+                        if (!seen.has(String(ev.order.id))) {
+                            seen.add(String(ev.order.id));
+                            uniqueOrders.push(ev.order);
+                        }
+                    });
+                    selOrders.innerHTML = uniqueOrders.map(o => renderSingleOrderCard(o, 'cal_')).join('');
+                }
+            }
+        }
+
+        function renderAll() {
+            renderStageTabs();
+            renderOrdersList();
+            renderCalendar();
+        }
+
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        initAuth();
+    </script>
+</body>
+</html>
