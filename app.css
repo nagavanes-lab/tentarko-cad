@@ -1,4 +1,4 @@
-/* TENTARKO CAD v28 — Local Self-Contained Tailwind v3 Utility Bundle */
+/* TENTARKO CAD v29 — Local Self-Contained Tailwind v3 Utility Bundle */
 @keyframes pulse { 50% { opacity: 0.5; } }
 *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2e8f0; }
 html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
