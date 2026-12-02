@@ -688,11 +688,12 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 text-xs">
                     <button type="button" onclick="setCalendarFilter('all')" id="calFilter_all" class="px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white transition">Все</button>
-                    <button type="button" onclick="setCalendarFilter('deadline')" id="calFilter_deadline" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">🟠 Сдача (цех)</button>
+                    <button type="button" onclick="setCalendarFilter('deadline')" id="calFilter_deadline" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">🛠 В работе (14 дн.)</button>
                     <button type="button" onclick="setCalendarFilter('mount')" id="calFilter_mount" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">🔧 Монтаж</button>
                 </div>
                 <div class="hidden lg:flex items-center gap-3 text-[11px] text-slate-600 font-medium">
-                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></span>Сдача</span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1"></span>14 дн. в работе</span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 mr-1"></span>Сдача</span>
                     <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-500 mr-1"></span>Монтаж</span>
                     <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Готово/Сдан</span>
                     <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1"></span>Просрочен</span>
@@ -5556,26 +5557,80 @@
                 eventsByDay[iso].push(ev);
             };
 
+            const isoToLocalDate = (iso) => {
+                const p = String(iso).split('-').map(Number);
+                return new Date(p[0], p[1] - 1, p[2]);
+            };
+            const localDateToIso = (dt) => {
+                return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            };
+            const addDaysToIso = (iso, days) => {
+                const dt = isoToLocalDate(iso);
+                dt.setDate(dt.getDate() + days);
+                return localDateToIso(dt);
+            };
+
             (ordersHistory || []).forEach(o => {
                 if (!o) return;
+                const startIso = parseOrderDateIso(o.startDate);
                 const dlIso = parseOrderDateIso(o.deadlineDate);
                 const mIso = parseOrderDateIso(o.mountDate);
                 const calcIso = parseOrderDateIso(o.date);
 
-                if (dlIso && (calendarFilterMode === 'all' || calendarFilterMode === 'deadline')) {
+                // Отображаем заказ на ВСЕ 14 дней производства (от даты запуска до крайнего срока сдачи включительно)
+                if ((dlIso || startIso) && (calendarFilterMode === 'all' || calendarFilterMode === 'deadline')) {
+                    const spanStartIso = startIso || addDaysToIso(dlIso, -13);
+                    const spanEndIso = dlIso || addDaysToIso(startIso, 13);
                     const isDone = o.status === 'ready' || o.status === 'shipped';
-                    const isOverdue = !isDone && dlIso < todayIso;
-                    addEv(dlIso, {
-                        kind: 'deadline',
-                        badge: isDone ? '✅' : (isOverdue ? '🔴' : '🟠'),
-                        cls: isDone
-                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
-                            : (isOverdue
-                                ? 'bg-rose-100 text-rose-900 border-rose-300 hover:bg-rose-200'
-                                : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'),
-                        label: `${o.number || 'Б/Н'} • ${o.clientName || o.clientAddress || 'Сдача'}`,
-                        order: o
-                    });
+                    const isOverdue = !isDone && spanEndIso < todayIso;
+
+                    const dStart = isoToLocalDate(spanStartIso);
+                    const dEnd = isoToLocalDate(spanEndIso);
+                    const diffDays = Math.round((dEnd.getTime() - dStart.getTime()) / 86400000);
+                    const totalSpanDays = Math.max(1, Math.min(45, diffDays >= 0 ? (diffDays + 1) : 14));
+                    const loopStart = diffDays >= 0 ? dStart : isoToLocalDate(addDaysToIso(spanEndIso, -13));
+
+                    const numStr = o.number || 'Б/Н';
+                    const whoStr = o.clientName || o.clientAddress || 'Заказ';
+
+                    for (let idx = 0; idx < totalSpanDays; idx++) {
+                        const curDt = new Date(loopStart.getFullYear(), loopStart.getMonth(), loopStart.getDate() + idx);
+                        const curIso = localDateToIso(curDt);
+                        const isFirst = idx === 0;
+                        const isLast = idx === totalSpanDays - 1;
+
+                        let badge, cls, label, tip;
+                        if (isLast) {
+                            badge = isDone ? '✅' : (isOverdue ? '🔴' : '🔥');
+                            cls = isDone
+                                ? 'bg-emerald-200 text-emerald-950 border-emerald-500 hover:bg-emerald-300 font-extrabold'
+                                : (isOverdue
+                                    ? 'bg-rose-200 text-rose-950 border-rose-500 hover:bg-rose-300 font-extrabold'
+                                    : 'bg-amber-200 text-amber-950 border-amber-500 hover:bg-amber-300 font-extrabold');
+                            label = `${numStr} • СДАЧА`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — Крайний срок сдачи (день ${idx + 1} из ${totalSpanDays})`;
+                        } else if (isFirst) {
+                            badge = isDone ? '✅' : '▶';
+                            cls = isDone
+                                ? 'bg-emerald-50 text-emerald-900 border-emerald-300 border-l-4 border-l-emerald-500 hover:bg-emerald-100'
+                                : (isOverdue
+                                    ? 'bg-rose-50 text-rose-900 border-rose-300 border-l-4 border-l-rose-500 hover:bg-rose-100'
+                                    : 'bg-amber-50 text-amber-900 border-amber-300 border-l-4 border-l-amber-500 hover:bg-amber-100');
+                            label = `${numStr} • ${whoStr}`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — Запуск в работу (день 1 из ${totalSpanDays})`;
+                        } else {
+                            badge = isDone ? '✅' : (isOverdue ? '🔴' : '🛠');
+                            cls = isDone
+                                ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
+                                : (isOverdue
+                                    ? 'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100'
+                                    : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100');
+                            label = `${numStr} • ${whoStr}`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — В производстве (день ${idx + 1} из ${totalSpanDays}, сдача ${formatRuDate(spanEndIso)})`;
+                        }
+
+                        addEv(curIso, { kind: 'deadline', badge, cls, label, tip, order: o });
+                    }
                 }
                 if (mIso && (calendarFilterMode === 'all' || calendarFilterMode === 'mount')) {
                     const isShipped = o.status === 'shipped';
@@ -5583,18 +5638,20 @@
                         kind: 'mount',
                         badge: isShipped ? '✅' : '🔧',
                         cls: isShipped
-                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200'
-                            : 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200',
+                            ? 'bg-emerald-100 text-emerald-900 border-emerald-400 hover:bg-emerald-200'
+                            : 'bg-sky-100 text-sky-900 border-sky-400 hover:bg-sky-200',
                         label: `${o.number || 'Б/Н'} • Монтаж`,
+                        tip: `Заказ № ${o.number || 'Б/Н'} — Монтаж (${o.mountDate || mIso})`,
                         order: o
                     });
                 }
-                if (!dlIso && !mIso && calcIso && calendarFilterMode === 'all') {
+                if (!dlIso && !startIso && !mIso && calcIso && calendarFilterMode === 'all') {
                     addEv(calcIso, {
                         kind: 'calc',
                         badge: '📝',
                         cls: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
                         label: `${o.number || 'Б/Н'} • ${o.clientName || 'Расчет'}`,
+                        tip: `Заказ № ${o.number || 'Б/Н'} — Расчет (${formatRuDate(calcIso)})`,
                         order: o
                     });
                 }
@@ -5609,13 +5666,13 @@
                 cellsHtml += `<div class="hidden sm:block min-h-[86px] rounded-lg bg-slate-50/60 border border-slate-100"></div>`;
             }
 
-            let monthEventCount = 0;
+            const monthOrderIds = new Set();
             const dayNamesShort = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
             for (let d = 1; d <= daysInMonth; d++) {
                 const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                 const dayEvents = eventsByDay[iso] || [];
-                monthEventCount += dayEvents.length;
+                dayEvents.forEach(ev => { if (ev.order) monthOrderIds.add(ev.order.id || ev.order.number); });
                 const isToday = iso === todayIso;
                 const dt = new Date(year, month, d);
                 const dow = dt.getDay();
@@ -5627,8 +5684,9 @@
                 const badgesHtml = dayEvents.map(ev => {
                     const safeId = String(ev.order.id || '').replace(/'/g, "\\'");
                     const safeLbl = String(ev.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const safeTip = String(ev.tip || ev.label).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                     return `
-                        <button type="button" onclick="selectCalendarOrder('${safeId}')" class="w-full text-left px-1.5 py-1 rounded border text-[10px] sm:text-[11px] font-bold leading-tight truncate transition ${ev.cls}" title="${safeLbl}">
+                        <button type="button" onclick="selectCalendarOrder('${safeId}')" class="w-full text-left px-1.5 py-1 rounded border text-[10px] sm:text-[11px] font-bold leading-tight truncate transition ${ev.cls}" title="${safeTip}">
                             ${ev.badge} ${safeLbl}
                         </button>
                     `;
@@ -5651,13 +5709,13 @@
                 `;
             }
 
-            if (monthEventCount === 0) {
+            if (monthOrderIds.size === 0) {
                 cellsHtml += `<div class="sm:hidden py-6 text-center text-xs text-slate-400">В этом месяце запланированных заказов нет</div>`;
             }
 
             gridEl.innerHTML = cellsHtml;
             if (statsEl) {
-                statsEl.textContent = `Событий в этом месяце: ${monthEventCount} • Всего заказов в базе: ${ordersHistory.length}`;
+                statsEl.textContent = `Активных заказов в этом месяце: ${monthOrderIds.size} • Всего заказов в базе: ${ordersHistory.length}`;
             }
         }
 
