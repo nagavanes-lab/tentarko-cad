@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=47">
+    <link rel="stylesheet" href="./app.css?v=48">
     <style>
         body {
             background-color: #f1f5f9;
@@ -4803,7 +4803,8 @@ function setupTelegram24x7() {
                 gsheetsWebhookUrl = (!savedGsUrl || savedGsUrl.includes('AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A')) ? DEFAULT_GSHEETS_WEBHOOK_URL : savedGsUrl;
                 localStorage.setItem(STORAGE_KEYS.GSHEETS_URL, gsheetsWebhookUrl);
                 tgBotToken = localStorage.getItem(STORAGE_KEYS.TG_TOKEN) || DEFAULT_TG_BOT_TOKEN;
-                tgChatId = localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || DEFAULT_TG_CHAT_ID;
+                const savedTgChat = (localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || '').trim();
+                tgChatId = (!savedTgChat || savedTgChat === '-5255256364') ? DEFAULT_TG_CHAT_ID : savedTgChat;
                 if (tgBotToken) localStorage.setItem(STORAGE_KEYS.TG_TOKEN, tgBotToken);
                 if (tgChatId) localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId);
             } catch (e) {
@@ -5639,8 +5640,11 @@ function setupTelegram24x7() {
                                 <button onclick="loadOrderFromHistory('${o.id}')" class="px-2.5 py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-lg transition" title="Открыть заказ в калькуляторе">
                                     Открыть
                                 </button>
-                                <button onclick="openOrderAndPrintWorkshop('${o.id}')" class="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition" title="Печать раскроя в цех">
+                                ${!WORKSHOP_MODE ? `<button onclick="openOrderAndSendToWorkshop('${o.id}')" class="px-2 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg transition" title="Отправить заказ в цех и уведомить в Telegram">
                                     В цех
+                                </button>` : ''}
+                                <button onclick="openOrderAndPrintWorkshop('${o.id}')" class="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition" title="Открыть PDF раскроя для печати">
+                                    Раскрой
                                 </button>
                                 ${deleteBtnHtml}
                             </div>
@@ -5795,6 +5799,11 @@ function setupTelegram24x7() {
         function openOrderAndPrintWorkshop(orderId) {
             loadOrderFromHistory(orderId);
             openWorkshopPdfPreview();
+        }
+
+        async function openOrderAndSendToWorkshop(orderId) {
+            loadOrderFromHistory(orderId);
+            await confirmPaymentAndSendToWorkshop();
         }
 
         const _pendingDeletedOrderIds = {};
@@ -6097,14 +6106,21 @@ function setupTelegram24x7() {
             }
         }
 
+        function escapeTgHtmlClient(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
         async function sendTelegramDocumentBlob(blob, captionHtml, filename = 'Раскрой_в_цех.pdf', replyMarkup = null) {
             if (!tgBotToken || !tgChatId || !blob) return false;
+            const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
             try {
                 const formData = new FormData();
                 formData.append('chat_id', tgChatId);
                 formData.append('document', blob, filename);
                 if (captionHtml) {
-                    formData.append('caption', captionHtml);
+                    const safeCaption = captionHtml.length > 1000 ? (captionHtml.slice(0, 997) + '...') : captionHtml;
+                    formData.append('caption', safeCaption);
                     formData.append('parse_mode', 'HTML');
                 }
                 if (replyMarkup) {
@@ -6112,7 +6128,8 @@ function setupTelegram24x7() {
                 }
                 const res = await fetch(`https://api.telegram.org/bot${tgBotToken}/sendDocument`, {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    signal: ctrl ? ctrl.signal : undefined
                 });
                 const data = await res.json();
                 if (data && data.ok) {
@@ -6122,10 +6139,13 @@ function setupTelegram24x7() {
                         chatId: (data.result && data.result.chat && data.result.chat.id) ? String(data.result.chat.id) : String(tgChatId)
                     };
                 }
+                console.warn('Telegram sendDocument rejected:', data);
                 return false;
             } catch (err) {
                 console.error('Ошибка отправки PDF-файла в Telegram:', err);
                 return false;
+            } finally {
+                if (timer) clearTimeout(timer);
             }
         }
 
@@ -7511,6 +7531,16 @@ function setupTelegram24x7() {
             // Сохраняем в локальную базу и Google Таблицу
             await saveCurrentOrder();
 
+            // Гарантируем актуальный ID рабочей группы Telegram (миграция со старой группы -5255256364)
+            if (!tgBotToken) {
+                tgBotToken = DEFAULT_TG_BOT_TOKEN;
+                localStorage.setItem(STORAGE_KEYS.TG_TOKEN, tgBotToken);
+            }
+            if (!tgChatId || tgChatId === '-5255256364') {
+                tgChatId = DEFAULT_TG_CHAT_ID;
+                localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId);
+            }
+
             // Отправляем уведомление, многостраничный PDF-файл «Раскрой в цех» и листы чертежей в Telegram цеха
             if (tgBotToken && tgChatId) {
                 const btnText = document.getElementById('btnSendWorkshopTgText');
@@ -7555,17 +7585,18 @@ function setupTelegram24x7() {
                 const cliPhoneDigits = String(state.order.clientPhone || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1');
                 const cliPhoneDisp = cliPhoneDigits.length >= 11 ? `+${cliPhoneDigits}` : String(state.order.clientPhone || '').trim();
                 const dmTg = getDeliveryTypeMeta(state.order.deliveryType);
+                const shortComment = String(state.order.comment || '').trim().slice(0, 220);
                 const pdfCaption = [
-                    `📄 <b>ФАЙЛ РАСКРОЯ В ЦЕХ — ЗАКАЗ № ${state.order.number || 'Б/Н'} (${allPdfCanvases.length} стр.)</b>`,
-                    `💳 Оплата: <b>${payObj.label} (подтверждена менеджером)</b>`,
-                    `${dmTg.icon} Получение / Монтаж: <b>${dmTg.label}</b>`,
+                    `📄 <b>ФАЙЛ РАСКРОЯ В ЦЕХ — ЗАКАЗ № ${escapeTgHtmlClient(state.order.number || 'Б/Н')} (${allPdfCanvases.length} стр.)</b>`,
+                    `💳 Оплата: <b>${escapeTgHtmlClient(payObj.label)} (подтверждена менеджером)</b>`,
+                    `${dmTg.icon} Получение / Монтаж: <b>${escapeTgHtmlClient(dmTg.label)}</b>`,
                     `📅 Запуск: <b>${formatRuDate(state.order.startDate)}</b>  →  🔥 <b>СДАЧА ДО: ${formatRuDate(state.order.deadlineDate)} (14 дн.)</b>`,
-                    `👤 Клиент: <b>${state.order.clientName || '—'}</b>${cliPhoneDisp ? ` • ☎️ <b>${cliPhoneDisp}</b>` : ''}`,
-                    `📍 Объект: <b>${state.order.clientAddress || '—'}</b>`,
+                    `👤 Клиент: <b>${escapeTgHtmlClient(state.order.clientName || '—')}</b>${cliPhoneDisp ? ` • ☎️ <b>${escapeTgHtmlClient(cliPhoneDisp)}</b>` : ''}`,
+                    `📍 Объект: <b>${escapeTgHtmlClient(state.order.clientAddress || '—')}</b>`,
                     `📐 Изделий: <b>${detailedItems.length} шт. (${summary.totalArea.toFixed(2)} м²)</b>`,
-                    `🎞 Материал ПВХ: <b>ПВХ 700 мкм — ${pvcRollsText}</b>`,
-                    `🎨 Кант: <b>${borderColorsText}</b>`,
-                    state.order.comment ? `⚠️ Примечание: <b>${state.order.comment}</b>` : '',
+                    `🎞 Материал ПВХ: <b>ПВХ 700 мкм — ${escapeTgHtmlClient(pvcRollsText)}</b>`,
+                    `🎨 Кант: <b>${escapeTgHtmlClient(borderColorsText)}</b>`,
+                    shortComment ? `⚠️ Примечание: <b>${escapeTgHtmlClient(shortComment)}</b>` : '',
                     ``,
                     `👇 <i>Нажмите <b>«▶️ Принят в производство»</b>, чтобы начать изготовление и разблокировать следующие этапы:</i>`
                 ].filter(Boolean).join('\n');
@@ -7579,20 +7610,26 @@ function setupTelegram24x7() {
                 );
 
                 // Привязываем message_id сообщения Telegram к заказу в Google Таблице +
-                // дублируем в Telegram уведомление «В цех пришёл новый заказ» с кликабельной ссылкой на менеджера!
+                // ВСЕГДА дублируем через сервер Apps Script уведомление «В цех пришёл новый заказ» с кликабельной ссылкой на менеджера!
+                const activeChatForNotify = (docSent && docSent.chatId && docSent.chatId !== '-5255256364')
+                    ? String(docSent.chatId)
+                    : String(tgChatId || DEFAULT_TG_CHAT_ID);
                 if (docSent && docSent.messageId) {
                     state.order.tgMessageId = String(docSent.messageId);
-                    state.order.tgChatId = String(docSent.chatId || tgChatId);
+                    state.order.tgChatId = activeChatForNotify;
+                } else {
+                    state.order.tgChatId = activeChatForNotify;
                 }
+                let serverNotified = false;
                 if (gsheetsWebhookUrl && getAuthToken()) {
                     try {
-                        await callAuthApi({
+                        const lnkRes = await callAuthApi({
                             action: 'linkTelegramMessage',
                             token: getAuthToken(),
                             id: state.order.id,
                             number: state.order.number,
-                            tgMessageId: state.order.tgMessageId || '',
-                            tgChatId: state.order.tgChatId || tgChatId,
+                            tgMessageId: (docSent && docSent.messageId) ? String(docSent.messageId) : '',
+                            tgChatId: activeChatForNotify,
                             notifyNewOrder: true,
                             clientName: state.order.clientName || '—',
                             clientPhone: state.order.clientPhone || '',
@@ -7602,6 +7639,7 @@ function setupTelegram24x7() {
                             totalArea: Number(summary.totalArea.toFixed(2)),
                             deliveryType: state.order.deliveryType || 'company_mount'
                         });
+                        serverNotified = Boolean(lnkRes && lnkRes.ok);
                     } catch (lnkErr) {
                         console.warn('linkTelegramMessage error:', lnkErr);
                     }
@@ -7609,7 +7647,11 @@ function setupTelegram24x7() {
 
                 if (btnText) btnText.textContent = 'В производство';
                 if (docSent) {
-                    showToast(`PDF-файл «${pdfFilename}» отправлен в Telegram цеха (синхронизация кнопок активна)!`);
+                    showToast(`PDF-файл «${pdfFilename}» и уведомление отправлены в Telegram цеха!`);
+                } else if (serverNotified) {
+                    showToast(`Заказ № ${state.order.number} отправлен в цех, уведомление пришло в Telegram!`);
+                } else {
+                    showToast(`Заказ № ${state.order.number} сохранён в цех, но Telegram не ответил — проверьте подключение`);
                 }
             } else {
                 openTelegramModal();
