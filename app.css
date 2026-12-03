@@ -148,6 +148,7 @@ img, video { max-width: 100%; height: auto; }
 .col-span-7 { grid-column: span 7 / span 7; }
 .col-span-9 { grid-column: span 9 / span 9; }
 .col-span-full { grid-column: 1 / -1; }
+.cursor-not-allowed { cursor: not-allowed; }
 .cursor-pointer { cursor: pointer; }
 .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #f1f5f9; }
 .divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; }
@@ -323,6 +324,7 @@ img, video { max-width: 100%; height: auto; }
 .object-contain { object-fit: contain; }
 .opacity-0 { opacity: 0; }
 .opacity-50 { opacity: 0.5; }
+.opacity-70 { opacity: 0.7; }
 .opacity-75 { opacity: 0.75; }
 .overflow-hidden { overflow: hidden; }
 .overflow-x-auto { overflow-x: auto; }

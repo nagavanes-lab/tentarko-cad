@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=50">
+    <link rel="stylesheet" href="./app.css?v=51">
     <style>
         body {
             background-color: #f1f5f9;
@@ -421,10 +421,10 @@
                     <div class="flex items-center justify-between mb-2.5">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Изделия (<span id="windowCountBadge">1</span>)</span>
                         <div class="flex gap-1.5">
-                            <button onclick="duplicateActiveWindow()" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition" title="Дублировать текущее окно">
+                            <button id="btnDuplicateWindow" onclick="duplicateActiveWindow()" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition" title="Дублировать текущее окно">
                                 Копия
                             </button>
-                            <button onclick="addNewWindow()" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+                            <button id="btnAddWindow" onclick="addNewWindow()" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white rounded-lg transition flex items-center gap-1 shadow-sm">
                                 <span>+ Окно</span>
                             </button>
                         </div>
@@ -444,7 +444,10 @@
 
                     <!-- Геометрия и Габариты в ММ -->
                     <div class="space-y-3">
-                        <label class="block text-center sm:text-left text-xs font-bold uppercase tracking-wider text-slate-500">1. Геометрия и габариты (мм)</label>
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="block text-center sm:text-left text-xs font-bold uppercase tracking-wider text-slate-500">1. Геометрия и габариты (мм)</label>
+                            <span id="workshopDimsLockBadge" class="hidden px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-900 shrink-0">🔒 Только просмотр</span>
+                        </div>
                         
                         <div class="grid grid-cols-3 gap-1.5">
                             <button type="button" onclick="updateWindowProp('shape', 'rect')" id="shape-rect" class="py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition">
@@ -2318,6 +2321,10 @@
         // =========================================================================
         // 7. РЕНДЕРИНГ ИНТЕРФЕЙСА
         // =========================================================================
+        function isWorkshopDimsLocked() {
+            return Boolean(WORKSHOP_MODE && state && state.order && state.order.id);
+        }
+
         function renderAll(options = {}) {
             const activeWin = state.windows.find(w => w.id === state.activeWindowId) || state.windows[0];
             if (!activeWin) return;
@@ -2325,6 +2332,7 @@
 
             const activeIdx = state.windows.findIndex(w => w.id === activeWin.id);
             const calc = calculateWindowEngineering(activeWin);
+            const dimsLocked = isWorkshopDimsLocked();
 
             document.getElementById('windowCountBadge').textContent = state.windows.length;
             const tabsContainer = document.getElementById('windowsTabList');
@@ -2355,7 +2363,13 @@
             }).join('');
 
             document.getElementById('activeWindowTitle').textContent = `Окно №${activeIdx + 1} — Параметры`;
-            document.getElementById('btnDeleteWindow').style.display = state.windows.length > 1 ? 'inline-block' : 'none';
+            document.getElementById('btnDeleteWindow').style.display = (!dimsLocked && state.windows.length > 1) ? 'inline-block' : 'none';
+            const btnDupWin = document.getElementById('btnDuplicateWindow');
+            const btnAddWin = document.getElementById('btnAddWindow');
+            if (btnDupWin) btnDupWin.classList.toggle('hidden', dimsLocked);
+            if (btnAddWin) btnAddWin.classList.toggle('hidden', dimsLocked);
+            const lockBadge = document.getElementById('workshopDimsLockBadge');
+            if (lockBadge) lockBadge.classList.toggle('hidden', !dimsLocked);
 
             const btnRect = document.getElementById('shape-rect');
             const btnTrap = document.getElementById('shape-trap');
@@ -2363,9 +2377,12 @@
             const activeBtnCls = 'py-2 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 transition bg-brand-50 border-brand-500 text-slate-900 ring-1 ring-brand-500';
             const idleBtnCls = 'py-2 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
 
-            btnRect.className = activeWin.shape === 'rect' ? activeBtnCls : idleBtnCls;
-            btnTrap.className = activeWin.shape === 'trap' ? activeBtnCls : idleBtnCls;
-            btnTri.className  = activeWin.shape === 'tri'  ? activeBtnCls : idleBtnCls;
+            btnRect.className = (activeWin.shape === 'rect' ? activeBtnCls : idleBtnCls) + (dimsLocked ? ' opacity-70 cursor-not-allowed' : '');
+            btnTrap.className = (activeWin.shape === 'trap' ? activeBtnCls : idleBtnCls) + (dimsLocked ? ' opacity-70 cursor-not-allowed' : '');
+            btnTri.className  = (activeWin.shape === 'tri'  ? activeBtnCls : idleBtnCls) + (dimsLocked ? ' opacity-70 cursor-not-allowed' : '');
+            btnRect.disabled = dimsLocked;
+            btnTrap.disabled = dimsLocked;
+            btnTri.disabled = dimsLocked;
 
             const isTrap = activeWin.shape === 'trap';
             const lblH1 = document.getElementById('lblHeightPrimary');
@@ -2384,14 +2401,28 @@
                 dimGrid.className = 'grid grid-cols-2 gap-2.5 sm:gap-3 pt-1 items-end';
             }
 
-            document.getElementById('inpWidth').value = activeWin.width;
-            document.getElementById('inpHeight').value = activeWin.height;
-            document.getElementById('inpHeightRight').value = activeWin.heightRight || '';
+            const setLockedInputState = (el, lock) => {
+                if (!el) return;
+                el.disabled = lock;
+                el.readOnly = lock;
+                el.classList.toggle('bg-slate-200/80', lock);
+                el.classList.toggle('text-slate-600', lock);
+                el.classList.toggle('cursor-not-allowed', lock);
+                el.title = lock ? 'В готовом заказе в цеху изменение заблокировано' : '';
+            };
+
+            const inpWEl = document.getElementById('inpWidth');
+            const inpH1El = document.getElementById('inpHeight');
+            const inpH2El = document.getElementById('inpHeightRight');
+            if (inpWEl) { inpWEl.value = activeWin.width; setLockedInputState(inpWEl, dimsLocked); }
+            if (inpH1El) { inpH1El.value = activeWin.height; setLockedInputState(inpH1El, dimsLocked); }
+            if (inpH2El) { inpH2El.value = activeWin.heightRight || ''; setLockedInputState(inpH2El, dimsLocked); }
             document.getElementById('inpFilmType').value = activeWin.filmType;
             const legacySbVal = activeWin.sideBorder !== undefined ? activeWin.sideBorder : 50;
             const setBorderInp = (id, v) => {
                 const el = document.getElementById(id);
                 if (el && document.activeElement !== el) el.value = v;
+                setLockedInputState(el, dimsLocked);
             };
             setBorderInp('inpLeftBorder', activeWin.leftBorder !== undefined ? activeWin.leftBorder : legacySbVal);
             setBorderInp('inpRightBorder', activeWin.rightBorder !== undefined ? activeWin.rightBorder : legacySbVal);
@@ -2400,8 +2431,7 @@
             const inpPocketEl = document.getElementById('inpPocket');
             if (inpPocketEl) {
                 inpPocketEl.value = activeWin.pocket ?? 0;
-                inpPocketEl.disabled = false;
-                inpPocketEl.classList.remove('opacity-50');
+                setLockedInputState(inpPocketEl, dimsLocked);
             }
             const dimsPreviewEl = document.getElementById('windowCalcDimsPreview');
             if (dimsPreviewEl) {
@@ -2643,6 +2673,10 @@
         }
 
         function addNewWindow() {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху добавление окон заблокировано');
+                return;
+            }
             const nextId = state.windows.length ? Math.max(...state.windows.map(w => w.id)) + 1 : 1;
             const lastWin = state.windows[state.windows.length - 1];
             state.windows.push({
@@ -2709,6 +2743,10 @@
         }
 
         function duplicateActiveWindow() {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху копирование окон заблокировано');
+                return;
+            }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin) return;
             const nextId = Math.max(...state.windows.map(w => w.id)) + 1;
@@ -2719,6 +2757,10 @@
         }
 
         function deleteActiveWindow() {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху удаление окон заблокировано');
+                return;
+            }
             if (state.windows.length <= 1) return;
             state.windows = state.windows.filter(w => w.id !== state.activeWindowId);
             state.activeWindowId = state.windows[state.windows.length - 1].id;
@@ -2798,6 +2840,12 @@
         });
 
         function updateWindowProp(prop, val) {
+            const lockedDimProps = ['width', 'height', 'heightRight', 'leftBorder', 'rightBorder', 'topBorder', 'bottomBorder', 'sideBorder', 'pocket', 'shape'];
+            if (isWorkshopDimsLocked() && lockedDimProps.includes(prop)) {
+                showToast('🔒 В готовом заказе в цеху ширина, высота, кант и юбка заблокированы');
+                renderAll();
+                return;
+            }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin) return;
             activeWin[prop] = val;
