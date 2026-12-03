@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=40">
+    <link rel="stylesheet" href="./app.css?v=41">
     <style>
         body {
             background-color: #f1f5f9;
@@ -555,6 +555,7 @@
                                 </div>
                             </div>
                         </div>
+                        <div id="windowCalcDimsPreview" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-900 text-brand-400 text-[11px] font-mono font-bold text-center sm:text-left"></div>
                     </div>
 
                     <!-- Полотно ПВХ 700 мкм (рулоны 1.4, 2.0, 2.6 м) -->
@@ -591,9 +592,9 @@
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Карман утяжелителя">Карман утяж.</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Юбка снизу (мм)">Юбка</label>
                                 <div class="relative">
-                                    <input type="number" id="inpPocket" value="0" min="0" max="150" step="10" oninput="updateWindowProp('pocket', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <input type="number" id="inpPocket" value="0" min="0" max="500" step="10" oninput="updateWindowProp('pocket', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
@@ -636,8 +637,8 @@
                                         <option value="french">Французский замок</option>
                                         <option value="eyelet10">Люверс 10 мм (металл)</option>
                                         <option value="screw">Саморезы с прессшайбой</option>
-                                        <option value="none">Без крепежа (только карман)</option>
-                                        <option value="none_no_pocket" selected>Без крепежа (без кармана)</option>
+                                        <option value="none">Без крепежа (только юбка)</option>
+                                        <option value="none_no_pocket" selected>Без крепежа</option>
                                     </select>
                                 </div>
                             </div>
@@ -1303,8 +1304,8 @@
         };
 
         function getMountTypeLabel(type, colorNameLower = 'в цвет') {
-            if (type === 'none_no_pocket') return 'Без крепежа (без кармана)';
-            if (type === 'none') return 'Без крепежа';
+            if (type === 'none_no_pocket') return 'Без крепежа';
+            if (type === 'none') return 'Без крепежа (юбка)';
             if (type === 'screw') return 'Саморезы с прессшайбой';
             if (type === 'plastic_match') return `Поворотная скоба (${colorNameLower})`;
             if (type === 'metal') return 'Поворотная скоба (металл)';
@@ -1478,22 +1479,30 @@
         // 3. ИНЖЕНЕРНАЯ МАТЕМАТИКА РАСКРОЯ (ОСНОВНОЕ ПОЛОТНО СНИЗУ, СПАЙКА СВЕРХУ)
         // =========================================================================
         function calculateWindowEngineering(win) {
-            const W = Number(win.width);
-            const H1 = Number(win.height);
-            const H2 = win.shape === 'trap' ? Number(win.heightRight) : H1;
-            if (!W || !H1 || W < 100 || H1 < 100) return null;
-            if (win.shape === 'trap' && (!H2 || H2 < 100)) return null;
+            const rawW = Number(win.width);
+            const rawH1 = Number(win.height);
+            const rawH2 = win.shape === 'trap' ? Number(win.heightRight) : rawH1;
+            if (!rawW || !rawH1 || rawW < 100 || rawH1 < 100) return null;
+            if (win.shape === 'trap' && (!rawH2 || rawH2 < 100)) return null;
 
+            const sb = Math.max(0, Number(win.sideBorder) || 50);
+            const bb = Math.max(0, Number(win.bottomBorder) || 50);
+            const bottomType = win.bottomMountType || 'none_no_pocket';
+            const hasBottomMount = bottomType !== 'none' && bottomType !== 'none_no_pocket';
+            const pocket = Math.max(0, Number(win.pocket) || 0);
+            const edgeOffset = 25;
+
+            // К вбитым размерам проема автоматически прибавляется кант:
+            // итоговая ширина = ширина проема + 2 * боковой кант;
+            // итоговая высота = высота проема + верхний кант + нижний кант.
+            const rawH = Math.max(rawH1, rawH2);
+            const W = rawW + sb * 2;
+            const H1 = rawH1 + sb + bb;
+            const H2 = win.shape === 'trap' ? (rawH2 + sb + bb) : H1;
             const H = Math.max(H1, H2);
             const minH = Math.min(H1, H2);
             const slopeLen = win.shape === 'trap' ? Math.round(Math.hypot(W, Math.abs(H2 - H1))) : W;
-
-            const sb = win.sideBorder || 50;
-            const bb = win.bottomBorder || 50;
-            const bottomType = win.bottomMountType || 'none_no_pocket';
-            const hasBottomMount = bottomType !== 'none' && bottomType !== 'none_no_pocket';
-            const pocket = bottomType === 'none_no_pocket' ? 0 : (win.pocket || 0);
-            const edgeOffset = 25;
+            const totalHeightWithSkirt = H + pocket;
 
             const filmMeta = FILM_OPTIONS[win.filmType] || FILM_OPTIONS['700_1400'];
             const rollWidth = filmMeta.rollWidth;
@@ -1548,8 +1557,8 @@
             let strip200Length = 0;
             let borderStrips = [];
 
-            const bottomStripLabel = pocket > 0 ? 'Нижняя полоса (низ + карман)' : 'Нижняя полоса (низ, без кармана)';
-            const bottomStripShort = pocket > 0 ? 'Низ+карман' : 'Низ';
+            const bottomStripLabel = 'Нижняя полоса (низ)';
+            const bottomStripShort = 'Низ';
 
             if (win.shape === 'rect') {
                 strip100Length = W + 2 * H;
@@ -1578,6 +1587,14 @@
                     { sideLabel: 'Правая полоса (скос правый)', shortLabel: 'Скос прав.', lengthMm: sideLen, widthMm: sb * 2 },
                     { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: bb * 2 }
                 ];
+            }
+            if (pocket > 0) {
+                borderStrips.push({
+                    sideLabel: 'Юбка (нижний материал)',
+                    shortLabel: 'Юбка',
+                    lengthMm: W,
+                    widthMm: pocket
+                });
             }
             const borderAreaM2 = ((strip100Length * (sb * 2)) + (strip200Length * (bb * 2 + pocket))) / 1_000_000;
 
@@ -1705,7 +1722,8 @@
             const zipperMeters = Math.round((totalZipperMm / 1000) * 100) / 100;
 
             return {
-                W, H, H1, H2, minH, slopeLen,
+                rawW, rawH, rawH1, rawH2,
+                W, H, H1, H2, minH, slopeLen, totalHeightWithSkirt,
                 sb, bb, pocket,
                 rollWidth,
                 weldSeam,
@@ -1760,15 +1778,21 @@
             const svgW = fullPage ? 980 : 640;
             const svgH = fullPage ? 560 : 490;
             const padX = fullPage ? 128 : 104;
-            const padY = fullPage ? 96 : 84;
+            const padY = fullPage ? 92 : 82;
             const maxDrawW = svgW - padX * 2;
             const maxDrawH = svgH - padY * 2;
 
-            const scale = Math.min(maxDrawW / calc.W, maxDrawH / calc.H);
+            const hasSkirt = calc.pocket > 0;
+            const hasBotCoords = (calc.bottomCoords || []).length > 0;
+            const skirtGapPx = hasSkirt ? (hasBotCoords ? 30 : (fullPage ? 16 : 12)) : 0;
+            const totalGeomH = calc.H + (hasSkirt ? calc.pocket : 0);
+            const scale = Math.min(maxDrawW / calc.W, Math.max(40, maxDrawH - skirtGapPx) / Math.max(1, totalGeomH));
             const drawW = calc.W * scale;
             const drawH = calc.H * scale;
+            const skirtPx = hasSkirt ? Math.max(15, calc.pocket * scale) : 0;
+            const totalVisualH = drawH + (hasSkirt ? (skirtGapPx + skirtPx) : 0);
             const startX = (svgW - drawW) / 2;
-            const startY = (svgH - drawH) / 2;
+            const startY = (svgH - totalVisualH) / 2;
 
             const sbPx = Math.max(9, calc.sb * scale);
             const bbPx = Math.max(15, calc.bb * scale);
@@ -2084,6 +2108,36 @@
                 });
             }
 
+            // Подпись чистого проема внутри прозрачного окна (чтобы на чертеже были видны и проем, и габарит с кантом)
+            const openingText = win.shape === 'trap'
+                ? `Проём: ${calc.rawW} × ${calc.rawH1}/${calc.rawH2} мм`
+                : `Проём: ${calc.rawW} × ${calc.rawH} мм`;
+            const openBoxW = win.shape === 'trap' ? 162 : 138;
+            const openBoxX = startX + drawW / 2 - openBoxW / 2;
+            const openBoxY = win.shape === 'tri'
+                ? (startY + drawH - bbPx - 26)
+                : (startY + sbPx + Math.min(28, Math.max(10, (drawH - sbPx - bbPx) * 0.14)));
+            if (drawW > 95 && drawH > 65) {
+                svg += `<rect x="${openBoxX}" y="${openBoxY}" width="${openBoxW}" height="17" rx="3" fill="#ffffff" fill-opacity="0.88" stroke="#94a3b8" stroke-width="0.7"/>`;
+                svg += `<text x="${startX + drawW / 2}" y="${openBoxY + 12}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="#334155">${openingText}</text>`;
+            }
+
+            // ЮБКА снизу под окном с отступом (материал в цвет окантовки, масштабируется при изменении параметров)
+            if (hasSkirt) {
+                const skirtY = startY + drawH + skirtGapPx;
+                const skirtTextClr = colorObj.darkText ? '#1e293b' : '#ffffff';
+                svg += `<line x1="${startX}" y1="${startY + drawH + 1}" x2="${startX}" y2="${skirtY}" stroke="${borderStroke}" stroke-width="0.9" stroke-dasharray="3 2" stroke-opacity="0.65"/>`;
+                svg += `<line x1="${startX + drawW}" y1="${startY + drawH + 1}" x2="${startX + drawW}" y2="${skirtY}" stroke="${borderStroke}" stroke-width="0.9" stroke-dasharray="3 2" stroke-opacity="0.65"/>`;
+                svg += `<rect x="${startX}" y="${skirtY}" width="${drawW}" height="${skirtPx}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2" rx="1"/>`;
+                const skirtFontSz = skirtPx >= 24 ? 10.5 : 8.5;
+                svg += `<text x="${startX + drawW / 2}" y="${skirtY + skirtPx / 2 + skirtFontSz * 0.35}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="${skirtFontSz}" font-weight="700" fill="${skirtTextClr}">ЮБКА: ${calc.W} × ${calc.pocket} мм</text>`;
+                const skirtDimX = startX + drawW + (fullPage ? 30 : 22);
+                svg += `<line x1="${skirtDimX}" y1="${skirtY}" x2="${skirtDimX}" y2="${skirtY + skirtPx}" stroke="#64748b" stroke-width="1"/>`;
+                svg += `<line x1="${skirtDimX - 4}" y1="${skirtY}" x2="${skirtDimX + 4}" y2="${skirtY}" stroke="#64748b" stroke-width="1"/>`;
+                svg += `<line x1="${skirtDimX - 4}" y1="${skirtY + skirtPx}" x2="${skirtDimX + 4}" y2="${skirtY + skirtPx}" stroke="#64748b" stroke-width="1"/>`;
+                svg += `<text x="${skirtDimX + 6}" y="${skirtY + skirtPx / 2 + 3.5}" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#0f172a">${calc.pocket} мм</text>`;
+            }
+
             const topDimY = startY - (fullPage ? 52 : 46);
             svg += `<line x1="${startX}" y1="${topDimY}" x2="${startX + drawW}" y2="${topDimY}" stroke="#64748b" stroke-width="1"/>`;
             svg += `<line x1="${startX}" y1="${topDimY - 5}" x2="${startX}" y2="${topDimY + 5}" stroke="#64748b" stroke-width="1"/>`;
@@ -2093,8 +2147,12 @@
             svg += `<rect x="${startX + drawW / 2 - topBoxW / 2}" y="${topDimY - 9}" width="${topBoxW}" height="16" fill="#ffffff" rx="3"/>`;
             svg += `<text x="${startX + drawW / 2}" y="${topDimY + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">${topDimText}</text>`;
 
-            const botDimY = startY + drawH + (fullPage ? 52 : 46);
+            const botDimY = hasSkirt
+                ? (startY + drawH + skirtGapPx + skirtPx + (fullPage ? 22 : 18))
+                : (startY + drawH + (fullPage ? 52 : 46));
             svg += `<line x1="${startX}" y1="${botDimY}" x2="${startX + drawW}" y2="${botDimY}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${startX}" y1="${botDimY - 4}" x2="${startX}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${startX + drawW}" y1="${botDimY - 4}" x2="${startX + drawW}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
             svg += `<text x="${startX + drawW / 2}" y="${botDimY + 14}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f172a">${calc.W} мм</text>`;
 
             const leftHVal = win.shape === 'trap' ? calc.H1 : calc.H;
@@ -2380,7 +2438,7 @@
                 const qty = Math.round(borderArea * 100) / 100;
                 rows.push({
                     cat: 'Материалы',
-                    name: 'ПВХ тент 650 г/м² (окантовка и нижний карман, морозостойкий)',
+                    name: 'ПВХ тент 650 г/м² (окантовка и юбка, морозостойкий)',
                     qty,
                     unit: 'м²',
                     price: prices.border650,
@@ -2463,7 +2521,7 @@
                 const rebarPrice = Number(activePrices.rebar_weight ?? 0);
                 rows.push({
                     cat: 'Фурнитура',
-                    name: `Утяжелитель (арматура в нижний карман, ${rebarWindowsCount} шт.)`,
+                    name: `Утяжелитель (арматура в юбку, ${rebarWindowsCount} шт.)`,
                     qty,
                     unit: 'пог.м',
                     price: rebarPrice,
@@ -2606,8 +2664,13 @@
             const tabsContainer = document.getElementById('windowsTabList');
             tabsContainer.innerHTML = state.windows.map((w, idx) => {
                 const isActive = w.id === activeWin.id;
+                const wc = calculateWindowEngineering(w);
                 let dimLabel = 'пусто';
-                if (w.width && w.height) {
+                if (wc) {
+                    dimLabel = (w.shape === 'trap')
+                        ? `${wc.W}×${wc.H1}/${wc.H2}`
+                        : `${wc.W}×${wc.H}`;
+                } else if (w.width && w.height) {
                     dimLabel = (w.shape === 'trap' && w.heightRight)
                         ? `${w.width}×${w.height}/${w.heightRight}`
                         : `${w.width}×${w.height}`;
@@ -2661,12 +2724,22 @@
             document.getElementById('inpFilmType').value = activeWin.filmType;
             document.getElementById('inpSideBorder').value = activeWin.sideBorder;
             document.getElementById('inpBottomBorder').value = activeWin.bottomBorder;
-            const isNoPocket = (activeWin.bottomMountType || 'none_no_pocket') === 'none_no_pocket';
             const inpPocketEl = document.getElementById('inpPocket');
             if (inpPocketEl) {
-                inpPocketEl.value = isNoPocket ? 0 : activeWin.pocket;
-                inpPocketEl.disabled = isNoPocket;
-                inpPocketEl.classList.toggle('opacity-50', isNoPocket);
+                inpPocketEl.value = activeWin.pocket ?? 0;
+                inpPocketEl.disabled = false;
+                inpPocketEl.classList.remove('opacity-50');
+            }
+            const dimsPreviewEl = document.getElementById('windowCalcDimsPreview');
+            if (dimsPreviewEl) {
+                if (calc) {
+                    const finStr = activeWin.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм` : `${calc.W} × ${calc.H} мм`;
+                    const skirtPart = calc.pocket > 0 ? ` • Юбка: ${calc.pocket} мм` : '';
+                    dimsPreviewEl.textContent = `Итого с кантом: ${finStr}${skirtPart}`;
+                    dimsPreviewEl.classList.remove('hidden');
+                } else {
+                    dimsPreviewEl.classList.add('hidden');
+                }
             }
             const topMountEl = document.getElementById('inpTopMountType');
             if (topMountEl) topMountEl.value = activeWin.topMountType || 'screw';
@@ -2777,15 +2850,18 @@
                 const dimText = activeWin.shape === 'trap'
                     ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)`
                     : `${calc.W} × ${calc.H} мм`;
-                document.getElementById('cadHeaderSubtitle').textContent = `Габарит: ${dimText} • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
+                const rawText = activeWin.shape === 'trap'
+                    ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}`
+                    : `${calc.rawW}×${calc.rawH}`;
+                document.getElementById('cadHeaderSubtitle').textContent = `Итого с кантом: ${dimText} (проём ${rawText}) • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
                 const diagrams = buildCutDiagrams(activeWin, calc);
 
                 cadWorkspaceBody.innerHTML = `
                     <div class="grid grid-cols-1 lg:grid-cols-12">
                         <div class="lg:col-span-7 p-2.5 sm:p-6 cad-grid border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between min-h-[260px] sm:min-h-[480px]">
                             <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-500 mb-1.5 sm:mb-2">
-                                <span>ВИД СНАРУЖИ (КООРДИНАТЫ В ММ)</span>
-                                <span class="bg-white/90 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-700 shrink-0">${calc.pocket > 0 ? `Карман ${calc.pocket} мм` : 'Без кармана'}</span>
+                                <span>ВИД СНАРУЖИ (С КАНТОМ, ММ)</span>
+                                <span class="bg-white/90 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-700 shrink-0">${calc.pocket > 0 ? `Юбка ${calc.pocket} мм` : 'Без юбки'}</span>
                             </div>
                             ${activeWin.comment && String(activeWin.comment).trim() ? `
                                 <div class="mb-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 whitespace-pre-wrap">
@@ -3053,10 +3129,8 @@
             if (!activeWin) return;
             activeWin[prop] = val;
             if (prop === 'bottomMountType') {
-                if (val === 'none_no_pocket') {
-                    activeWin.pocket = 0;
-                } else if (val === 'none' && (!activeWin.pocket || Number(activeWin.pocket) <= 0)) {
-                    activeWin.pocket = 50;
+                if (val === 'none' && (!activeWin.pocket || Number(activeWin.pocket) <= 0)) {
+                    activeWin.pocket = 100;
                 }
             }
             if (prop === 'shape' && val === 'trap' && !activeWin.heightRight && activeWin.height) {
@@ -3587,6 +3661,7 @@
                             ${validItems.map(({ win, idx, calc }) => {
                                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
+                                const rawDimStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
                                 const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
@@ -3597,10 +3672,10 @@
                                 return `
                                     <tr class="border-b border-slate-200">
                                         <td class="p-1.5 font-mono font-bold">№${idx + 1}</td>
-                                        <td class="p-1.5 font-mono font-bold">${dimStr}</td>
+                                        <td class="p-1.5 font-mono font-bold">${dimStr}<div class="text-[9px] font-normal text-slate-500">проём ${rawDimStr}</div></td>
                                         <td class="p-1.5 font-mono text-[10px]"><b>ПВХ 700 мкм</b><br>рулон ${rollWidthM} м (${calc.rollWidth} мм)</td>
                                         <td class="p-1.5 font-mono">Отступ 25 мм • Шаг <b>${calc.stepMm} мм</b></td>
-                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}</td>
+                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}</td>
                                         <td class="p-1.5">Верх (${topMountLbl}): <b>${calc.eyeletsCount}</b>, Бока (${sideMountLbl}): <b>${calc.swivelsCount}</b>, Низ (${bottomMountLbl}): <b>${calc.bottomMountsCount}</b>, Ремни: <b>${calc.strapsCount}</b>${calc.zippersCount > 0 ? `, Молн: <b>${calc.zipperMeters} пог.м (${calc.zippersCount} шт)</b>` : ''}${winNoteHtml}</td>
                                     </tr>
                                 `;
@@ -3641,6 +3716,7 @@
                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
+                const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 const topLine = formatMountSideLine('Верх', topMountLbl, calc.topCoords, calc.stepMm, calc.topLastIntervalMm);
                 const botLine = formatMountSideLine('Низ', bottomMountLbl, calc.bottomCoords, calc.stepMm, calc.botLastIntervalMm);
                 const leftLine = formatMountSideLine('Лево (от верха)', sideMountLbl, calc.sideAllCoordsLeft, calc.stepMm, calc.sideLastIntervalLeftMm);
@@ -3654,7 +3730,7 @@
                     <div class="print-page-break print-window-sheet p-2 font-sans text-slate-900">
                         <div class="shrink-0 flex justify-between items-center gap-3 border-b-2 border-slate-900 pb-1.5 mb-1.5">
                             <div class="font-bold text-sm leading-tight">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name} • <span class="underline">${dm.shortLabel.toUpperCase()}</span></div>
-                            <div class="font-mono text-[11px] text-right shrink-0">Габарит: <strong>${dimHeaderStr}</strong> • Отступ: <strong>25 мм</strong> • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
+                            <div class="font-mono text-[11px] text-right shrink-0">С кантом: <strong>${dimHeaderStr}</strong> (проём ${rawHeaderStr}) • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
                         </div>
 
                         ${winCommentBanner}
@@ -3715,7 +3791,7 @@
                                     </div>
                                     <div class="p-3">
                                         ${win.comment && String(win.comment).trim() ? `<div class="mb-2 px-2 py-1 rounded bg-amber-50 border border-amber-300 text-[11px] font-bold text-slate-900">⚠️ ${String(win.comment).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : ''}
-                                        <div class="text-[11px] font-mono text-slate-600 mb-2">Кант верх/бока: <b>${calc.sb} мм</b> • Кант низ: <b>${calc.bb} мм</b> • ${calc.pocket > 0 ? `Карман: <b>${calc.pocket} мм</b>` : '<b>Без кармана</b>'}</div>
+                                        <div class="text-[11px] font-mono text-slate-600 mb-2">Кант верх/бока: <b>${calc.sb} мм</b> • Кант низ: <b>${calc.bb} мм</b> • ${calc.pocket > 0 ? `Юбка: <b>${calc.pocket} мм</b>` : '<b>Без юбки</b>'}</div>
                                         ${stripsHtml}
                                     </div>
                                 </div>
@@ -3855,11 +3931,12 @@
                 const filmMeta = FILM_OPTIONS[win.filmType] || FILM_OPTIONS['700_1400'];
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
+                const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 html += `
                     <div class="print-page-break print-avoid-break p-3 font-sans text-slate-900">
                         <div class="flex justify-between items-center border-b border-slate-400 pb-2 mb-3">
                             <div class="font-bold text-base">Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'}</div>
-                            <div class="font-mono text-xs">Габарит: <strong>${dimHeaderStr}</strong> • Площадь: <strong>${calc.grossAreaM2.toFixed(2)} м²</strong> • ${calc.pocket > 0 ? `Карман: <strong>${calc.pocket} мм</strong>` : '<strong>Без кармана</strong>'}</div>
+                            <div class="font-mono text-xs">С кантом: <strong>${dimHeaderStr}</strong> (проём ${rawHeaderStr}) • Площадь: <strong>${calc.grossAreaM2.toFixed(2)} м²</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
                         </div>
 
                         <div class="grid grid-cols-12 gap-4 items-start">
@@ -6054,13 +6131,14 @@ function setupTelegram24x7() {
             validItems.slice(0, 10).forEach(({ win, idx, calc }) => {
                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
+                const rawDimStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
                 const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
                 const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'none_no_pocket', colorObj.name.toLowerCase());
 
                 const borderLine1 = `${colorObj.name}`;
-                const borderLine2 = `верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}`;
+                const borderLine2 = `верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}`;
 
                 const hwLine1 = `Верх (${topMountLbl}): ${calc.eyeletsCount}, Бока (${sideMountLbl}): ${calc.swivelsCount}`;
                 const hwLine2 = `Низ (${bottomMountLbl}): ${calc.bottomMountsCount}, Ремни: ${calc.strapsCount}${calc.zippersCount > 0 ? `, Молн: ${calc.zipperMeters} пог.м (${calc.zippersCount} шт)` : ''}`;
@@ -6076,7 +6154,12 @@ function setupTelegram24x7() {
                 ctx.fillText(`№${idx + 1}`, rx + 8, cy + 29, cols1[0].w - 14);
                 rx += cols1[0].w;
 
-                ctx.fillText(dimStr, rx + 8, cy + 29, cols1[1].w - 14);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(dimStr, rx + 8, cy + 20, cols1[1].w - 14);
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 12px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+                ctx.fillText(`проём ${rawDimStr}`, rx + 8, cy + 39, cols1[1].w - 14);
+                ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
                 rx += cols1[1].w;
 
                 ctx.fillStyle = '#0f172a';
@@ -6227,9 +6310,10 @@ function setupTelegram24x7() {
             const leftHeaderText = `В ЦЕХ • Окно №${idx + 1}/${totalWindows} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (${rollWidthM} м) • Кант ${colorObj.name} • ${dmWin.shortLabel.toUpperCase()}`;
             ctx.fillText(leftHeaderText, padX, cy, Math.floor(boxW * 0.52));
 
+            const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
             ctx.textAlign = 'right';
             ctx.font = `bold 16px ${fontFamily}`;
-            const rightHeaderText = `Габарит: ${dimHeaderStr} • Отступ: 25 мм • Шаг: ${calc.stepMm} мм • ${calc.pocket > 0 ? `Карман: ${calc.pocket} мм` : 'Без кармана'}`;
+            const rightHeaderText = `С кантом: ${dimHeaderStr} (проём ${rawHeaderStr}) • Шаг: ${calc.stepMm} мм • ${calc.pocket > 0 ? `Юбка: ${calc.pocket} мм` : 'Без юбки'}`;
             ctx.fillText(rightHeaderText, W - padX, cy, Math.floor(boxW * 0.46));
             ctx.textAlign = 'left';
 
@@ -6540,26 +6624,29 @@ function setupTelegram24x7() {
                     ctx.fillStyle = '#475569';
                     ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
                     ctx.fillText(
-                        `Параметры канта: верх/бока ${calc.sb} мм  •  низ ${calc.bb} мм  •  ${calc.pocket > 0 ? `карман ${calc.pocket} мм` : 'без кармана'}`,
+                        `Параметры канта: верх/бока ${calc.sb} мм  •  низ ${calc.bb} мм  •  ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}`,
                         x + 14,
                         y + 68
                     );
 
                     const bStrips = calc.borderStrips || [];
-                    let sy = y + 86;
+                    const compactCard = bStrips.length > 4;
+                    const stripStepY = compactCard ? 56 : 64;
+                    const barH = compactCard ? 25 : 30;
+                    const barOffsetY = compactCard ? 19 : 21;
+                    let sy = y + (compactCard ? 80 : 86);
                     bStrips.forEach((strip) => {
                         ctx.fillStyle = '#334155';
-                        ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                        ctx.fillText(`${strip.sideLabel} (ширина ${strip.widthMm} мм):`, x + 14, sy + 14);
+                        ctx.font = `bold ${compactCard ? 14 : 16}px "Roboto Condensed", "Arial Narrow", Arial, sans-serif`;
+                        ctx.fillText(`${strip.sideLabel} (ширина ${strip.widthMm} мм):`, x + 14, sy + 13);
 
                         ctx.textAlign = 'right';
                         ctx.fillStyle = '#0f172a';
-                        ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                        ctx.fillText(`${strip.lengthMm} мм`, x + cardW - 14, sy + 14);
+                        ctx.font = `bold ${compactCard ? 14 : 16}px "Roboto Condensed", "Arial Narrow", Arial, sans-serif`;
+                        ctx.fillText(`${strip.lengthMm} мм`, x + cardW - 14, sy + 13);
                         ctx.textAlign = 'left';
 
-                        const barY = sy + 21;
-                        const barH = 30;
+                        const barY = sy + barOffsetY;
                         ctx.fillStyle = colorObj.hex;
                         ctx.fillRect(x + 14, barY, cardW - 28, barH);
                         ctx.strokeStyle = '#cbd5e1';
@@ -6567,11 +6654,11 @@ function setupTelegram24x7() {
 
                         ctx.textAlign = 'center';
                         ctx.fillStyle = colorObj.darkText ? '#0f172a' : '#ffffff';
-                        ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                        ctx.fillText(`${strip.lengthMm} × ${strip.widthMm} мм`, x + cardW / 2, barY + 20);
+                        ctx.font = `bold ${compactCard ? 14 : 16}px "Roboto Condensed", "Arial Narrow", Arial, sans-serif`;
+                        ctx.fillText(`${strip.lengthMm} × ${strip.widthMm} мм`, x + cardW / 2, barY + (compactCard ? 17 : 20));
                         ctx.textAlign = 'left';
 
-                        sy += 64;
+                        sy += stripStepY;
                     });
                 });
 
