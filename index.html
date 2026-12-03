@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=46">
+    <link rel="stylesheet" href="./app.css?v=47">
     <style>
         body {
             background-color: #f1f5f9;
@@ -2452,117 +2452,128 @@
 
             if (film700_1400Area > 0) {
                 const qty = Math.round(film700_1400Area * 100) / 100;
+                const p = Number(activePrices.film700_1400) || 0;
                 rows.push({
                     cat: 'Материалы',
                     name: 'ПВХ 700 микрон (прозрачная) с УФ защитой, рулон 1.4 м / 1400 мм (морозостойкая)',
                     qty,
                     unit: 'м²',
-                    price: prices.film700_1400,
-                    sum: Math.round(qty * prices.film700_1400)
+                    price: p,
+                    sum: Math.round(qty * p)
                 });
             }
             if (film700_2000Area > 0) {
                 const qty = Math.round(film700_2000Area * 100) / 100;
+                const p = Number(activePrices.film700_2000) || 0;
                 rows.push({
                     cat: 'Материалы',
                     name: 'ПВХ 700 микрон (прозрачная) с УФ защитой, рулон 2.0 м / 2000 мм (морозостойкая)',
                     qty,
                     unit: 'м²',
-                    price: prices.film700_2000,
-                    sum: Math.round(qty * prices.film700_2000)
+                    price: p,
+                    sum: Math.round(qty * p)
                 });
             }
             if (film700_2600Area > 0) {
                 const qty = Math.round(film700_2600Area * 100) / 100;
+                const p = Number(activePrices.film700_2600) || 0;
                 rows.push({
                     cat: 'Материалы',
                     name: 'ПВХ 700 микрон (прозрачная) с УФ защитой, рулон 2.6 м / 2600 мм (морозостойкая)',
                     qty,
                     unit: 'м²',
-                    price: prices.film700_2600,
-                    sum: Math.round(qty * prices.film700_2600)
+                    price: p,
+                    sum: Math.round(qty * p)
                 });
             }
             if (borderArea > 0) {
                 const qty = Math.round(borderArea * 100) / 100;
+                const p = Number(activePrices.border650) || 0;
                 rows.push({
                     cat: 'Материалы',
                     name: 'ПВХ тент 650 г/м² (окантовка и юбка, морозостойкий)',
                     qty,
                     unit: 'м²',
-                    price: prices.border650,
-                    sum: Math.round(qty * prices.border650)
+                    price: p,
+                    sum: Math.round(qty * p)
                 });
             }
             if (swivelPlasticCount > 0) {
+                const p = Number(activePrices.swivel_plastic) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Скоба поворотная пластиковая (в цвет окантовки)',
                     qty: swivelPlasticCount,
                     unit: 'шт.',
-                    price: prices.swivel_plastic,
-                    sum: swivelPlasticCount * prices.swivel_plastic
+                    price: p,
+                    sum: swivelPlasticCount * p
                 });
             }
             if (swivelMetalCount > 0) {
+                const p = Number(activePrices.swivel_metal) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Скоба поворотная металлическая (оцинкованная)',
                     qty: swivelMetalCount,
                     unit: 'шт.',
-                    price: prices.swivel_metal,
-                    sum: swivelMetalCount * prices.swivel_metal
+                    price: p,
+                    sum: swivelMetalCount * p
                 });
             }
             if (swivelFrenchCount > 0) {
+                const p = Number(activePrices.swivel_french) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Замок поворотный (французская скоба)',
                     qty: swivelFrenchCount,
                     unit: 'шт.',
-                    price: prices.swivel_french,
-                    sum: swivelFrenchCount * prices.swivel_french
+                    price: p,
+                    sum: swivelFrenchCount * p
                 });
             }
             if (eyeletsCount > 0) {
+                const p = Number(activePrices.eyelet10) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Люверс 10 мм (металл)',
                     qty: eyeletsCount,
                     unit: 'шт.',
-                    price: prices.eyelet10,
-                    sum: eyeletsCount * prices.eyelet10
+                    price: p,
+                    sum: eyeletsCount * p
                 });
             }
             if (screwsCount > 0) {
+                const p = Number(activePrices.eyelet10) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Саморез с прессшайбой (крепеж через люверс)',
                     qty: screwsCount,
                     unit: 'шт.',
-                    price: prices.eyelet10,
-                    sum: screwsCount * prices.eyelet10
+                    price: p,
+                    sum: screwsCount * p
                 });
             }
             if (strapsCount > 0) {
+                const p = Number(activePrices.strap) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Подвязочный ремень с фастексом (в цвет окантовки)',
                     qty: strapsCount,
                     unit: 'шт.',
-                    price: prices.strap,
-                    sum: strapsCount * prices.strap
+                    price: p,
+                    sum: strapsCount * p
                 });
             }
             if (zipperMeters > 0) {
                 const qty = Math.round(zipperMeters * 100) / 100;
+                const p = Number(activePrices.zipper) || 0;
                 rows.push({
                     cat: 'Фурнитура',
                     name: 'Молния спиральная двусторонняя (усиленная)',
                     qty,
                     unit: 'пог.м',
-                    price: prices.zipper,
-                    sum: Math.round(qty * prices.zipper)
+                    price: p,
+                    sum: Math.round(qty * p)
                 });
             }
             if (rebarMeters > 0) {
@@ -3461,39 +3472,55 @@
             showToast('Загружен демонстрационный проект (6 изделий)');
         }
 
+        let _orderPricesEditedInModal = false;
+
+        function isEditingSavedOrderPrices() {
+            return Boolean(state && state.order && state.order.pricesSnapshot && typeof state.order.pricesSnapshot === 'object');
+        }
+
+        function renderPricesModalForm() {
+            const labels = {
+                film700_1400: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 1.4 м (₽ / м²)',
+                film700_2000: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 2.0 м (₽ / м²)',
+                film700_2600: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 2.6 м (₽ / м²)',
+                strap: 'Ремешок подвязочный с фастексом (₽ / шт)',
+                zipper: 'Молния дверная двусторонняя (₽ / пог.м)',
+                rebar_weight: 'Утяжелитель (арматура) (₽ / пог.м)',
+                mounting_m2: 'Монтаж мягких окон на объекте (₽ / м²)',
+                delivery: 'Доставка на объект (₽ / заказ)',
+                consumables: 'Расходные материалы (₽ / заказ)'
+            };
+
+            const editingOrder = isEditingSavedOrderPrices();
+            const sourcePrices = editingOrder ? state.order.pricesSnapshot : prices;
+
+            const bannerHtml = editingOrder
+                ? `
+                    <div class="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
+                        <div>✏️ <b>Цены открытого заказа № ${state.order.number || 'Б/Н'}.</b> Изменения сразу пересчитают смету этого заказа. Остальные заказы в базе останутся со своими суммами.</div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="applyCurrentPricesToOpenOrder()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-[11px] transition">🔄 Подставить из общего прайса</button>
+                            <button type="button" onclick="saveOpenOrderPricesAsGlobal()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px] transition">🌐 Сохранить как общий прайс</button>
+                        </div>
+                    </div>
+                `
+                : `<div class="mb-3 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">ℹ️ Общий прайс-лист: изменения сразу применяются к текущей новой смете. Ранее сохранённые заказы в базе сохраняют свои зафиксированные суммы.</div>`;
+
+            document.getElementById('pricesFormContainer').innerHTML = bannerHtml + Object.keys(labels).map(key => `
+                <div class="flex items-center justify-between gap-4">
+                    <label class="text-xs font-medium text-slate-700">${labels[key]}</label>
+                    <input type="number" min="0" step="1" value="${sourcePrices[key] ?? prices[key] ?? 0}" oninput="updatePrice('${key}', Number(this.value))" onchange="updatePrice('${key}', Number(this.value))" class="w-28 px-3 py-1.5 text-right font-mono font-bold text-sm border border-slate-300 rounded-lg">
+                </div>
+            `).join('');
+        }
+
         function togglePricesModal() {
             if (WORKSHOP_MODE) return;
             const modal = document.getElementById('pricesModal');
             const isHidden = modal.classList.contains('hidden');
             if (isHidden) {
-                const labels = {
-                    film700_1400: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 1.4 м (₽ / м²)',
-                    film700_2000: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 2.0 м (₽ / м²)',
-                    film700_2600: 'Мягкое окно ПВХ 700 мкм + окантовка — рулон 2.6 м (₽ / м²)',
-                    strap: 'Ремешок подвязочный с фастексом (₽ / шт)',
-                    zipper: 'Молния дверная двусторонняя (₽ / пог.м)',
-                    rebar_weight: 'Утяжелитель (арматура) (₽ / пог.м)',
-                    mounting_m2: 'Монтаж мягких окон на объекте (₽ / м²)',
-                    delivery: 'Доставка на объект (₽ / заказ)',
-                    consumables: 'Расходные материалы (₽ / заказ)'
-                };
-
-                const lockedBannerHtml = (state.order && state.order.pricesSnapshot)
-                    ? `
-                        <div class="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
-                            <div>🔒 <b>В текущем сохранённом заказе № ${state.order.number || 'Б/Н'} цены зафиксированы.</b> Изменение прайса повлияет только на новые заказы, сохранённые заказы в базе останутся со своими суммами.</div>
-                            <button type="button" onclick="applyCurrentPricesToOpenOrder()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-[11px] transition">🔄 Пересчитать открытый заказ по новому прайсу</button>
-                        </div>
-                    `
-                    : `<div class="mb-3 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">ℹ️ Изменение прайса применяется к новому/несохранённому заказу. Ранее сохранённые заказы в базе сохраняют свои зафиксированные цены.</div>`;
-
-                document.getElementById('pricesFormContainer').innerHTML = lockedBannerHtml + Object.keys(labels).map(key => `
-                    <div class="flex items-center justify-between gap-4">
-                        <label class="text-xs font-medium text-slate-700">${labels[key]}</label>
-                        <input type="number" min="0" step="1" value="${prices[key] ?? 0}" oninput="updatePrice('${key}', Number(this.value))" onchange="updatePrice('${key}', Number(this.value))" class="w-28 px-3 py-1.5 text-right font-mono font-bold text-sm border border-slate-300 rounded-lg">
-                    </div>
-                `).join('');
-
+                _orderPricesEditedInModal = false;
+                renderPricesModalForm();
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             } else {
@@ -3502,30 +3529,55 @@
                 localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
                 renderAll();
                 renderHistoryTable();
-                showToast('Прайс-лист сохранен и применен к смете');
+                if (_orderPricesEditedInModal && state.order && state.order.id) {
+                    _orderPricesEditedInModal = false;
+                    saveCurrentOrder();
+                } else {
+                    showToast('Прайс-лист сохранен и применен к смете');
+                }
             }
         }
 
         function applyCurrentPricesToOpenOrder() {
             if (!state.order) return;
             state.order.pricesSnapshot = { ...prices };
+            _orderPricesEditedInModal = true;
+            renderPricesModalForm();
             renderAll();
             renderHistoryTable();
-            showToast('Новые расценки применены к открытому заказу — нажмите «Сохранить заказ» для фиксации');
+            showToast('Подставлены цены из общего прайс-листа');
+        }
+
+        function saveOpenOrderPricesAsGlobal() {
+            if (!state.order || !state.order.pricesSnapshot) return;
+            prices = { ...DEFAULT_PRICES, ...state.order.pricesSnapshot };
+            localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+            showToast('Текущие расценки сохранены как общий прайс для новых заказов');
         }
 
         function updatePrice(key, val) {
-            prices[key] = Math.max(0, Number(val) || 0);
-            localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+            const numVal = Math.max(0, Number(val) || 0);
+            if (isEditingSavedOrderPrices()) {
+                state.order.pricesSnapshot[key] = numVal;
+                _orderPricesEditedInModal = true;
+            } else {
+                prices[key] = numVal;
+                localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+            }
             renderAll();
             renderHistoryTable();
         }
 
         function resetDefaultPrices() {
-            prices = { ...DEFAULT_PRICES };
-            localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
-            togglePricesModal();
-            togglePricesModal();
+            if (isEditingSavedOrderPrices()) {
+                state.order.pricesSnapshot = { ...DEFAULT_PRICES };
+                _orderPricesEditedInModal = true;
+            } else {
+                prices = { ...DEFAULT_PRICES };
+                localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+            }
+            renderPricesModalForm();
+            renderAll();
             renderHistoryTable();
             showToast('Расценки сброшены к базовым');
         }
