@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=48">
+    <link rel="stylesheet" href="./app.css?v=49">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -97,6 +97,11 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btnMountSoundToggle" onclick="toggleSoundEnabled()" class="h-9 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1" title="Включить или выключить звуковое уведомление о новых заявках">
+                    <span>🔊</span>
+                    <span id="mountSoundLabel" class="hidden sm:inline">Звук: ВКЛ</span>
+                </button>
+
                 <button type="button" onclick="fetchInstallerOrders(false)" id="btnRefreshMount" class="h-9 px-2.5 sm:px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 flex items-center gap-1.5 transition" title="Обновить заявки">
                     <span>🔄</span>
                     <span class="hidden sm:inline">Обновить</span>
@@ -368,61 +373,115 @@
             return '';
         }
 
-        // Звуковое оповещение Пресет #8 («Курьер "Ту-ду!"»)
+        // Звуковое оповещение Пресет #8 («Курьер "Ту-ду!"») + вибрация + авторазблокировка на iOS/Android
+        let _pendingSoundAlert = false;
+
         function unlockAudio() {
             try {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return;
                 if (!_audioCtx) _audioCtx = new AC();
-                if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+                if (_audioCtx.state === 'suspended') {
+                    _audioCtx.resume().catch(() => {});
+                }
+                if (_pendingSoundAlert && soundEnabled) {
+                    _pendingSoundAlert = false;
+                    setTimeout(() => playNewMountChime(true), 80);
+                    updateSoundBadgeUI();
+                }
             } catch (e) {}
         }
 
-        function playNewMountChime() {
-            if (!soundEnabled) return;
+        function playNewMountChime(isTest = false) {
+            if (!soundEnabled && !isTest) return false;
             try {
+                if (navigator.vibrate) {
+                    try { navigator.vibrate([220, 100, 220]); } catch (ve) {}
+                }
                 const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) return;
+                if (!AC) return false;
                 if (!_audioCtx) _audioCtx = new AC();
-                if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
-                const t = _audioCtx.currentTime;
+                if (_audioCtx.state === 'suspended') {
+                    _audioCtx.resume().catch(() => {});
+                    if (!isTest) {
+                        _pendingSoundAlert = true;
+                        updateSoundBadgeUI();
+                    }
+                }
+                const ctx = _audioCtx;
+                const now = ctx.currentTime + 0.02;
+                // №8 — Курьер «Ту-ду!» (E5 → B5, E5 → E6)
                 const notes = [
-                    { f: 523.25, at: 0.00, dur: 0.16 },
-                    { f: 659.25, at: 0.12, dur: 0.16 },
-                    { f: 783.99, at: 0.24, dur: 0.22 },
-                    { f: 1046.5, at: 0.38, dur: 0.32 }
+                    { f: 659.25, t: 0.00, d: 0.11 }, // E5
+                    { f: 987.77, t: 0.11, d: 0.28 }, // B5
+                    { f: 659.25, t: 0.44, d: 0.11 }, // E5
+                    { f: 1318.5, t: 0.55, d: 0.35 }  // E6
                 ];
                 notes.forEach(n => {
-                    const osc = _audioCtx.createOscillator();
-                    const g = _audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(n.f, t + n.at);
-                    g.gain.setValueAtTime(0.001, t + n.at);
-                    g.gain.exponentialRampToValueAtTime(0.28, t + n.at + 0.02);
-                    g.gain.exponentialRampToValueAtTime(0.001, t + n.at + n.dur);
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(n.f, now + n.t);
+                    g.gain.setValueAtTime(0.0001, now + n.t);
+                    g.gain.exponentialRampToValueAtTime(0.38, now + n.t + 0.015);
+                    g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
                     osc.connect(g);
-                    g.connect(_audioCtx.destination);
-                    osc.start(t + n.at);
-                    osc.stop(t + n.at + n.dur + 0.02);
+                    g.connect(ctx.destination);
+                    osc.start(now + n.t);
+                    osc.stop(now + n.t + n.d + 0.03);
                 });
-            } catch (e) {}
+                return true;
+            } catch (e) {
+                return false;
+            }
         }
 
         function toggleSoundEnabled() {
+            if (_pendingSoundAlert && soundEnabled) {
+                _pendingSoundAlert = false;
+                unlockAudio();
+                playNewMountChime(true);
+                updateSoundBadgeUI();
+                showToast('🔊 Звуковые уведомления монтажа активированы!');
+                return;
+            }
             soundEnabled = !soundEnabled;
             try { localStorage.setItem(SOUND_ENABLED_KEY, soundEnabled ? '1' : '0'); } catch (e) {}
+            if (soundEnabled) {
+                unlockAudio();
+                playNewMountChime(true);
+                showToast('🔊 Звук новых заявок включён');
+            } else {
+                showToast('🔇 Звук новых заявок выключен');
+            }
             updateSoundBadgeUI();
-            if (soundEnabled) playNewMountChime();
-            showToast(soundEnabled ? '🔔 Звук новых заявок включён' : '🔕 Звук новых заявок выключен');
         }
 
         function updateSoundBadgeUI() {
             const b = document.getElementById('soundStateBadge');
-            if (!b) return;
-            b.textContent = soundEnabled ? 'ВКЛ' : 'ВЫКЛ';
-            b.className = soundEnabled
-                ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white'
-                : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
+            if (b) {
+                b.textContent = soundEnabled ? 'ВКЛ' : 'ВЫКЛ';
+                b.className = soundEnabled
+                    ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white'
+                    : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
+            }
+            const btn = document.getElementById('btnMountSoundToggle');
+            const lbl = document.getElementById('mountSoundLabel');
+            if (btn && lbl) {
+                if (!soundEnabled) {
+                    btn.className = 'h-9 px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-bold transition flex items-center gap-1';
+                    btn.firstElementChild.textContent = '🔇';
+                    lbl.textContent = 'Звук: ВЫКЛ';
+                } else if (_pendingSoundAlert) {
+                    btn.className = 'h-9 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-extrabold transition flex items-center gap-1 animate-pulse';
+                    btn.firstElementChild.textContent = '🔊';
+                    lbl.textContent = 'Вкл. звук!';
+                } else {
+                    btn.className = 'h-9 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1';
+                    btn.firstElementChild.textContent = '🔊';
+                    lbl.textContent = 'Звук: ВКЛ';
+                }
+            }
         }
 
         // --- АВТОРИЗАЦИЯ ---
@@ -554,6 +613,8 @@
             if (!_booted) {
                 _booted = true;
                 window.addEventListener('pointerdown', unlockAudio, { passive: true });
+                window.addEventListener('touchstart', unlockAudio, { passive: true });
+                window.addEventListener('click', unlockAudio, { passive: true });
                 window.addEventListener('keydown', unlockAudio, { passive: true });
                 fetchInstallerOrders(false);
                 setInterval(() => {
