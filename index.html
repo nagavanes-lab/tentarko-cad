@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=45">
+    <link rel="stylesheet" href="./app.css?v=46">
     <style>
         body {
             background-color: #f1f5f9;
@@ -2376,9 +2376,17 @@
         // =========================================================================
         // 6. СВОДНАЯ СПЕЦИФИКАЦИЯ И СМЕТА ЗАКАЗА
         // =========================================================================
+        function getEffectiveOrderPrices(orderObj = null) {
+            const ord = orderObj || (state && state.order ? state.order : null);
+            if (ord && ord.pricesSnapshot && typeof ord.pricesSnapshot === 'object') {
+                return ord.pricesSnapshot;
+            }
+            return prices;
+        }
+
         function calculateOrderSummary(customWindows = null, customPrices = null, customDeliveryType = null) {
             const targetWindows = Array.isArray(customWindows) ? customWindows : state.windows;
-            const activePrices = customPrices || prices;
+            const activePrices = customPrices || getEffectiveOrderPrices();
             const effectiveDelivery = customDeliveryType || (state && state.order ? state.order.deliveryType : null) || 'company_mount';
             let totalArea = 0;
             let gross700_1400Area = 0;
@@ -3109,7 +3117,8 @@
             state.order = {
                 id: '', number: '', status: 'calc', date: today,
                 clientName: '', clientPhone: '+7-', clientAddress: 'г. Сочи, ', manager: '', deliveryType: 'company_mount', comment: '',
-                paymentStatus: 'unpaid', paidAmount: 0, startDate: '', deadlineDate: ''
+                paymentStatus: 'unpaid', paidAmount: 0, startDate: '', deadlineDate: '',
+                pricesSnapshot: null
             };
             syncOrderInputsFromState();
             updateWorkshopActiveStatusBar();
@@ -3469,7 +3478,16 @@
                     consumables: 'Расходные материалы (₽ / заказ)'
                 };
 
-                document.getElementById('pricesFormContainer').innerHTML = Object.keys(labels).map(key => `
+                const lockedBannerHtml = (state.order && state.order.pricesSnapshot)
+                    ? `
+                        <div class="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-2">
+                            <div>🔒 <b>В текущем сохранённом заказе № ${state.order.number || 'Б/Н'} цены зафиксированы.</b> Изменение прайса повлияет только на новые заказы, сохранённые заказы в базе останутся со своими суммами.</div>
+                            <button type="button" onclick="applyCurrentPricesToOpenOrder()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-[11px] transition">🔄 Пересчитать открытый заказ по новому прайсу</button>
+                        </div>
+                    `
+                    : `<div class="mb-3 p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">ℹ️ Изменение прайса применяется к новому/несохранённому заказу. Ранее сохранённые заказы в базе сохраняют свои зафиксированные цены.</div>`;
+
+                document.getElementById('pricesFormContainer').innerHTML = lockedBannerHtml + Object.keys(labels).map(key => `
                     <div class="flex items-center justify-between gap-4">
                         <label class="text-xs font-medium text-slate-700">${labels[key]}</label>
                         <input type="number" min="0" step="1" value="${prices[key] ?? 0}" oninput="updatePrice('${key}', Number(this.value))" onchange="updatePrice('${key}', Number(this.value))" class="w-28 px-3 py-1.5 text-right font-mono font-bold text-sm border border-slate-300 rounded-lg">
@@ -3486,6 +3504,14 @@
                 renderHistoryTable();
                 showToast('Прайс-лист сохранен и применен к смете');
             }
+        }
+
+        function applyCurrentPricesToOpenOrder() {
+            if (!state.order) return;
+            state.order.pricesSnapshot = { ...prices };
+            renderAll();
+            renderHistoryTable();
+            showToast('Новые расценки применены к открытому заказу — нажмите «Сохранить заказ» для фиксации');
         }
 
         function updatePrice(key, val) {
@@ -4808,7 +4834,15 @@ function setupTelegram24x7() {
                 state.order.id = existing ? existing.id : ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
             }
 
-            const summary = calculateOrderSummary();
+            // Фиксируем снимок цен прайс-листа внутри заказа:
+            // если заказ уже был сохранён со своими ценами — сохраняем его зафиксированные цены;
+            // если это новый заказ — фиксируем текущие цены прайс-листа.
+            const frozenPrices = (state.order.pricesSnapshot && typeof state.order.pricesSnapshot === 'object')
+                ? { ...state.order.pricesSnapshot }
+                : { ...prices };
+            state.order.pricesSnapshot = frozenPrices;
+
+            const summary = calculateOrderSummary(state.windows, frozenPrices, state.order.deliveryType || 'company_mount');
             const statusObj = ORDER_STATUSES[state.order.status] || ORDER_STATUSES.calc;
             const payObj = PAYMENT_LABELS[state.order.paymentStatus] || PAYMENT_LABELS.unpaid;
             const balanceDue = Math.max(0, summary.totalCost - (Number(state.order.paidAmount) || 0));
@@ -4820,6 +4854,9 @@ function setupTelegram24x7() {
                     commentWithDates = commentWithDates ? `${deadlineTag} ${commentWithDates}` : deadlineTag;
                 }
             }
+
+            const existingIdx = ordersHistory.findIndex(o => o.id === state.order.id || (o.number && o.number.toLowerCase() === state.order.number.trim().toLowerCase()));
+            const prevLocal = existingIdx >= 0 ? ordersHistory[existingIdx] : null;
 
             const record = {
                 id: state.order.id,
@@ -4840,15 +4877,21 @@ function setupTelegram24x7() {
                 balanceDue,
                 startDate: state.order.startDate || '',
                 deadlineDate: state.order.deadlineDate || '',
+                dispatchedAt: (prevLocal && prevLocal.dispatchedAt) || '',
+                mountStage: (prevLocal && prevLocal.mountStage) || '',
+                mountDate: (prevLocal && prevLocal.mountDate) || '',
+                mountDateIso: (prevLocal && prevLocal.mountDateIso) || '',
+                installerName: (prevLocal && prevLocal.installerName) || '',
+                tgMessageId: state.order.tgMessageId || (prevLocal && prevLocal.tgMessageId) || '',
+                tgChatId: state.order.tgChatId || (prevLocal && prevLocal.tgChatId) || '',
                 windowsCount: validWindows.length,
                 totalArea: summary.totalArea,
                 totalCost: summary.totalCost,
                 updatedAt: new Date().toLocaleString('ru-RU'),
-                pricesSnapshot: { ...prices },
+                pricesSnapshot: { ...frozenPrices },
                 windows: JSON.parse(JSON.stringify(state.windows))
             };
 
-            const existingIdx = ordersHistory.findIndex(o => o.id === record.id || (o.number && o.number.toLowerCase() === record.number.toLowerCase()));
             if (existingIdx >= 0) {
                 ordersHistory[existingIdx] = record;
             } else {
@@ -5356,28 +5399,48 @@ function setupTelegram24x7() {
         function getLiveOrderSummary(o) {
             if (!o) return { totalCost: 0, totalArea: 0, windowsCount: 0 };
             const isCurrent = Boolean(
-                (o.id && state.order.id && o.id === state.order.id) ||
-                (!state.order.id && o.number && state.order.number && String(o.number).trim().toLowerCase() === String(state.order.number).trim().toLowerCase())
+                !WORKSHOP_MODE &&
+                state && state.order && (
+                    (o.id && state.order.id && String(o.id) === String(state.order.id)) ||
+                    (!state.order.id && o.number && state.order.number && String(o.number).trim().toLowerCase() === String(state.order.number).trim().toLowerCase())
+                )
             );
-            const winSource = isCurrent
-                ? state.windows
-                : (Array.isArray(o.windows) && o.windows.length > 0 ? o.windows : null);
-            if (winSource && winSource.length > 0) {
-                const effDelivery = isCurrent
-                    ? (state.order.deliveryType || 'company_mount')
-                    : (o.deliveryType || 'company_mount');
-                const live = calculateOrderSummary(winSource, prices, effDelivery);
-                const validCount = winSource.filter(w => calculateWindowEngineering(w) !== null).length;
+            // Для открытого прямо сейчас заказа считаем по его зафиксированному снимку цен (или текущему прайсу, если ещё не сохранён)
+            if (isCurrent) {
+                const effPrices = getEffectiveOrderPrices(state.order);
+                const live = calculateOrderSummary(state.windows, effPrices, state.order.deliveryType || 'company_mount');
+                const validCount = state.windows.filter(w => calculateWindowEngineering(w) !== null).length;
                 return {
                     totalCost: live.totalCost,
                     totalArea: live.totalArea,
                     windowsCount: validCount || o.windowsCount || 0
                 };
             }
+            // Для всех сохранённых заказов в базе стоимость ВСЕГДА остаётся фиксированной —
+            // смена общего прайс-листа НИКОГДА не меняет стоимость ранее сохранённых заказов!
+            const savedCost = Number(o.totalCost);
+            const savedArea = Number(o.totalArea);
+            const savedCount = Number(o.windowsCount);
+            if (!isNaN(savedCost) && o.totalCost !== undefined && o.totalCost !== null && o.totalCost !== '') {
+                return {
+                    totalCost: savedCost,
+                    totalArea: isNaN(savedArea) ? 0 : savedArea,
+                    windowsCount: savedCount || (Array.isArray(o.windows) ? o.windows.length : 0)
+                };
+            }
+            const winSource = Array.isArray(o.windows) && o.windows.length > 0 ? o.windows : null;
+            if (winSource && o.pricesSnapshot) {
+                const snap = calculateOrderSummary(winSource, o.pricesSnapshot, o.deliveryType || 'company_mount');
+                return {
+                    totalCost: snap.totalCost,
+                    totalArea: snap.totalArea,
+                    windowsCount: winSource.filter(w => calculateWindowEngineering(w) !== null).length || o.windowsCount || 0
+                };
+            }
             return {
-                totalCost: Number(o.totalCost || 0),
-                totalArea: Number(o.totalArea || 0),
-                windowsCount: Number(o.windowsCount || 0)
+                totalCost: 0,
+                totalArea: isNaN(savedArea) ? 0 : savedArea,
+                windowsCount: savedCount || 0
             };
         }
 
@@ -5656,7 +5719,10 @@ function setupTelegram24x7() {
                 paymentStatus: ord.paymentStatus || 'unpaid',
                 paidAmount: Number(ord.paidAmount || 0),
                 startDate: ord.startDate || '',
-                deadlineDate: ord.deadlineDate || ''
+                deadlineDate: ord.deadlineDate || '',
+                tgMessageId: ord.tgMessageId || '',
+                tgChatId: ord.tgChatId || '',
+                pricesSnapshot: (ord.pricesSnapshot && typeof ord.pricesSnapshot === 'object') ? { ...ord.pricesSnapshot } : null
             };
 
             syncOrderInputsFromState();
