@@ -11,7 +11,8 @@
     <meta name="apple-mobile-web-app-title" content="TENTARKO Монтаж">
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
-    <link rel="stylesheet" href="./app.css?v=38">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <link rel="stylesheet" href="./app.css?v=39">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -845,8 +846,9 @@
                 const isAct = activeStageTab === t.id;
                 const cls = isAct ? t.activeCls : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200';
                 const pulse = (t.id === 'new' && counts.new > 0 && !isAct) ? 'ring-2 ring-amber-400' : '';
+                const spanCls = t.id === 'all' ? 'col-span-2 sm:col-span-1' : '';
                 return `
-                    <button type="button" onclick="setActiveStageTab('${t.id}')" class="px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${cls} ${pulse}">
+                    <button type="button" onclick="setActiveStageTab('${t.id}')" class="${spanCls} px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${cls} ${pulse}">
                         <span class="text-[11px] sm:text-xs font-extrabold leading-tight truncate">${t.icon} ${t.label}</span>
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${isAct ? 'bg-black/15' : 'bg-slate-200 text-slate-800'} shrink-0">${counts[t.id]}</span>
                     </button>

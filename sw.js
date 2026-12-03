@@ -1,5 +1,5 @@
-const CACHE_NAME = "tentarko-cad-v36";
-const ASSETS = ["./", "./index.html", "./ceh.html", "./app.css", "./app.css?v=36", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "tentarko-cad-v39";
+const ASSETS = ["./", "./index.html", "./ceh.html", "./montazh.html", "./app.css", "./app.css?v=39", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -20,8 +20,10 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin === self.location.origin) {
+    const isHtml = event.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
+    const req = isHtml ? new Request(event.request, { cache: "no-cache" }) : event.request;
     event.respondWith(
-      fetch(event.request)
+      fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
