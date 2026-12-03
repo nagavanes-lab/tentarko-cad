@@ -578,35 +578,35 @@
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 items-end">
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта слева (мм)">Кант лево</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Ширина канта слева (мм)">Кант лево</label>
                                 <div class="relative">
                                     <input type="number" id="inpLeftBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('leftBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта справа (мм)">Кант право</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Ширина канта справа (мм)">Кант право</label>
                                 <div class="relative">
                                     <input type="number" id="inpRightBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('rightBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта сверху (мм)">Кант верх</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Ширина канта сверху (мм)">Кант верх</label>
                                 <div class="relative">
                                     <input type="number" id="inpTopBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('topBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта снизу (мм)">Кант низ</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Ширина канта снизу (мм)">Кант низ</label>
                                 <div class="relative">
                                     <input type="number" id="inpBottomBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('bottomBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                         </div>
-                        <div class="text-[10px] text-slate-400 leading-snug text-center sm:text-left">Если на стороне указано <b>0 мм</b> — размер не увеличивается, но окантовка (50 мм) всё равно приваривается.</div>
+                        <div class="text-[10px] text-slate-400 leading-snug text-center sm:text-left">Ширина канта задаёт полосу приварки и <b>не прибавляется</b> к указанным размерам окна (при 0 мм приваривается стандартный кант 50 мм).</div>
                         <div class="pt-0.5">
                             <label class="block text-center sm:text-left text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Юбка снизу (мм)">Юбка (снизу под окном)</label>
                             <div class="relative">
@@ -1526,13 +1526,11 @@
             const pocket = Math.max(0, Number(win.pocket) || 0);
             const edgeOffset = 25;
 
-            // К вбитым размерам проема автоматически прибавляется кант по каждой стороне отдельно:
-            // итоговая ширина = ширина проема + кант лево + кант право;
-            // итоговая высота = высота проема + кант верх + кант низ.
+            // Размеры изделия строго равны введённым значениям (без прибавления канта к размерам)
             const rawH = Math.max(rawH1, rawH2);
-            const W = rawW + lb + rb;
-            const H1 = rawH1 + tb + bb;
-            const H2 = win.shape === 'trap' ? (rawH2 + tb + bb) : H1;
+            const W = rawW;
+            const H1 = rawH1;
+            const H2 = win.shape === 'trap' ? rawH2 : H1;
             const H = Math.max(H1, H2);
             const minH = Math.min(H1, H2);
             const slopeLen = win.shape === 'trap' ? Math.round(Math.hypot(W, Math.abs(H2 - H1))) : W;
@@ -1591,10 +1589,10 @@
             let strip200Length = 0;
             let borderStrips = [];
 
-            const topStripLabel = tb === 0 ? 'Верхняя полоса (приб. 0, приварка 50)' : 'Верхняя полоса (верх)';
-            const leftStripLabel = lb === 0 ? 'Левая полоса (приб. 0, приварка 50)' : 'Левая полоса (бок левый)';
-            const rightStripLabel = rb === 0 ? 'Правая полоса (приб. 0, приварка 50)' : 'Правая полоса (бок правый)';
-            const bottomStripLabel = bb === 0 ? 'Нижняя полоса (приб. 0, приварка 50)' : 'Нижняя полоса (низ)';
+            const topStripLabel = tb === 0 ? 'Верхняя полоса (верх, приварка 50)' : 'Верхняя полоса (верх)';
+            const leftStripLabel = lb === 0 ? 'Левая полоса (бок левый, приварка 50)' : 'Левая полоса (бок левый)';
+            const rightStripLabel = rb === 0 ? 'Правая полоса (бок правый, приварка 50)' : 'Правая полоса (бок правый)';
+            const bottomStripLabel = bb === 0 ? 'Нижняя полоса (низ, приварка 50)' : 'Нижняя полоса (низ)';
             const bottomStripShort = 'Низ';
 
             if (win.shape === 'rect') {
@@ -1610,9 +1608,9 @@
                 strip100Length = H1 + H2 + slopeLen;
                 strip200Length = W;
                 borderStrips = [
-                    { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приб. 0, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: weldTb * 2 },
-                    { sideLabel: lb === 0 ? 'Левая полоса H1 (приб. 0, приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: weldLb * 2 },
-                    { sideLabel: rb === 0 ? 'Правая полоса H2 (приб. 0, приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: weldRb * 2 },
+                    { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: weldTb * 2 },
+                    { sideLabel: lb === 0 ? 'Левая полоса H1 (приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: weldLb * 2 },
+                    { sideLabel: rb === 0 ? 'Правая полоса H2 (приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: weldRb * 2 },
                     { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                 ];
             } else {
@@ -1620,8 +1618,8 @@
                 strip100Length = 2 * sideLen;
                 strip200Length = W;
                 borderStrips = [
-                    { sideLabel: lb === 0 ? 'Левая полоса (скос, приб. 0, приварка 50)' : 'Левая полоса (скос левый)', shortLabel: 'Скос лев.', lengthMm: sideLen, widthMm: weldLb * 2 },
-                    { sideLabel: rb === 0 ? 'Правая полоса (скос, приб. 0, приварка 50)' : 'Правая полоса (скос правый)', shortLabel: 'Скос прав.', lengthMm: sideLen, widthMm: weldRb * 2 },
+                    { sideLabel: lb === 0 ? 'Левая полоса (скос, приварка 50)' : 'Левая полоса (скос левый)', shortLabel: 'Скос лев.', lengthMm: sideLen, widthMm: weldLb * 2 },
+                    { sideLabel: rb === 0 ? 'Правая полоса (скос, приварка 50)' : 'Правая полоса (скос правый)', shortLabel: 'Скос прав.', lengthMm: sideLen, widthMm: weldRb * 2 },
                     { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                 ];
             }
@@ -2147,20 +2145,6 @@
                     const labelY = startY + drawH + 13 + level * 11;
                     svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
-            }
-
-            // Подпись чистого проема внутри прозрачного окна (чтобы на чертеже были видны и проем, и габарит с кантом)
-            const openingText = win.shape === 'trap'
-                ? `Проём: ${calc.rawW} × ${calc.rawH1}/${calc.rawH2} мм`
-                : `Проём: ${calc.rawW} × ${calc.rawH} мм`;
-            const openBoxW = win.shape === 'trap' ? 162 : 138;
-            const openBoxX = startX + drawW / 2 - openBoxW / 2;
-            const openBoxY = win.shape === 'tri'
-                ? (startY + drawH - bbPx - 26)
-                : (startY + sbPx + Math.min(28, Math.max(10, (drawH - sbPx - bbPx) * 0.14)));
-            if (drawW > 95 && drawH > 65) {
-                svg += `<rect x="${openBoxX}" y="${openBoxY}" width="${openBoxW}" height="17" rx="3" fill="#ffffff" fill-opacity="0.88" stroke="#94a3b8" stroke-width="0.7"/>`;
-                svg += `<text x="${startX + drawW / 2}" y="${openBoxY + 12}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="#334155">${openingText}</text>`;
             }
 
             // ЮБКА снизу под окном с отступом (материал в цвет окантовки, масштабируется при изменении параметров)
@@ -2802,7 +2786,7 @@
                 if (calc) {
                     const finStr = activeWin.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм` : `${calc.W} × ${calc.H} мм`;
                     const skirtPart = calc.pocket > 0 ? ` • Юбка: ${calc.pocket} мм` : '';
-                    dimsPreviewEl.textContent = `Итого с кантом: ${finStr}${skirtPart}`;
+                    dimsPreviewEl.textContent = `Размер окна: ${finStr}${skirtPart}`;
                     dimsPreviewEl.classList.remove('hidden');
                 } else {
                     dimsPreviewEl.classList.add('hidden');
@@ -2917,17 +2901,14 @@
                 const dimText = activeWin.shape === 'trap'
                     ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)`
                     : `${calc.W} × ${calc.H} мм`;
-                const rawText = activeWin.shape === 'trap'
-                    ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}`
-                    : `${calc.rawW}×${calc.rawH}`;
-                document.getElementById('cadHeaderSubtitle').textContent = `Итого с кантом: ${dimText} (проём ${rawText}) • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
+                document.getElementById('cadHeaderSubtitle').textContent = `Размер: ${dimText} • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
                 const diagrams = buildCutDiagrams(activeWin, calc);
 
                 cadWorkspaceBody.innerHTML = `
                     <div class="grid grid-cols-1 lg:grid-cols-12">
                         <div class="lg:col-span-7 p-2.5 sm:p-6 cad-grid border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between min-h-[260px] sm:min-h-[480px]">
                             <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-500 mb-1.5 sm:mb-2">
-                                <span>ВИД СНАРУЖИ (С КАНТОМ, ММ)</span>
+                                <span>ВИД СНАРУЖИ (ММ)</span>
                                 <span class="bg-white/90 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-700 shrink-0">${calc.pocket > 0 ? `Юбка ${calc.pocket} мм` : 'Без юбки'}</span>
                             </div>
                             ${activeWin.comment && String(activeWin.comment).trim() ? `
@@ -3790,7 +3771,6 @@
                             ${validItems.map(({ win, idx, calc }) => {
                                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
-                                const rawDimStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
                                 const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
@@ -3801,7 +3781,7 @@
                                 return `
                                     <tr class="border-b border-slate-200">
                                         <td class="p-1.5 font-mono font-bold">№${idx + 1}</td>
-                                        <td class="p-1.5 font-mono font-bold">${dimStr}<div class="text-[9px] font-normal text-slate-500">проём ${rawDimStr}</div></td>
+                                        <td class="p-1.5 font-mono font-bold">${dimStr}</td>
                                         <td class="p-1.5 font-mono text-[10px]"><b>ПВХ 700 мкм</b><br>рулон ${rollWidthM} м (${calc.rollWidth} мм)</td>
                                         <td class="p-1.5 font-mono">Отступ 25 мм • Шаг <b>${calc.stepMm} мм</b></td>
                                         <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх ${calc.tb}, низ ${calc.bb}, лево ${calc.lb}, право ${calc.rb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}</td>
@@ -3845,7 +3825,6 @@
                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
-                const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 const topLine = formatMountSideLine('Верх', topMountLbl, calc.topCoords, calc.stepMm, calc.topLastIntervalMm);
                 const botLine = formatMountSideLine('Низ', bottomMountLbl, calc.bottomCoords, calc.stepMm, calc.botLastIntervalMm);
                 const leftLine = formatMountSideLine('Лево (от верха)', sideMountLbl, calc.sideAllCoordsLeft, calc.stepMm, calc.sideLastIntervalLeftMm);
@@ -3859,7 +3838,7 @@
                     <div class="print-page-break print-window-sheet p-2 font-sans text-slate-900">
                         <div class="shrink-0 flex justify-between items-center gap-3 border-b-2 border-slate-900 pb-1.5 mb-1.5">
                             <div class="font-bold text-sm leading-tight">В ЦЕХ • Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (рулон ${rollWidthM} м) • Кант ${colorObj.name} • <span class="underline">${dm.shortLabel.toUpperCase()}</span></div>
-                            <div class="font-mono text-[11px] text-right shrink-0">С кантом: <strong>${dimHeaderStr}</strong> (проём ${rawHeaderStr}) • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
+                            <div class="font-mono text-[11px] text-right shrink-0">Размер: <strong>${dimHeaderStr}</strong> • Шаг: <strong>${calc.stepMm} мм</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
                         </div>
 
                         ${winCommentBanner}
@@ -4060,12 +4039,11 @@
                 const filmMeta = FILM_OPTIONS[win.filmType] || FILM_OPTIONS['700_1400'];
 
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
-                const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 html += `
                     <div class="print-page-break print-avoid-break p-3 font-sans text-slate-900">
                         <div class="flex justify-between items-center border-b border-slate-400 pb-2 mb-3">
                             <div class="font-bold text-base">Окно №${idx + 1} из ${validItems.length} — Заказ ${state.order.number || 'Б/Н'}</div>
-                            <div class="font-mono text-xs">С кантом: <strong>${dimHeaderStr}</strong> (проём ${rawHeaderStr}) • Площадь: <strong>${calc.grossAreaM2.toFixed(2)} м²</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
+                            <div class="font-mono text-xs">Размер: <strong>${dimHeaderStr}</strong> • Площадь: <strong>${calc.grossAreaM2.toFixed(2)} м²</strong> • ${calc.pocket > 0 ? `Юбка: <strong>${calc.pocket} мм</strong>` : '<strong>Без юбки</strong>'}</div>
                         </div>
 
                         <div class="grid grid-cols-12 gap-4 items-start">
@@ -6361,7 +6339,6 @@ function setupTelegram24x7() {
             validItems.slice(0, 10).forEach(({ win, idx, calc }) => {
                 const colorObj = BORDER_COLORS.find(c => c.id === win.borderColor) || BORDER_COLORS[0];
                 const dimStr = win.shape === 'trap' ? `${calc.W}×${calc.H1}/${calc.H2} (скос ${calc.slopeLen})` : `${calc.W}×${calc.H}`;
-                const rawDimStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
                 const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
                 const topMountLbl = getMountTypeLabel(win.topMountType || 'screw', colorObj.name.toLowerCase());
                 const sideMountLbl = getMountTypeLabel(win.swivelType || 'plastic_match', colorObj.name.toLowerCase());
@@ -6385,10 +6362,7 @@ function setupTelegram24x7() {
                 rx += cols1[0].w;
 
                 ctx.fillStyle = '#0f172a';
-                ctx.fillText(dimStr, rx + 8, cy + 20, cols1[1].w - 14);
-                ctx.fillStyle = '#64748b';
-                ctx.font = 'bold 12px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
-                ctx.fillText(`проём ${rawDimStr}`, rx + 8, cy + 39, cols1[1].w - 14);
+                ctx.fillText(dimStr, rx + 8, cy + 29, cols1[1].w - 14);
                 ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
                 rx += cols1[1].w;
 
@@ -6540,10 +6514,9 @@ function setupTelegram24x7() {
             const leftHeaderText = `В ЦЕХ • Окно №${idx + 1}/${totalWindows} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (${rollWidthM} м) • Кант ${colorObj.name} • ${dmWin.shortLabel.toUpperCase()}`;
             ctx.fillText(leftHeaderText, padX, cy, Math.floor(boxW * 0.52));
 
-            const rawHeaderStr = win.shape === 'trap' ? `${calc.rawW}×${calc.rawH1}/${calc.rawH2}` : `${calc.rawW}×${calc.rawH}`;
             ctx.textAlign = 'right';
             ctx.font = `bold 16px ${fontFamily}`;
-            const rightHeaderText = `С кантом: ${dimHeaderStr} (проём ${rawHeaderStr}) • Шаг: ${calc.stepMm} мм • ${calc.pocket > 0 ? `Юбка: ${calc.pocket} мм` : 'Без юбки'}`;
+            const rightHeaderText = `Размер: ${dimHeaderStr} • Шаг: ${calc.stepMm} мм • ${calc.pocket > 0 ? `Юбка: ${calc.pocket} мм` : 'Без юбки'}`;
             ctx.fillText(rightHeaderText, W - padX, cy, Math.floor(boxW * 0.46));
             ctx.textAlign = 'left';
 
