@@ -1,5 +1,5 @@
-const CACHE_NAME = "tentarko-cad-v44";
-const ASSETS = ["./", "./index.html", "./ceh.html", "./montazh.html", "./app.css", "./app.css?v=44", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "tentarko-cad-v45";
+const ASSETS = ["./", "./index.html", "./ceh.html", "./montazh.html", "./app.css", "./app.css?v=45", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

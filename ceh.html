@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=44">
+    <link rel="stylesheet" href="./app.css?v=45">
     <style>
         body {
             background-color: #f1f5f9;
@@ -505,27 +505,42 @@
                             <div class="relative" id="borderColorButtons"></div>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2 pt-1 items-end">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 items-end">
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Кант верх и бока">Кант верх/бок</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта слева (мм)">Кант лево</label>
                                 <div class="relative">
-                                    <input type="number" id="inpSideBorder" value="50" min="30" max="150" step="5" oninput="updateWindowProp('sideBorder', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <input type="number" id="inpLeftBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('leftBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Кант низ">Кант низ</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта справа (мм)">Кант право</label>
                                 <div class="relative">
-                                    <input type="number" id="inpBottomBorder" value="50" min="30" max="250" step="5" oninput="updateWindowProp('bottomBorder', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <input type="number" id="inpRightBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('rightBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
                             <div class="min-w-0">
-                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Юбка снизу (мм)">Юбка</label>
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта сверху (мм)">Кант верх</label>
                                 <div class="relative">
-                                    <input type="number" id="inpPocket" value="0" min="0" max="500" step="10" oninput="updateWindowProp('pocket', Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <input type="number" id="inpTopBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('topBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
                                     <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
+                            </div>
+                            <div class="min-w-0">
+                                <label class="block text-center text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Прибавка канта снизу (мм)">Кант низ</label>
+                                <div class="relative">
+                                    <input type="number" id="inpBottomBorder" value="50" min="0" max="250" step="5" oninput="updateWindowProp('bottomBorder', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-2 pr-6 text-center text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-slate-400 leading-snug text-center sm:text-left">Если на стороне указано <b>0 мм</b> — размер не увеличивается, но окантовка (50 мм) всё равно приваривается.</div>
+                        <div class="pt-0.5">
+                            <label class="block text-center sm:text-left text-[10px] sm:text-[11px] font-medium text-slate-500 mb-1 truncate" title="Юбка снизу (мм)">Юбка (снизу под окном)</label>
+                            <div class="relative">
+                                <input type="number" id="inpPocket" value="0" min="0" max="500" step="10" oninput="updateWindowProp('pocket', this.value === '' ? 0 : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left text-xs font-mono font-semibold bg-slate-50 border border-slate-200 rounded-lg">
+                                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                             </div>
                         </div>
                     </div>
@@ -896,24 +911,19 @@
     <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-t border-slate-800 px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom,4px)+6px)] no-print shadow-2xl">
         <div class="grid grid-cols-5 gap-1">
             <button type="button" onclick="document.getElementById('inpWidth')?.scrollIntoView({behavior:'smooth', block:'center'})" class="flex flex-col items-center justify-center py-1 rounded-lg active:bg-slate-800 text-[10px] font-semibold text-slate-300">
-                <span class="text-sm leading-none mb-0.5">📐</span>
-                <span>Размеры</span>
+                <span class="text-sm leading-none mb-0.5">📐</span><span>Размеры</span>
             </button>
             <button type="button" onclick="document.getElementById('cadWorkspaceBody')?.scrollIntoView({behavior:'smooth', block:'start'})" class="flex flex-col items-center justify-center py-1 rounded-lg active:bg-slate-800 text-[10px] font-semibold text-slate-300">
-                <span class="text-sm leading-none mb-0.5">🖼</span>
-                <span>Чертеж</span>
+                <span class="text-sm leading-none mb-0.5">🖼</span><span>Чертеж</span>
             </button>
             <button type="button" onclick="addNewWindow()" class="flex flex-col items-center justify-center py-1 rounded-lg bg-emerald-500 text-slate-900 font-bold text-[10px] shadow-xs">
-                <span class="text-sm leading-none mb-0.5">＋</span>
-                <span>Окно</span>
+                <span class="text-sm leading-none mb-0.5">＋</span><span>Окно</span>
             </button>
             <button type="button" onclick="openCalendarModal()" class="flex flex-col items-center justify-center py-1 rounded-lg active:bg-slate-800 text-[10px] font-bold text-emerald-400">
-                <span class="text-sm leading-none mb-0.5">📅</span>
-                <span>Календарь</span>
+                <span class="text-sm leading-none mb-0.5">📅</span><span>Календарь</span>
             </button>
             <button type="button" onclick="openHistoryModal()" class="flex flex-col items-center justify-center py-1 rounded-lg active:bg-slate-800 text-[10px] font-bold text-brand-400">
-                <span class="text-sm leading-none mb-0.5">📋</span>
-                <span>База</span>
+                <span class="text-sm leading-none mb-0.5">📋</span><span>База</span>
             </button>
         </div>
     </nav>
@@ -1106,6 +1116,9 @@
                     filmType: '700_1400',
                     borderColor: 'brown',
                     sideBorder: 50,
+                    leftBorder: 50,
+                    rightBorder: 50,
+                    topBorder: 50,
                     bottomBorder: 50,
                     pocket: 0,
                     topMountType: 'screw',
@@ -1131,20 +1144,36 @@
             if (!rawW || !rawH1 || rawW < 100 || rawH1 < 100) return null;
             if (win.shape === 'trap' && (!rawH2 || rawH2 < 100)) return null;
 
-            const sb = Math.max(0, Number(win.sideBorder) || 50);
-            const bb = Math.max(0, Number(win.bottomBorder) || 50);
+            const parseBorderMm = (val, fallback) => {
+                if (val === '' || val === null || val === undefined) return fallback;
+                const n = Number(val);
+                return isNaN(n) ? fallback : Math.max(0, n);
+            };
+            const legacySide = parseBorderMm(win.sideBorder, 50);
+            const lb = parseBorderMm(win.leftBorder, legacySide);
+            const rb = parseBorderMm(win.rightBorder, legacySide);
+            const tb = parseBorderMm(win.topBorder, legacySide);
+            const bb = parseBorderMm(win.bottomBorder, 50);
+            const sb = Math.max(tb, lb, rb);
+
+            // Даже если прибавка по стороне = 0 мм, окантовка всё равно приваривается (стандартная ширина 50 мм)
+            const weldLb = lb > 0 ? lb : 50;
+            const weldRb = rb > 0 ? rb : 50;
+            const weldTb = tb > 0 ? tb : 50;
+            const weldBb = bb > 0 ? bb : 50;
+
             const bottomType = win.bottomMountType || 'none_no_pocket';
             const hasBottomMount = bottomType !== 'none' && bottomType !== 'none_no_pocket';
             const pocket = Math.max(0, Number(win.pocket) || 0);
             const edgeOffset = 25;
 
-            // К вбитым размерам проема автоматически прибавляется кант:
-            // итоговая ширина = ширина проема + 2 * боковой кант;
-            // итоговая высота = высота проема + верхний кант + нижний кант.
+            // К вбитым размерам проема автоматически прибавляется кант по каждой стороне отдельно:
+            // итоговая ширина = ширина проема + кант лево + кант право;
+            // итоговая высота = высота проема + кант верх + кант низ.
             const rawH = Math.max(rawH1, rawH2);
-            const W = rawW + sb * 2;
-            const H1 = rawH1 + sb + bb;
-            const H2 = win.shape === 'trap' ? (rawH2 + sb + bb) : H1;
+            const W = rawW + lb + rb;
+            const H1 = rawH1 + tb + bb;
+            const H2 = win.shape === 'trap' ? (rawH2 + tb + bb) : H1;
             const H = Math.max(H1, H2);
             const minH = Math.min(H1, H2);
             const slopeLen = win.shape === 'trap' ? Math.round(Math.hypot(W, Math.abs(H2 - H1))) : W;
@@ -1203,35 +1232,38 @@
             let strip200Length = 0;
             let borderStrips = [];
 
-            const bottomStripLabel = 'Нижняя полоса (низ)';
+            const topStripLabel = tb === 0 ? 'Верхняя полоса (приб. 0, приварка 50)' : 'Верхняя полоса (верх)';
+            const leftStripLabel = lb === 0 ? 'Левая полоса (приб. 0, приварка 50)' : 'Левая полоса (бок левый)';
+            const rightStripLabel = rb === 0 ? 'Правая полоса (приб. 0, приварка 50)' : 'Правая полоса (бок правый)';
+            const bottomStripLabel = bb === 0 ? 'Нижняя полоса (приб. 0, приварка 50)' : 'Нижняя полоса (низ)';
             const bottomStripShort = 'Низ';
 
             if (win.shape === 'rect') {
                 strip100Length = W + 2 * H;
                 strip200Length = W;
                 borderStrips = [
-                    { sideLabel: 'Верхняя полоса (верх)', shortLabel: 'Верх', lengthMm: W, widthMm: sb * 2 },
-                    { sideLabel: 'Левая полоса (бок левый)', shortLabel: 'Бок лев.', lengthMm: H, widthMm: sb * 2 },
-                    { sideLabel: 'Правая полоса (бок правый)', shortLabel: 'Бок прав.', lengthMm: H, widthMm: sb * 2 },
-                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: bb * 2 }
+                    { sideLabel: topStripLabel, shortLabel: 'Верх', lengthMm: W, widthMm: weldTb * 2 },
+                    { sideLabel: leftStripLabel, shortLabel: 'Бок лев.', lengthMm: H, widthMm: weldLb * 2 },
+                    { sideLabel: rightStripLabel, shortLabel: 'Бок прав.', lengthMm: H, widthMm: weldRb * 2 },
+                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                 ];
             } else if (win.shape === 'trap') {
                 strip100Length = H1 + H2 + slopeLen;
                 strip200Length = W;
                 borderStrips = [
-                    { sideLabel: 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: sb * 2 },
-                    { sideLabel: 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: sb * 2 },
-                    { sideLabel: 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: sb * 2 },
-                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: bb * 2 }
+                    { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приб. 0, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: weldTb * 2 },
+                    { sideLabel: lb === 0 ? 'Левая полоса H1 (приб. 0, приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: weldLb * 2 },
+                    { sideLabel: rb === 0 ? 'Правая полоса H2 (приб. 0, приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: weldRb * 2 },
+                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                 ];
             } else {
                 const sideLen = Math.round(Math.hypot(W / 2, H));
                 strip100Length = 2 * sideLen;
                 strip200Length = W;
                 borderStrips = [
-                    { sideLabel: 'Левая полоса (скос левый)', shortLabel: 'Скос лев.', lengthMm: sideLen, widthMm: sb * 2 },
-                    { sideLabel: 'Правая полоса (скос правый)', shortLabel: 'Скос прав.', lengthMm: sideLen, widthMm: sb * 2 },
-                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: bb * 2 }
+                    { sideLabel: lb === 0 ? 'Левая полоса (скос, приб. 0, приварка 50)' : 'Левая полоса (скос левый)', shortLabel: 'Скос лев.', lengthMm: sideLen, widthMm: weldLb * 2 },
+                    { sideLabel: rb === 0 ? 'Правая полоса (скос, приб. 0, приварка 50)' : 'Правая полоса (скос правый)', shortLabel: 'Скос прав.', lengthMm: sideLen, widthMm: weldRb * 2 },
+                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                 ];
             }
             if (pocket > 0) {
@@ -1242,7 +1274,7 @@
                     widthMm: pocket
                 });
             }
-            const borderAreaM2 = ((strip100Length * (sb * 2)) + (strip200Length * (bb * 2 + pocket))) / 1_000_000;
+            const borderAreaM2 = borderStrips.reduce((acc, s) => acc + (s.lengthMm * s.widthMm) / 1_000_000, 0);
 
             const topType = win.topMountType || 'screw';
             const sideType = win.swivelType || 'plastic_match';
@@ -1334,8 +1366,8 @@
 
             const zipperDetails = rawZippers.map((z, idx) => {
                 const side = z.side === 'right' ? 'right' : 'left';
-                const offset = Math.max(sb, Math.min(W - sb, Number(z.offset) || 0));
-                const xFromLeft = side === 'left' ? offset : Math.max(sb, W - offset);
+                const offset = Math.max(weldLb, Math.min(W - weldRb, Number(z.offset) || 0));
+                const xFromLeft = side === 'left' ? offset : Math.max(weldLb, W - offset);
                 const xRatio = W > 0 ? (xFromLeft / W) : 0;
                 const heightAtX = win.shape === 'trap'
                     ? Math.round(H1 + (H2 - H1) * xRatio)
@@ -1370,7 +1402,7 @@
             return {
                 rawW, rawH, rawH1, rawH2,
                 W, H, H1, H2, minH, slopeLen, totalHeightWithSkirt,
-                sb, bb, pocket,
+                sb, lb, rb, tb, bb, weldLb, weldRb, weldTb, weldBb, pocket,
                 rollWidth,
                 weldSeam,
                 grossAreaM2,
@@ -1440,8 +1472,11 @@
             const startX = (svgW - drawW) / 2;
             const startY = (svgH - totalVisualH) / 2;
 
-            const sbPx = Math.max(9, calc.sb * scale);
-            const bbPx = Math.max(15, calc.bb * scale);
+            const lbPx = Math.max(9, (calc.weldLb || 50) * scale);
+            const rbPx = Math.max(9, (calc.weldRb || 50) * scale);
+            const tbPx = Math.max(9, (calc.weldTb || 50) * scale);
+            const bbPx = Math.max(15, (calc.weldBb || 50) * scale);
+            const sbPx = tbPx;
 
             const svgCls = fullPage ? 'w-full h-auto select-none' : 'w-full h-auto max-h-[430px] select-none';
             let svg = `<svg viewBox="0 0 ${svgW} ${svgH}" class="${svgCls}" xmlns="http://www.w3.org/2000/svg">`;
@@ -1474,10 +1509,10 @@
             if (win.shape === 'rect') {
                 svg += `<rect x="${startX}" y="${startY}" width="${drawW}" height="${drawH}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
                 
-                const innerX = startX + sbPx;
-                const innerY = startY + sbPx;
-                const innerW = Math.max(10, drawW - 2 * sbPx);
-                const innerH = Math.max(10, drawH - sbPx - bbPx);
+                const innerX = startX + lbPx;
+                const innerY = startY + tbPx;
+                const innerW = Math.max(10, drawW - lbPx - rbPx);
+                const innerH = Math.max(10, drawH - tbPx - bbPx);
                 svg += `<rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" fill="url(#${gradId})" stroke="#0284c7" stroke-width="0.6" stroke-opacity="0.4"/>`;
 
                 // Линии прихода люверсов (сверху вниз, снизу вверх, и от боков поперек окна)
@@ -1517,15 +1552,16 @@
                 const sideMidGapY = calc.sideCoords.length >= 2
                     ? startY + ((calc.sideCoords[0] + calc.sideCoords[1]) / 2) * scale
                     : startY + drawH * 0.25;
-                svg += `<text x="${topMidGapX}" y="${startY + sbPx / 2 + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}">${calc.sb}</text>`;
-                svg += `<text x="${topMidGapX}" y="${startY + drawH - bbPx / 2 + 3.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="${textColorOnBorder}">${calc.bb}</text>`;
-                svg += `<text x="${startX + sbPx / 2}" y="${sideMidGapY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}" transform="rotate(-90 ${startX + sbPx / 2} ${sideMidGapY})">${calc.sb}</text>`;
-                svg += `<text x="${startX + drawW - sbPx / 2}" y="${sideMidGapY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}" transform="rotate(90 ${startX + drawW - sbPx / 2} ${sideMidGapY})">${calc.sb}</text>`;
+                const fmtB = (v) => v === 0 ? '0(50)' : String(v);
+                svg += `<text x="${topMidGapX}" y="${startY + tbPx / 2 + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}">${fmtB(calc.tb)}</text>`;
+                svg += `<text x="${topMidGapX}" y="${startY + drawH - bbPx / 2 + 3.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="${textColorOnBorder}">${fmtB(calc.bb)}</text>`;
+                svg += `<text x="${startX + lbPx / 2}" y="${sideMidGapY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}" transform="rotate(-90 ${startX + lbPx / 2} ${sideMidGapY})">${fmtB(calc.lb)}</text>`;
+                svg += `<text x="${startX + drawW - rbPx / 2}" y="${sideMidGapY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}" transform="rotate(90 ${startX + drawW - rbPx / 2} ${sideMidGapY})">${fmtB(calc.rb)}</text>`;
 
                 const topLevels = getHorizStaggerLevels(calc.topCoords);
                 calc.topCoords.forEach((coordMm, idx) => {
                     const cx = startX + coordMm * scale;
-                    const cy = startY + sbPx / 2;
+                    const cy = startY + tbPx / 2;
                     svg += drawMountMarkerSVG(cx, cy, topType, true);
                     const level = idx % topLevels;
                     const labelY = startY - 9 - level * 11;
@@ -1535,10 +1571,10 @@
                 let lastSideLabelY = -999;
                 calc.sideCoords.forEach((coordMm, sIdx) => {
                     const cy = startY + coordMm * scale;
-                    const lx = startX + sbPx / 2;
+                    const lx = startX + lbPx / 2;
                     svg += drawMountMarkerSVG(lx, cy, sideType, false);
 
-                    const rx = startX + drawW - sbPx / 2;
+                    const rx = startX + drawW - rbPx / 2;
                     svg += drawMountMarkerSVG(rx, cy, sideType, false);
 
                     let labelY = cy + 3;
@@ -1602,11 +1638,11 @@
                 const pBL = `${startX},${bottomY}`;
                 svg += `<polygon points="${pTL} ${pTR} ${pBR} ${pBL}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
 
-                const innerX1 = startX + sbPx;
-                const innerX2 = startX + drawW - sbPx;
+                const innerX1 = startX + lbPx;
+                const innerX2 = startX + drawW - rbPx;
                 const innerBottomY = bottomY - bbPx;
-                const innerTopLeftY = Math.min(innerBottomY - 6, leftTopY + sbPx * 1.15);
-                const innerTopRightY = Math.min(innerBottomY - 6, rightTopY + sbPx * 1.15);
+                const innerTopLeftY = Math.min(innerBottomY - 6, leftTopY + tbPx * 1.15);
+                const innerTopRightY = Math.min(innerBottomY - 6, rightTopY + tbPx * 1.15);
 
                 const clipId = `trapClip_${win.id}_${isPrint}_${fullPage}`;
                 svg += `<defs><clipPath id="${clipId}"><polygon points="${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}"/></clipPath></defs>`;
@@ -1667,7 +1703,7 @@
                 let lastLeftY = -999;
                 (calc.sideCoordsLeft || []).forEach((coordMm, sIdx) => {
                     const cy = leftTopY + coordMm * scale;
-                    const lx = startX + sbPx / 2;
+                    const lx = startX + lbPx / 2;
                     svg += drawMountMarkerSVG(lx, cy, sideType, false);
                     let labelY = cy + 3;
                     if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY + 11;
@@ -1679,7 +1715,7 @@
                 let lastRightY = -999;
                 (calc.sideCoordsRight || []).forEach((coordMm, sIdx) => {
                     const cy = rightTopY + coordMm * scale;
-                    const rx = startX + drawW - sbPx / 2;
+                    const rx = startX + drawW - rbPx / 2;
                     svg += drawMountMarkerSVG(rx, cy, sideType, false);
                     let labelY = cy + 3;
                     if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY + 11;
@@ -2368,8 +2404,15 @@
             document.getElementById('inpHeight').value = activeWin.height;
             document.getElementById('inpHeightRight').value = activeWin.heightRight || '';
             document.getElementById('inpFilmType').value = activeWin.filmType;
-            document.getElementById('inpSideBorder').value = activeWin.sideBorder;
-            document.getElementById('inpBottomBorder').value = activeWin.bottomBorder;
+            const legacySbVal = activeWin.sideBorder !== undefined ? activeWin.sideBorder : 50;
+            const setBorderInp = (id, v) => {
+                const el = document.getElementById(id);
+                if (el && document.activeElement !== el) el.value = v;
+            };
+            setBorderInp('inpLeftBorder', activeWin.leftBorder !== undefined ? activeWin.leftBorder : legacySbVal);
+            setBorderInp('inpRightBorder', activeWin.rightBorder !== undefined ? activeWin.rightBorder : legacySbVal);
+            setBorderInp('inpTopBorder', activeWin.topBorder !== undefined ? activeWin.topBorder : legacySbVal);
+            setBorderInp('inpBottomBorder', activeWin.bottomBorder !== undefined ? activeWin.bottomBorder : 50);
             const inpPocketEl = document.getElementById('inpPocket');
             if (inpPocketEl) {
                 inpPocketEl.value = activeWin.pocket ?? 0;
@@ -2630,7 +2673,10 @@
                 filmType: lastWin ? lastWin.filmType : '700_1400',
                 borderColor: lastWin ? lastWin.borderColor : 'brown',
                 sideBorder: 50,
-                bottomBorder: 50,
+                leftBorder: lastWin && lastWin.leftBorder !== undefined ? lastWin.leftBorder : (lastWin?.sideBorder ?? 50),
+                rightBorder: lastWin && lastWin.rightBorder !== undefined ? lastWin.rightBorder : (lastWin?.sideBorder ?? 50),
+                topBorder: lastWin && lastWin.topBorder !== undefined ? lastWin.topBorder : (lastWin?.sideBorder ?? 50),
+                bottomBorder: lastWin && lastWin.bottomBorder !== undefined ? lastWin.bottomBorder : 50,
                 pocket: lastWin ? (lastWin.bottomMountType === 'none_no_pocket' ? 0 : (lastWin.pocket ?? 0)) : 0,
                 topMountType: lastWin ? (lastWin.topMountType || 'screw') : 'screw',
                 swivelType: lastWin ? lastWin.swivelType : 'plastic_match',
@@ -2712,7 +2758,7 @@
 
             state.windows = [{
                 id: 1, shape: 'rect', width: '', height: '', heightRight: '', filmType: '700_1400',
-                borderColor: 'brown', sideBorder: 50, bottomBorder: 50, pocket: 0,
+                borderColor: 'brown', sideBorder: 50, leftBorder: 50, rightBorder: 50, topBorder: 50, bottomBorder: 50, pocket: 0,
                 topMountType: 'screw', swivelType: 'plastic_match', bottomMountType: 'none_no_pocket', step: 400, autoStraps: false, strapsCount: 0, zippers: 0, zippersList: []
             }];
             state.activeWindowId = 1;
@@ -3321,7 +3367,7 @@
                                         <td class="p-1.5 font-mono font-bold">${dimStr}<div class="text-[9px] font-normal text-slate-500">проём ${rawDimStr}</div></td>
                                         <td class="p-1.5 font-mono text-[10px]"><b>ПВХ 700 мкм</b><br>рулон ${rollWidthM} м (${calc.rollWidth} мм)</td>
                                         <td class="p-1.5 font-mono">Отступ 25 мм • Шаг <b>${calc.stepMm} мм</b></td>
-                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}</td>
+                                        <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх ${calc.tb}, низ ${calc.bb}, лево ${calc.lb}, право ${calc.rb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}</td>
                                         <td class="p-1.5">Верх (${topMountLbl}): <b>${calc.eyeletsCount}</b>, Бока (${sideMountLbl}): <b>${calc.swivelsCount}</b>, Низ (${bottomMountLbl}): <b>${calc.bottomMountsCount}</b>, Ремни: <b>${calc.strapsCount}</b>${calc.zippersCount > 0 ? `, Молн: <b>${calc.zipperMeters} пог.м (${calc.zippersCount} шт)</b>` : ''}${winNoteHtml}</td>
                                     </tr>
                                 `;
@@ -3437,7 +3483,7 @@
                                     </div>
                                     <div class="p-3">
                                         ${win.comment && String(win.comment).trim() ? `<div class="mb-2 px-2 py-1 rounded bg-amber-50 border border-amber-300 text-[11px] font-bold text-slate-900">⚠️ ${String(win.comment).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : ''}
-                                        <div class="text-[11px] font-mono text-slate-600 mb-2">Кант верх/бока: <b>${calc.sb} мм</b> • Кант низ: <b>${calc.bb} мм</b> • ${calc.pocket > 0 ? `Юбка: <b>${calc.pocket} мм</b>` : '<b>Без юбки</b>'}</div>
+                                        <div class="text-[11px] font-mono text-slate-600 mb-2">Кант: верх <b>${calc.tb}</b> • низ <b>${calc.bb}</b> • лево <b>${calc.lb}</b> • право <b>${calc.rb} мм</b> • ${calc.pocket > 0 ? `Юбка: <b>${calc.pocket} мм</b>` : '<b>Без юбки</b>'}</div>
                                         ${stripsHtml}
                                     </div>
                                 </div>
@@ -4224,15 +4270,19 @@
                         renderWorkshopOrdersBoard();
                         updateWorkshopActiveStatusBar();
                     } else {
-                        const mergedMap = new Map();
-                        ordersHistory.forEach(o => mergedMap.set(o.id || o.number, o));
-                        data.orders.forEach(cloudOrder => {
-                            if (cloudOrder && (cloudOrder.id || cloudOrder.number)) {
-                                mergedMap.set(cloudOrder.id || cloudOrder.number, cloudOrder);
+                        // Google Таблица — единый источник истины: удалённые администратором заказы исчезают на всех устройствах!
+                        const nowMsMgr = Date.now();
+                        ordersHistory = data.orders.filter(cloudOrder => {
+                            if (!cloudOrder || (!cloudOrder.id && !cloudOrder.number)) return false;
+                            const delTsId = _pendingDeletedOrderIds[String(cloudOrder.id)];
+                            const delTsNum = cloudOrder.number ? _pendingDeletedOrderIds['num:' + String(cloudOrder.number)] : 0;
+                            if ((delTsId && nowMsMgr - delTsId < 30000) || (delTsNum && nowMsMgr - delTsNum < 30000)) {
+                                return false;
                             }
+                            return true;
                         });
-                        ordersHistory = Array.from(mergedMap.values());
                         saveHistoryToLocal();
+                        updateHistoryBadges();
                     }
                     renderHistoryTable();
                     if (!document.getElementById('calendarModal')?.classList.contains('hidden')) {
@@ -4400,9 +4450,10 @@
                         </td>
                     `;
 
-                const deleteBtnHtml = WORKSHOP_MODE
+                const canDeleteOrder = !WORKSHOP_MODE && currentAuthSession && currentAuthSession.user && currentAuthSession.user.role === 'admin';
+                const deleteBtnHtml = !canDeleteOrder
                     ? ''
-                    : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ">✕</button>`;
+                    : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ из базы и Google Таблицы">✕</button>`;
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
@@ -4590,25 +4641,58 @@
             openWorkshopPdfPreview();
         }
 
+        const _pendingDeletedOrderIds = {};
+
         async function deleteOrderFromHistory(orderId) {
             if (WORKSHOP_MODE) return;
-            const ord = ordersHistory.find(o => o.id === orderId);
-            if (!ord) return;
-            ordersHistory = ordersHistory.filter(o => o.id !== orderId);
-            saveHistoryToLocal();
-            renderHistoryTable();
-
-            if (gsheetsWebhookUrl) {
-                try {
-                    fetch(gsheetsWebhookUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'delete', token: getAuthToken(), id: orderId })
-                    });
-                } catch (e) {}
+            if (!currentAuthSession || !currentAuthSession.user || currentAuthSession.user.role !== 'admin') {
+                showToast('Удалять заказы из базы может только Администратор');
+                return;
             }
-            showToast(`Заказ № ${ord.number} удален`);
+            const ord = ordersHistory.find(o => String(o.id) === String(orderId));
+            if (!ord) return;
+            if (!confirm(`Удалить заказ № ${ord.number || 'Б/Н'} навсегда из базы, Google Таблицы, Цеха и Монтажа?`)) {
+                return;
+            }
+
+            _pendingDeletedOrderIds[String(ord.id)] = Date.now();
+            if (ord.number) _pendingDeletedOrderIds['num:' + String(ord.number)] = Date.now();
+
+            ordersHistory = ordersHistory.filter(o => String(o.id) !== String(orderId));
+            if (String(state.order.id) === String(orderId)) {
+                state.order.id = '';
+            }
+            saveHistoryToLocal();
+            updateHistoryBadges();
+            renderHistoryTable();
+            if (!document.getElementById('calendarModal')?.classList.contains('hidden')) {
+                renderCalendarModal();
+            }
+
+            if (gsheetsWebhookUrl && getAuthToken()) {
+                try {
+                    const res = await callAuthApi({
+                        action: 'delete',
+                        token: getAuthToken(),
+                        id: ord.id,
+                        number: ord.number || ''
+                    });
+                    if (res && res.ok) {
+                        showToast(`🗑 Заказ № ${ord.number || 'Б/Н'} полностью удалён из базы и Google Таблицы!`);
+                    } else if (res && res.error === 'unauthorized') {
+                        handleUnauthorizedSession('Сессия истекла. Войдите снова.');
+                    } else {
+                        delete _pendingDeletedOrderIds[String(ord.id)];
+                        showToast((res && res.error) || 'Не удалось удалить заказ из Google Таблицы');
+                        fetchOrdersFromGSheets(true);
+                    }
+                } catch (e) {
+                    console.error('deleteOrderFromHistory error:', e);
+                    showToast('Ошибка сети при удалении заказа из Google Таблицы');
+                }
+            } else {
+                showToast(`Заказ № ${ord.number || 'Б/Н'} удален локально`);
+            }
         }
 
         function openGSheetsModal() {
@@ -4669,7 +4753,10 @@
             localStorage.setItem(STORAGE_KEYS.TG_TOKEN, tgBotToken);
             localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId);
             updateTelegramStatusDot();
-            showToast(tgBotToken && tgChatId ? 'Telegram-чат цеха подключен!' : 'Настройки Telegram сохранены');
+            if (tgChatId && gsheetsWebhookUrl && getAuthToken()) {
+                callAuthApi({ action: 'setActiveTelegramChat', token: getAuthToken(), chatId: tgChatId }).catch(() => {});
+            }
+            showToast(tgBotToken && tgChatId ? 'Telegram-чат цеха подключен и синхронизирован!' : 'Настройки Telegram сохранены');
         }
 
         function cacheTelegramChatFromUpdate(upd) {
@@ -5105,7 +5192,7 @@
                 const bottomMountLbl = getMountTypeLabel(win.bottomMountType || 'none_no_pocket', colorObj.name.toLowerCase());
 
                 const borderLine1 = `${colorObj.name}`;
-                const borderLine2 = `верх/бок ${calc.sb}, низ ${calc.bb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}`;
+                const borderLine2 = `в:${calc.tb} н:${calc.bb} л:${calc.lb} п:${calc.rb}, ${calc.pocket > 0 ? `юбка ${calc.pocket}` : 'без юбки'}`;
 
                 const hwLine1 = `Верх (${topMountLbl}): ${calc.eyeletsCount}, Бока (${sideMountLbl}): ${calc.swivelsCount}`;
                 const hwLine2 = `Низ (${bottomMountLbl}): ${calc.bottomMountsCount}, Ремни: ${calc.strapsCount}${calc.zippersCount > 0 ? `, Молн: ${calc.zipperMeters} пог.м (${calc.zippersCount} шт)` : ''}`;
@@ -5591,9 +5678,10 @@
                     ctx.fillStyle = '#475569';
                     ctx.font = 'bold 16px "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
                     ctx.fillText(
-                        `Параметры канта: верх/бока ${calc.sb} мм  •  низ ${calc.bb} мм  •  ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}`,
+                        `Кант: верх ${calc.tb} • низ ${calc.bb} • лево ${calc.lb} • право ${calc.rb} мм • ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}`,
                         x + 14,
-                        y + 68
+                        y + 68,
+                        cardW - 28
                     );
 
                     const bStrips = calc.borderStrips || [];
@@ -6308,13 +6396,16 @@
                 const borderColorsText = uniqueBorderColors.join(', ') || 'Коричневый';
                 const pvcRollsText = uniquePvcRolls.join(', ') || 'рулон 1.4 м (1400 мм)';
 
+                const cliPhoneDigits = String(state.order.clientPhone || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1');
+                const cliPhoneDisp = cliPhoneDigits.length >= 11 ? `+${cliPhoneDigits}` : String(state.order.clientPhone || '').trim();
                 const dmTg = getDeliveryTypeMeta(state.order.deliveryType);
                 const pdfCaption = [
                     `📄 <b>ФАЙЛ РАСКРОЯ В ЦЕХ — ЗАКАЗ № ${state.order.number || 'Б/Н'} (${allPdfCanvases.length} стр.)</b>`,
                     `💳 Оплата: <b>${payObj.label} (подтверждена менеджером)</b>`,
                     `${dmTg.icon} Получение / Монтаж: <b>${dmTg.label}</b>`,
                     `📅 Запуск: <b>${formatRuDate(state.order.startDate)}</b>  →  🔥 <b>СДАЧА ДО: ${formatRuDate(state.order.deadlineDate)} (14 дн.)</b>`,
-                    `📍 Объект: <b>${state.order.clientAddress || '—'}</b> • Заказчик: <b>${state.order.clientName || '—'}</b>`,
+                    `👤 Клиент: <b>${state.order.clientName || '—'}</b>${cliPhoneDisp ? ` • ☎️ <b>${cliPhoneDisp}</b>` : ''}`,
+                    `📍 Объект: <b>${state.order.clientAddress || '—'}</b>`,
                     `📐 Изделий: <b>${detailedItems.length} шт. (${summary.totalArea.toFixed(2)} м²)</b>`,
                     `🎞 Материал ПВХ: <b>ПВХ 700 мкм — ${pvcRollsText}</b>`,
                     `🎨 Кант: <b>${borderColorsText}</b>`,
@@ -6331,17 +6422,29 @@
                     buildWorkshopInlineKeyboard(state.order.number || 'Б/Н', 'sent')
                 );
 
-                // Привязываем message_id сообщения Telegram к заказу в Google Таблице —
-                // чтобы нажатия этапов в Цеху и Монтаже на сайте автоматически отмечали кнопки в Telegram!
-                if (docSent && docSent.messageId && gsheetsWebhookUrl && getAuthToken()) {
+                // Привязываем message_id сообщения Telegram к заказу в Google Таблице +
+                // дублируем в Telegram уведомление «В цех пришёл новый заказ» с кликабельной ссылкой на менеджера!
+                if (docSent && docSent.messageId) {
+                    state.order.tgMessageId = String(docSent.messageId);
+                    state.order.tgChatId = String(docSent.chatId || tgChatId);
+                }
+                if (gsheetsWebhookUrl && getAuthToken()) {
                     try {
                         await callAuthApi({
                             action: 'linkTelegramMessage',
                             token: getAuthToken(),
                             id: state.order.id,
                             number: state.order.number,
-                            tgMessageId: docSent.messageId,
-                            tgChatId: docSent.chatId || tgChatId
+                            tgMessageId: state.order.tgMessageId || '',
+                            tgChatId: state.order.tgChatId || tgChatId,
+                            notifyNewOrder: true,
+                            clientName: state.order.clientName || '—',
+                            clientPhone: state.order.clientPhone || '',
+                            clientAddress: state.order.clientAddress || '',
+                            deadlineDate: formatRuDate(state.order.deadlineDate) || '',
+                            windowsCount: detailedItems.length,
+                            totalArea: Number(summary.totalArea.toFixed(2)),
+                            deliveryType: state.order.deliveryType || 'company_mount'
                         });
                     } catch (lnkErr) {
                         console.warn('linkTelegramMessage error:', lnkErr);
@@ -7330,7 +7433,14 @@
                             </div>
                             <div class="text-xs text-slate-600 font-mono flex flex-wrap items-center gap-x-3 gap-y-0.5">
                                 <span>Логин: <strong class="text-slate-900">${s.login}</strong></span>
-                                ${s.phone ? `<span>☎️ ${s.phone}</span>` : ''}
+                                ${(() => {
+                                    const d = String(s.phone || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1');
+                                    return s.phone
+                                        ? (d.length >= 10
+                                            ? `<a href="https://t.me/+${d}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-bold" title="Открыть Telegram сотрудника">📲 ${s.phone}</a>`
+                                            : `<span>☎️ ${s.phone}</span>`)
+                                        : `<span class="text-rose-500 font-sans text-[10px] font-bold">⚠️ Укажите телефон для Telegram</span>`;
+                                })()}
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -7360,6 +7470,12 @@
             if (errEl) errEl.classList.add('hidden');
             if (!firstName || !lastName || !login) {
                 if (errEl) { errEl.textContent = 'Заполните имя, фамилию и логин/email'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            const phoneDigits = phone.replace(/\D/g, '');
+            if (phoneDigits.length < 10) {
+                if (errEl) { errEl.textContent = 'Укажите номер телефона сотрудника (для привязки Telegram)'; errEl.classList.remove('hidden'); }
+                document.getElementById('inpStaffPhone')?.focus();
                 return;
             }
             if (!id && password.length < 4) {
@@ -7428,6 +7544,7 @@
                     role: emp.role,
                     login: emp.login,
                     phone: emp.phone || '',
+                    skipPhoneCheck: true,
                     active: nextActive
                 });
                 if (res && res.ok && Array.isArray(res.staff)) {
