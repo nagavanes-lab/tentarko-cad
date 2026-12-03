@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=42">
+    <link rel="stylesheet" href="./app.css?v=43">
     <style>
         body {
             background-color: #f1f5f9;
@@ -5257,15 +5257,19 @@ function setupTelegram24x7() {
                         renderWorkshopOrdersBoard();
                         updateWorkshopActiveStatusBar();
                     } else {
-                        const mergedMap = new Map();
-                        ordersHistory.forEach(o => mergedMap.set(o.id || o.number, o));
-                        data.orders.forEach(cloudOrder => {
-                            if (cloudOrder && (cloudOrder.id || cloudOrder.number)) {
-                                mergedMap.set(cloudOrder.id || cloudOrder.number, cloudOrder);
+                        // Google Таблица — единый источник истины: удалённые администратором заказы исчезают на всех устройствах!
+                        const nowMsMgr = Date.now();
+                        ordersHistory = data.orders.filter(cloudOrder => {
+                            if (!cloudOrder || (!cloudOrder.id && !cloudOrder.number)) return false;
+                            const delTsId = _pendingDeletedOrderIds[String(cloudOrder.id)];
+                            const delTsNum = cloudOrder.number ? _pendingDeletedOrderIds['num:' + String(cloudOrder.number)] : 0;
+                            if ((delTsId && nowMsMgr - delTsId < 30000) || (delTsNum && nowMsMgr - delTsNum < 30000)) {
+                                return false;
                             }
+                            return true;
                         });
-                        ordersHistory = Array.from(mergedMap.values());
                         saveHistoryToLocal();
+                        updateHistoryBadges();
                     }
                     renderHistoryTable();
                     if (!document.getElementById('calendarModal')?.classList.contains('hidden')) {
@@ -5433,9 +5437,10 @@ function setupTelegram24x7() {
                         </td>
                     `;
 
-                const deleteBtnHtml = WORKSHOP_MODE
+                const canDeleteOrder = !WORKSHOP_MODE && currentAuthSession && currentAuthSession.user && currentAuthSession.user.role === 'admin';
+                const deleteBtnHtml = !canDeleteOrder
                     ? ''
-                    : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ">✕</button>`;
+                    : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ из базы и Google Таблицы">✕</button>`;
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
@@ -5623,25 +5628,58 @@ function setupTelegram24x7() {
             openWorkshopPdfPreview();
         }
 
+        const _pendingDeletedOrderIds = {};
+
         async function deleteOrderFromHistory(orderId) {
             if (WORKSHOP_MODE) return;
-            const ord = ordersHistory.find(o => o.id === orderId);
-            if (!ord) return;
-            ordersHistory = ordersHistory.filter(o => o.id !== orderId);
-            saveHistoryToLocal();
-            renderHistoryTable();
-
-            if (gsheetsWebhookUrl) {
-                try {
-                    fetch(gsheetsWebhookUrl, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'delete', token: getAuthToken(), id: orderId })
-                    });
-                } catch (e) {}
+            if (!currentAuthSession || !currentAuthSession.user || currentAuthSession.user.role !== 'admin') {
+                showToast('Удалять заказы из базы может только Администратор');
+                return;
             }
-            showToast(`Заказ № ${ord.number} удален`);
+            const ord = ordersHistory.find(o => String(o.id) === String(orderId));
+            if (!ord) return;
+            if (!confirm(`Удалить заказ № ${ord.number || 'Б/Н'} навсегда из базы, Google Таблицы, Цеха и Монтажа?`)) {
+                return;
+            }
+
+            _pendingDeletedOrderIds[String(ord.id)] = Date.now();
+            if (ord.number) _pendingDeletedOrderIds['num:' + String(ord.number)] = Date.now();
+
+            ordersHistory = ordersHistory.filter(o => String(o.id) !== String(orderId));
+            if (String(state.order.id) === String(orderId)) {
+                state.order.id = '';
+            }
+            saveHistoryToLocal();
+            updateHistoryBadges();
+            renderHistoryTable();
+            if (!document.getElementById('calendarModal')?.classList.contains('hidden')) {
+                renderCalendarModal();
+            }
+
+            if (gsheetsWebhookUrl && getAuthToken()) {
+                try {
+                    const res = await callAuthApi({
+                        action: 'delete',
+                        token: getAuthToken(),
+                        id: ord.id,
+                        number: ord.number || ''
+                    });
+                    if (res && res.ok) {
+                        showToast(`🗑 Заказ № ${ord.number || 'Б/Н'} полностью удалён из базы и Google Таблицы!`);
+                    } else if (res && res.error === 'unauthorized') {
+                        handleUnauthorizedSession('Сессия истекла. Войдите снова.');
+                    } else {
+                        delete _pendingDeletedOrderIds[String(ord.id)];
+                        showToast((res && res.error) || 'Не удалось удалить заказ из Google Таблицы');
+                        fetchOrdersFromGSheets(true);
+                    }
+                } catch (e) {
+                    console.error('deleteOrderFromHistory error:', e);
+                    showToast('Ошибка сети при удалении заказа из Google Таблицы');
+                }
+            } else {
+                showToast(`Заказ № ${ord.number || 'Б/Н'} удален локально`);
+            }
         }
 
         function openGSheetsModal() {
