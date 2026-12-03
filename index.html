@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=41">
+    <link rel="stylesheet" href="./app.css?v=42">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1419,7 +1419,7 @@
 
         const DEFAULT_GSHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwkWN3mUif8iiEXlg5J8X8YR4_j92Z5Jz7WOOALjg-SioCZWw01bkHVghLgtjt4SdMI/exec';
         const DEFAULT_TG_BOT_TOKEN = '9102690277:AAFqbNHbV2kGgv4iFWEnV-C3BPORBSuoVaQ';
-        const DEFAULT_TG_CHAT_ID = '-5255256364';
+        const DEFAULT_TG_CHAT_ID = '-1004427508092';
 
         let prices = { ...DEFAULT_PRICES };
         let ordersHistory = [];
@@ -5702,7 +5702,10 @@ function setupTelegram24x7() {
             localStorage.setItem(STORAGE_KEYS.TG_TOKEN, tgBotToken);
             localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId);
             updateTelegramStatusDot();
-            showToast(tgBotToken && tgChatId ? 'Telegram-чат цеха подключен!' : 'Настройки Telegram сохранены');
+            if (tgChatId && gsheetsWebhookUrl && getAuthToken()) {
+                callAuthApi({ action: 'setActiveTelegramChat', token: getAuthToken(), chatId: tgChatId }).catch(() => {});
+            }
+            showToast(tgBotToken && tgChatId ? 'Telegram-чат цеха подключен и синхронизирован!' : 'Настройки Telegram сохранены');
         }
 
         function cacheTelegramChatFromUpdate(upd) {
@@ -7366,18 +7369,22 @@ function setupTelegram24x7() {
 
                 // Привязываем message_id сообщения Telegram к заказу в Google Таблице —
                 // чтобы нажатия этапов в Цеху и Монтаже на сайте автоматически отмечали кнопки в Telegram!
-                if (docSent && docSent.messageId && gsheetsWebhookUrl && getAuthToken()) {
-                    try {
-                        await callAuthApi({
-                            action: 'linkTelegramMessage',
-                            token: getAuthToken(),
-                            id: state.order.id,
-                            number: state.order.number,
-                            tgMessageId: docSent.messageId,
-                            tgChatId: docSent.chatId || tgChatId
-                        });
-                    } catch (lnkErr) {
-                        console.warn('linkTelegramMessage error:', lnkErr);
+                if (docSent && docSent.messageId) {
+                    state.order.tgMessageId = String(docSent.messageId);
+                    state.order.tgChatId = String(docSent.chatId || tgChatId);
+                    if (gsheetsWebhookUrl && getAuthToken()) {
+                        try {
+                            await callAuthApi({
+                                action: 'linkTelegramMessage',
+                                token: getAuthToken(),
+                                id: state.order.id,
+                                number: state.order.number,
+                                tgMessageId: state.order.tgMessageId,
+                                tgChatId: state.order.tgChatId
+                            });
+                        } catch (lnkErr) {
+                            console.warn('linkTelegramMessage error:', lnkErr);
+                        }
                     }
                 }
 
