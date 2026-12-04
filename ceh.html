@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=53">
+    <link rel="stylesheet" href="./app.css?v=54">
     <style>
         body {
             background-color: #f1f5f9;
@@ -589,6 +589,13 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="min-w-0">
+                                <label class="block text-center sm:text-left text-xs font-medium text-slate-600 mb-1">Утяжелитель (арматура, пог.м ширины)</label>
+                                <select id="inpHasWeight" onchange="updateWindowProp('hasWeight', this.value === 'with')" class="w-full h-10 px-2.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
+                                    <option value="none" selected>Без утяжелителя</option>
+                                    <option value="with">С утяжелителем</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5 sm:gap-3 items-end">
@@ -1127,6 +1134,7 @@
                     topMountType: 'screw',
                     swivelType: 'plastic_match',
                     bottomMountType: 'none_no_pocket',
+                    hasWeight: false,
                     step: 400,
                     autoStraps: false,
                     strapsCount: 0,
@@ -2062,7 +2070,7 @@
                 strapsCount += c.strapsCount;
                 zippersTotalCount += c.zippersCount;
                 zipperMeters += c.zipperMeters;
-                if (c.pocket > 0 && c.W > 0) {
+                if (w.hasWeight && c.W > 0) {
                     rebarMeters += c.W / 1000;
                     rebarWindowsCount += 1;
                 }
@@ -2190,7 +2198,7 @@
                 const rebarPrice = Number(activePrices.rebar_weight ?? 0);
                 rows.push({
                     cat: 'Фурнитура',
-                    name: `Утяжелитель (арматура в юбку, ${rebarWindowsCount} шт.)`,
+                    name: `Утяжелитель (${rebarWindowsCount} шт.)`,
                     qty,
                     unit: 'пог.м',
                     price: rebarPrice,
@@ -2251,20 +2259,18 @@
                     });
                 }
 
-                // 3.5. Утяжелитель (арматура в нижний карман — по ширине окон с включённым карманом)
+                // 3.5. Утяжелитель (погонные метры ширины окон с включённым утяжелителем)
                 if (rebarMeters > 0) {
                     const rebarQty = Math.round(rebarMeters * 100) / 100;
                     const rebarPrice = Number(activePrices.rebar_weight ?? 0);
-                    if (rebarPrice > 0) {
-                        estimateRows.push({
-                            cat: 'Комплектующие',
-                            name: `Утяжелитель (арматура, ${rebarWindowsCount} шт.)`,
-                            qty: rebarQty,
-                            unit: 'пог.м',
-                            price: rebarPrice,
-                            sum: Math.round(rebarQty * rebarPrice)
-                        });
-                    }
+                    estimateRows.push({
+                        cat: 'Комплектующие',
+                        name: `Утяжелитель (${rebarWindowsCount} шт.)`,
+                        qty: rebarQty,
+                        unit: 'пог.м',
+                        price: rebarPrice,
+                        sum: Math.round(rebarQty * rebarPrice)
+                    });
                 }
 
                 // 4. Монтаж (только если выбран монтаж компании — при самовывозе не начисляется)
@@ -2449,6 +2455,11 @@
             document.getElementById('inpSwivelType').value = activeWin.swivelType || 'plastic_match';
             const bottomMountEl = document.getElementById('inpBottomMountType');
             if (bottomMountEl) bottomMountEl.value = activeWin.bottomMountType || 'none_no_pocket';
+            const hasWeightEl = document.getElementById('inpHasWeight');
+            if (hasWeightEl) {
+                hasWeightEl.value = activeWin.hasWeight ? 'with' : 'none';
+                setLockedInputState(hasWeightEl, dimsLocked);
+            }
             document.getElementById('inpStep').value = activeWin.step;
             document.getElementById('chkAutoStraps').checked = !!activeWin.autoStraps;
             document.getElementById('inpStrapsCount').value = activeWin.autoStraps
@@ -2701,6 +2712,7 @@
                 topMountType: lastWin ? (lastWin.topMountType || 'screw') : 'screw',
                 swivelType: lastWin ? lastWin.swivelType : 'plastic_match',
                 bottomMountType: lastWin ? (lastWin.bottomMountType || 'none_no_pocket') : 'none_no_pocket',
+                hasWeight: false,
                 step: 400,
                 autoStraps: false,
                 strapsCount: 0,
@@ -2802,7 +2814,7 @@
             state.windows = [{
                 id: 1, shape: 'rect', width: '', height: '', heightRight: '', filmType: '700_1400',
                 borderColor: 'brown', sideBorder: 50, leftBorder: 50, rightBorder: 50, topBorder: 50, bottomBorder: 50, pocket: 0,
-                topMountType: 'screw', swivelType: 'plastic_match', bottomMountType: 'none_no_pocket', step: 400, autoStraps: false, strapsCount: 0, zippers: 0, zippersList: []
+                topMountType: 'screw', swivelType: 'plastic_match', bottomMountType: 'none_no_pocket', hasWeight: false, step: 400, autoStraps: false, strapsCount: 0, zippers: 0, zippersList: []
             }];
             state.activeWindowId = 1;
             renderAll();
@@ -2860,7 +2872,7 @@
         });
 
         function updateWindowProp(prop, val) {
-            const lockedDimProps = ['width', 'height', 'heightRight', 'leftBorder', 'rightBorder', 'topBorder', 'bottomBorder', 'sideBorder', 'pocket', 'shape'];
+            const lockedDimProps = ['width', 'height', 'heightRight', 'leftBorder', 'rightBorder', 'topBorder', 'bottomBorder', 'sideBorder', 'pocket', 'shape', 'hasWeight'];
             if (isWorkshopDimsLocked() && lockedDimProps.includes(prop)) {
                 showToast('🔒 В готовом заказе в цеху ширина, высота, кант и юбка заблокированы');
                 renderAll();
@@ -3416,7 +3428,7 @@
                                         <td class="p-1.5 font-mono text-[10px]"><b>ПВХ 700 мкм</b><br>рулон ${rollWidthM} м (${calc.rollWidth} мм)</td>
                                         <td class="p-1.5 font-mono">Отступ 25 мм • Шаг <b>${calc.stepMm} мм</b></td>
                                         <td class="p-1.5 font-mono text-[10px]"><b>${colorObj.name}:</b> верх ${calc.tb}, низ ${calc.bb}, лево ${calc.lb}, право ${calc.rb}, ${calc.pocket > 0 ? `юбка ${calc.pocket} мм` : 'без юбки'}</td>
-                                        <td class="p-1.5">Верх (${topMountLbl}): <b>${calc.eyeletsCount}</b>, Бока (${sideMountLbl}): <b>${calc.swivelsCount}</b>, Низ (${bottomMountLbl}): <b>${calc.bottomMountsCount}</b>, Ремни: <b>${calc.strapsCount}</b>${calc.zippersCount > 0 ? `, Молн: <b>${calc.zipperMeters} пог.м (${calc.zippersCount} шт)</b>` : ''}${winNoteHtml}</td>
+                                        <td class="p-1.5">Верх (${topMountLbl}): <b>${calc.eyeletsCount}</b>, Бока (${sideMountLbl}): <b>${calc.swivelsCount}</b>, Низ (${bottomMountLbl}): <b>${calc.bottomMountsCount}</b>, Ремни: <b>${calc.strapsCount}</b>${calc.zippersCount > 0 ? `, Молн: <b>${calc.zipperMeters} пог.м (${calc.zippersCount} шт)</b>` : ''}${win.hasWeight ? `, Утяжелитель: <b>${(calc.W / 1000).toFixed(2)} пог.м</b>` : ''}${winNoteHtml}</td>
                                     </tr>
                                 `;
                             }).join('')}
@@ -5302,7 +5314,7 @@
                 const borderLine2 = `в:${calc.tb} н:${calc.bb} л:${calc.lb} п:${calc.rb}, ${calc.pocket > 0 ? `юбка ${calc.pocket}` : 'без юбки'}`;
 
                 const hwLine1 = `Верх (${topMountLbl}): ${calc.eyeletsCount}, Бока (${sideMountLbl}): ${calc.swivelsCount}`;
-                const hwLine2 = `Низ (${bottomMountLbl}): ${calc.bottomMountsCount}, Ремни: ${calc.strapsCount}${calc.zippersCount > 0 ? `, Молн: ${calc.zipperMeters} пог.м (${calc.zippersCount} шт)` : ''}`;
+                const hwLine2 = `Низ (${bottomMountLbl}): ${calc.bottomMountsCount}, Ремни: ${calc.strapsCount}${calc.zippersCount > 0 ? `, Молн: ${calc.zipperMeters} пог.м (${calc.zippersCount} шт)` : ''}${win.hasWeight ? `, Утяж: ${(calc.W / 1000).toFixed(2)} м` : ''}`;
 
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(padX, cy, tableW, rowH1);
