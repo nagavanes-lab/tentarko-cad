@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=52">
+    <link rel="stylesheet" href="./app.css?v=53">
     <style>
         body {
             background-color: #f1f5f9;
@@ -3508,6 +3508,24 @@
             `).join('');
         }
 
+        let _pricesSyncTimer = null;
+        let _lastPricesEditTs = 0;
+
+        function scheduleSharedPricesSync(delayMs = 700) {
+            if (WORKSHOP_MODE || !gsheetsWebhookUrl || !getAuthToken()) return;
+            _lastPricesEditTs = Date.now();
+            clearTimeout(_pricesSyncTimer);
+            _pricesSyncTimer = setTimeout(async () => {
+                _pricesSyncTimer = null;
+                try {
+                    await callAuthApi({ action: 'saveSharedPrices', token: getAuthToken(), prices });
+                    _lastPricesEditTs = Date.now();
+                } catch (e) {
+                    console.warn('saveSharedPrices error:', e);
+                }
+            }, delayMs);
+        }
+
         function togglePricesModal() {
             if (WORKSHOP_MODE) return;
             const modal = document.getElementById('pricesModal');
@@ -3527,7 +3545,8 @@
                     _orderPricesEditedInModal = false;
                     saveCurrentOrder();
                 } else {
-                    showToast('Прайс-лист сохранен и применен к смете');
+                    scheduleSharedPricesSync(50);
+                    showToast('Прайс-лист сохранен и синхронизирован на все аккаунты');
                 }
             }
         }
@@ -3546,7 +3565,8 @@
             if (!state.order || !state.order.pricesSnapshot) return;
             prices = { ...DEFAULT_PRICES, ...state.order.pricesSnapshot };
             localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
-            showToast('Текущие расценки сохранены как общий прайс для новых заказов');
+            scheduleSharedPricesSync(50);
+            showToast('Текущие расценки сохранены как общий прайс для всех аккаунтов');
         }
 
         function updatePrice(key, val) {
@@ -3557,6 +3577,7 @@
             } else {
                 prices[key] = numVal;
                 localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+                scheduleSharedPricesSync(800);
             }
             renderAll();
             renderHistoryTable();
@@ -3569,6 +3590,7 @@
             } else {
                 prices = { ...DEFAULT_PRICES };
                 localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices));
+                scheduleSharedPricesSync(50);
             }
             renderPricesModalForm();
             renderAll();
@@ -4785,13 +4807,9 @@ function setupTelegram24x7() {
                 if (savedPrices) {
                     prices = { ...DEFAULT_PRICES, ...JSON.parse(savedPrices) };
                 }
-                const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
-                if (savedHistory) {
-                    ordersHistory = (JSON.parse(savedHistory) || []).filter(o => o.id !== 'demo_TO61112038' && o.number !== 'TO61112038');
-                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(ordersHistory));
-                }
-                const savedGsUrl = localStorage.getItem(STORAGE_KEYS.GSHEETS_URL);
-                gsheetsWebhookUrl = (!savedGsUrl || savedGsUrl.includes('AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A')) ? DEFAULT_GSHEETS_WEBHOOK_URL : savedGsUrl;
+                // Все аккаунты на всех устройствах работают с единой облачной базой Google Таблицы
+                ordersHistory = [];
+                gsheetsWebhookUrl = DEFAULT_GSHEETS_WEBHOOK_URL;
                 localStorage.setItem(STORAGE_KEYS.GSHEETS_URL, gsheetsWebhookUrl);
                 tgBotToken = localStorage.getItem(STORAGE_KEYS.TG_TOKEN) || DEFAULT_TG_BOT_TOKEN;
                 const savedTgChat = (localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || '').trim();
@@ -4970,6 +4988,7 @@ function setupTelegram24x7() {
             } else {
                 ordersHistory.unshift(record);
             }
+            _lastManagerOpenOrderSig = getManagerOrderSignature(record);
 
             saveHistoryToLocal();
             document.getElementById('orderSavedIndicator').classList.remove('hidden');
@@ -5438,9 +5457,31 @@ function setupTelegram24x7() {
                         renderWorkshopOrdersBoard();
                         updateWorkshopActiveStatusBar();
                     } else {
-                        // Google Таблица — единый источник истины: удалённые администратором заказы исчезают на всех устройствах!
+                        // Google Таблица — единый источник истины: все аккаунты работают с одной базой данных!
                         if (silent && (_autoSyncTimer !== null || _autoSyncInFlight || (Date.now() - _lastLocalSaveDirtyTs < 6000))) {
                             return;
+                        }
+                        if (data.sharedPrices && typeof data.sharedPrices === 'object') {
+                            const pmEl = document.getElementById('pricesModal');
+                            const isEditingPricesModal = pmEl && !pmEl.classList.contains('hidden');
+                            if (!isEditingPricesModal && (Date.now() - _lastPricesEditTs > 4500)) {
+                                const mergedShared = { ...DEFAULT_PRICES, ...data.sharedPrices };
+                                if (JSON.stringify(mergedShared) !== JSON.stringify(prices)) {
+                                    prices = mergedShared;
+                                    try { localStorage.setItem(STORAGE_KEYS.PRICES, JSON.stringify(prices)); } catch (pe) {}
+                                    if (!state.order || !state.order.pricesSnapshot) {
+                                        renderAll();
+                                    }
+                                }
+                            }
+                        }
+                        if (data.activeTgChatId && String(data.activeTgChatId).trim() && String(data.activeTgChatId).trim() !== '-5255256364') {
+                            const cloudChatId = String(data.activeTgChatId).trim();
+                            if (cloudChatId !== tgChatId) {
+                                tgChatId = cloudChatId;
+                                try { localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId); } catch (ce) {}
+                                updateTelegramStatusDot();
+                            }
                         }
                         const nowMsMgr = Date.now();
                         ordersHistory = data.orders.filter(cloudOrder => {
@@ -5452,13 +5493,25 @@ function setupTelegram24x7() {
                             }
                             return true;
                         });
-                        // Синхронизируем статусы/этапы открытого у менеджера заказа (если их сменил цех, монтаж или Telegram)
+                        // Синхронизируем открытый у менеджера/руководителя заказ с общей базой (если обновил другой аккаунт, цех, монтаж или Telegram)
                         if (state && state.order && state.order.id) {
                             const openCloud = ordersHistory.find(o => String(o.id) === String(state.order.id));
-                            if (openCloud && openCloud.status && openCloud.status !== state.order.status) {
-                                state.order.status = openCloud.status;
-                                const stEl = document.getElementById('orderStatus');
-                                if (stEl) stEl.value = openCloud.status;
+                            if (openCloud) {
+                                const newMgrSig = getManagerOrderSignature(openCloud);
+                                if (_lastManagerOpenOrderSig && newMgrSig !== _lastManagerOpenOrderSig) {
+                                    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                                    const isTypingNow = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+                                    if (!isTypingNow) {
+                                        applyCloudUpdateToOpenManagerOrder(openCloud, newMgrSig);
+                                        if (silent) showToast(`🔄 Заказ № ${openCloud.number || 'Б/Н'} обновлён из общей базы`);
+                                    } else if (openCloud.status && openCloud.status !== state.order.status) {
+                                        state.order.status = openCloud.status;
+                                        const stEl = document.getElementById('orderStatus');
+                                        if (stEl) stEl.value = openCloud.status;
+                                    }
+                                } else if (!_lastManagerOpenOrderSig) {
+                                    _lastManagerOpenOrderSig = newMgrSig;
+                                }
                             }
                         }
                         saveHistoryToLocal();
@@ -5803,6 +5856,63 @@ function setupTelegram24x7() {
             }
         }
 
+        let _lastManagerOpenOrderSig = '';
+
+        function getManagerOrderSignature(ord) {
+            if (!ord) return '';
+            return JSON.stringify({
+                status: ord.status || '',
+                deliveryType: ord.deliveryType || 'company_mount',
+                clientName: ord.clientName || '',
+                clientPhone: ord.clientPhone || '',
+                clientAddress: ord.clientAddress || '',
+                manager: ord.manager || '',
+                comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
+                paymentStatus: ord.paymentStatus || 'unpaid',
+                paidAmount: Number(ord.paidAmount || 0),
+                startDate: ord.startDate || '',
+                deadlineDate: ord.deadlineDate || '',
+                mountStage: ord.mountStage || '',
+                mountDate: ord.mountDate || '',
+                installerName: ord.installerName || '',
+                pricesSnapshot: ord.pricesSnapshot || null,
+                windows: Array.isArray(ord.windows) ? ord.windows : []
+            });
+        }
+
+        function applyCloudUpdateToOpenManagerOrder(ord, precomputedSig = '') {
+            if (!ord) return;
+            const prevActiveId = state.activeWindowId;
+            state.order = {
+                id: ord.id,
+                number: ord.number || '',
+                status: ord.status || 'calc',
+                date: ord.date || '',
+                clientName: ord.clientName || '',
+                clientPhone: ord.clientPhone || '',
+                clientAddress: ord.clientAddress || '',
+                manager: ord.manager || '',
+                deliveryType: ord.deliveryType || 'company_mount',
+                comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
+                paymentStatus: ord.paymentStatus || 'unpaid',
+                paidAmount: Number(ord.paidAmount || 0),
+                startDate: ord.startDate || '',
+                deadlineDate: ord.deadlineDate || '',
+                tgMessageId: ord.tgMessageId || '',
+                tgChatId: ord.tgChatId || '',
+                pricesSnapshot: (ord.pricesSnapshot && typeof ord.pricesSnapshot === 'object') ? { ...ord.pricesSnapshot } : null
+            };
+            if (Array.isArray(ord.windows) && ord.windows.length > 0) {
+                state.windows = JSON.parse(JSON.stringify(ord.windows));
+                const sameWin = state.windows.find(w => String(w.id) === String(prevActiveId));
+                state.activeWindowId = sameWin ? sameWin.id : state.windows[0].id;
+            }
+            _lastManagerOpenOrderSig = precomputedSig || getManagerOrderSignature(ord);
+            syncOrderInputsFromState();
+            updateWorkshopActiveStatusBar();
+            renderAll();
+        }
+
         function loadOrderFromHistory(orderId) {
             cancelAutoSyncSavedOrder();
             const ord = ordersHistory.find(o => o.id === orderId);
@@ -5837,6 +5947,7 @@ function setupTelegram24x7() {
                 state.windows = JSON.parse(JSON.stringify(ord.windows));
                 state.activeWindowId = state.windows[0].id;
             }
+            _lastManagerOpenOrderSig = getManagerOrderSignature(ord);
 
             closeHistoryModal();
             renderAll();
@@ -8369,8 +8480,11 @@ function setupTelegram24x7() {
         }
 
         function handleUnauthorizedSession(reasonMsg) {
+            cancelAutoSyncSavedOrder();
             saveAuthSessionLocal(null);
             ordersHistory = [];
+            _lastManagerOpenOrderSig = '';
+            try { localStorage.removeItem(STORAGE_KEYS.HISTORY); } catch (e) {}
             showAuthLoginOverlay(reasonMsg || 'Требуется вход в систему', false);
         }
 
@@ -8428,10 +8542,16 @@ function setupTelegram24x7() {
                 } else {
                     pollTelegramCallbacks();
                     setInterval(pollTelegramCallbacks, 2500);
-                    // Автосинхронизация статусов из Google Таблицы (обновления из Telegram, Цеха и Монтажа) каждые 20 сек
+                    // Единая синхронизация базы заказов, прайса и статусов между всеми аккаунтами каждые 5 сек
                     setInterval(() => {
                         if (gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
-                    }, 20000);
+                    }, 5000);
+                    window.addEventListener('focus', () => {
+                        if (gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
+                    });
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden && gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
+                    });
                     setTimeout(() => checkAndSendDeadlineReminders(false), 1500);
                     setInterval(() => checkAndSendDeadlineReminders(false), 60000);
                 }
@@ -8518,10 +8638,15 @@ function setupTelegram24x7() {
         }
 
         async function logoutAuthSession() {
+            cancelAutoSyncSavedOrder();
             const tok = getAuthToken();
             saveAuthSessionLocal(null);
             ordersHistory = [];
+            _lastManagerOpenOrderSig = '';
+            if (state && state.order) state.order.id = '';
+            try { localStorage.removeItem(STORAGE_KEYS.HISTORY); } catch (e) {}
             renderHistoryTable();
+            updateHistoryBadges();
             if (WORKSHOP_MODE) renderWorkshopOrdersBoard();
             if (tok) {
                 try { await callAuthApi({ action: 'authLogout', token: tok }); } catch (e) {}

@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=52">
+    <link rel="stylesheet" href="./app.css?v=53">
     <style>
         body {
             background-color: #f1f5f9;
@@ -3720,20 +3720,12 @@
 
         function initPersistence() {
             try {
-                const savedPrices = WORKSHOP_MODE ? null : localStorage.getItem(STORAGE_KEYS.PRICES);
-                if (savedPrices) {
-                    prices = { ...DEFAULT_PRICES, ...JSON.parse(savedPrices) };
-                }
-                const savedHistory = WORKSHOP_MODE ? null : localStorage.getItem(STORAGE_KEYS.HISTORY);
-                if (savedHistory) {
-                    ordersHistory = (JSON.parse(savedHistory) || []).filter(o => o.id !== 'demo_TO61112038' && o.number !== 'TO61112038');
-                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(ordersHistory));
-                }
-                const savedGsUrl = localStorage.getItem(STORAGE_KEYS.GSHEETS_URL);
-                gsheetsWebhookUrl = (!savedGsUrl || savedGsUrl.includes('AKfycbzBgP_OpaoB568NOr2aPWo5feF0P0iO1zwqvEW03FV4-mxCYcNrUVp6uxG6-c-wDt8G-A')) ? DEFAULT_GSHEETS_WEBHOOK_URL : savedGsUrl;
+                ordersHistory = [];
+                gsheetsWebhookUrl = DEFAULT_GSHEETS_WEBHOOK_URL;
                 localStorage.setItem(STORAGE_KEYS.GSHEETS_URL, gsheetsWebhookUrl);
                 tgBotToken = localStorage.getItem(STORAGE_KEYS.TG_TOKEN) || DEFAULT_TG_BOT_TOKEN;
-                tgChatId = localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || DEFAULT_TG_CHAT_ID;
+                const savedTgChat = (localStorage.getItem(STORAGE_KEYS.TG_CHAT_ID) || '').trim();
+                tgChatId = (!savedTgChat || savedTgChat === '-5255256364') ? DEFAULT_TG_CHAT_ID : savedTgChat;
                 if (tgBotToken) localStorage.setItem(STORAGE_KEYS.TG_TOKEN, tgBotToken);
                 if (tgChatId) localStorage.setItem(STORAGE_KEYS.TG_CHAT_ID, tgChatId);
             } catch (e) {
@@ -7242,6 +7234,9 @@
         function handleUnauthorizedSession(reasonMsg) {
             saveAuthSessionLocal(null);
             ordersHistory = [];
+            _lastWorkshopOpenOrderSig = '';
+            if (state && state.order) state.order.id = '';
+            try { localStorage.removeItem(STORAGE_KEYS.HISTORY); } catch (e) {}
             showAuthLoginOverlay(reasonMsg || 'Требуется вход в систему', false);
         }
 
@@ -7398,7 +7393,11 @@
             const tok = getAuthToken();
             saveAuthSessionLocal(null);
             ordersHistory = [];
+            _lastWorkshopOpenOrderSig = '';
+            if (state && state.order) state.order.id = '';
+            try { localStorage.removeItem(STORAGE_KEYS.HISTORY); } catch (e) {}
             renderHistoryTable();
+            updateHistoryBadges();
             if (WORKSHOP_MODE) renderWorkshopOrdersBoard();
             if (tok) {
                 try { await callAuthApi({ action: 'authLogout', token: tok }); } catch (e) {}

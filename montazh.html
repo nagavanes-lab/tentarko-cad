@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=52">
+    <link rel="stylesheet" href="./app.css?v=53">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -619,7 +619,13 @@
                 fetchInstallerOrders(false);
                 setInterval(() => {
                     if (getAuthToken()) fetchInstallerOrders(true);
-                }, 15000);
+                }, 5000);
+                window.addEventListener('focus', () => {
+                    if (getAuthToken()) fetchInstallerOrders(true);
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && getAuthToken()) fetchInstallerOrders(true);
+                });
             } else {
                 fetchInstallerOrders(false);
             }
@@ -683,6 +689,8 @@
             const tok = getAuthToken();
             saveAuthSessionLocal(null);
             mountOrders = [];
+            _knownNewIds.clear();
+            _initialSyncDone = false;
             renderAll();
             if (tok) {
                 try { await callApi({ action: 'authLogout', token: tok }); } catch (e) {}
@@ -750,7 +758,7 @@
                     const stEl = document.getElementById('mountSyncStatus');
                     if (stEl) {
                         const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                        stEl.textContent = `Автопроверка 15 сек • обновлено в ${tStr}`;
+                        stEl.textContent = `Автопроверка 5 сек • обновлено в ${tStr}`;
                     }
                     renderAll();
                 }
