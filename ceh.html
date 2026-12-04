@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=54">
+    <link rel="stylesheet" href="./app.css?v=55">
     <style>
         body {
             background-color: #f1f5f9;
@@ -118,8 +118,9 @@
 
         @media print {
             @page {
+                size: 297mm 210mm;
                 size: A4 landscape;
-                margin: 8mm;
+                margin: 6mm;
             }
             html, body {
                 margin: 0 !important;
@@ -129,6 +130,11 @@
                 color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+            }
+            #printDocumentRoot {
+                width: 285mm !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
             }
             .no-print { display: none !important; }
             .print-only { display: block !important; }
@@ -3358,7 +3364,15 @@
             openWorkshopPdfPreview();
         }
 
+        function isMobilePrintDevice() {
+            return /iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
         function printWorkshopHtmlCutOnly() {
+            if (isMobilePrintDevice() && _currentWorkshopPdfBlob && _currentWorkshopPdfUrl) {
+                downloadWorkshopPdfFile();
+                return;
+            }
             closeWorkshopPdfPreview();
             updateOrderMeta();
             const validItems = state.windows
@@ -5144,7 +5158,7 @@
 
                 offsets[pageObjId] = byteOffset;
                 pushStr(
-                    `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${pageW} ${pageH} ] /Resources << /XObject << /Im0 ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
+                    `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${pageW} ${pageH} ] /CropBox [ 0 0 ${pageW} ${pageH} ] /Rotate 0 /Resources << /XObject << /Im0 ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
                 );
 
                 offsets[contentObjId] = byteOffset;

@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=54">
+    <link rel="stylesheet" href="./app.css?v=55">
     <style>
         body {
             background-color: #f1f5f9;
@@ -113,8 +113,9 @@
 
         @media print {
             @page {
+                size: 297mm 210mm;
                 size: A4 landscape;
-                margin: 8mm;
+                margin: 6mm;
             }
             html, body {
                 margin: 0 !important;
@@ -124,6 +125,11 @@
                 color: #000000 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+            }
+            #printDocumentRoot {
+                width: 285mm !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
             }
             .no-print { display: none !important; }
             .print-only { display: block !important; }
@@ -3759,7 +3765,15 @@
             openWorkshopPdfPreview();
         }
 
+        function isMobilePrintDevice() {
+            return /iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
         function printWorkshopHtmlCutOnly() {
+            if (isMobilePrintDevice() && _currentWorkshopPdfBlob && _currentWorkshopPdfUrl) {
+                downloadWorkshopPdfFile();
+                return;
+            }
             closeWorkshopPdfPreview();
             updateOrderMeta();
             const validItems = state.windows
@@ -3979,6 +3993,220 @@
         // =========================================================================
         // 9. ПОЛНЫЙ ДОКУМЕНТ СО СМЕТОЙ И ЧЕРТЕЖАМИ (ДЛЯ КЛИЕНТА / МЕНЕДЖЕРА)
         // =========================================================================
+        function renderEstimateSummarySheetCanvas(validItems, summary) {
+            const W = 1400;
+            const H = 990;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            const fontFamily = '"Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            const padX = 36;
+            const boxW = W - padX * 2;
+            let cy = 36;
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 24px ${fontFamily}`;
+            ctx.fillText('TENTARKO — ПРОИЗВОДСТВО МЯГКИХ ОКОН (СМЕТА И КП)', padX, cy);
+
+            ctx.textAlign = 'right';
+            ctx.font = `bold 20px ${fontFamily}`;
+            ctx.fillText(`ЗАКАЗ № ${state.order.number || 'Б/Н'}`, W - padX, cy);
+            ctx.textAlign = 'left';
+
+            cy += 24;
+            ctx.fillStyle = '#475569';
+            ctx.font = `bold 15px ${fontFamily}`;
+            ctx.fillText(`okna.tentarko.ru • Дата: ${state.order.date || '—'} • Получение: ${getDeliveryTypeMeta(state.order.deliveryType).label}`, padX, cy);
+
+            cy += 12;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(padX, cy);
+            ctx.lineTo(W - padX, cy);
+            ctx.stroke();
+
+            cy += 16;
+            const cardH = 112;
+            const leftW = Math.floor(boxW * 0.56);
+            const rightW = boxW - leftW - 18;
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(padX, cy, leftW, cardH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(padX, cy, leftW, cardH);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 15px ${fontFamily}`;
+            ctx.fillText(`Клиент: ${state.order.clientName || '—'}`, padX + 14, cy + 24, leftW - 28);
+            ctx.fillText(`Телефон: ${state.order.clientPhone || '—'}`, padX + 14, cy + 48, leftW - 28);
+            ctx.fillText(`Объект: ${state.order.clientAddress || '—'}`, padX + 14, cy + 72, leftW - 28);
+            ctx.fillText(`Менеджер: ${state.order.manager || '—'}`, padX + 14, cy + 96, leftW - 28);
+
+            const rx = padX + leftW + 18;
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(rx, cy, rightW, cardH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(rx, cy, rightW, cardH);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 15px ${fontFamily}`;
+            ctx.fillText(`Изделий: ${validItems.length} шт. • Площадь: ${summary.totalArea.toFixed(2)} м²`, rx + 14, cy + 24, rightW - 28);
+            if (state.order.deadlineDate) {
+                ctx.fillText(`Срок (14 дн.): ${formatRuDate(state.order.startDate)} — ${formatRuDate(state.order.deadlineDate)}`, rx + 14, cy + 48, rightW - 28);
+            }
+            if (Number(state.order.paidAmount) > 0) {
+                const payLbl = (PAYMENT_LABELS[state.order.paymentStatus] || PAYMENT_LABELS.unpaid).label;
+                const bal = Math.max(0, summary.totalCost - Number(state.order.paidAmount));
+                ctx.fillStyle = '#047857';
+                ctx.fillText(`Оплата (${payLbl}): ${Number(state.order.paidAmount).toLocaleString('ru-RU')} ₽ (остаток ${bal.toLocaleString('ru-RU')} ₽)`, rx + 14, cy + 72, rightW - 28);
+            }
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 22px ${fontFamily}`;
+            ctx.fillText(`ИТОГО: ${summary.totalCost.toLocaleString('ru-RU')} ₽`, rx + 14, cy + 100, rightW - 28);
+
+            cy += cardH + 20;
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 16px ${fontFamily}`;
+            ctx.fillText('КОМПЛЕКТАЦИЯ И СМЕТНЫЙ РАСЧЕТ ЗАКАЗА', padX, cy);
+            cy += 10;
+
+            const cols = [
+                { title: 'Категория', w: 165 },
+                { title: 'Наименование', w: boxW - 165 - 110 - 90 - 130 - 150 },
+                { title: 'Кол-во', w: 110 },
+                { title: 'Ед.', w: 90 },
+                { title: 'Цена', w: 130 },
+                { title: 'Сумма', w: 150 }
+            ];
+            const hdrH = 30;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(padX, cy, boxW, hdrH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(padX, cy, boxW, hdrH);
+
+            let cx = padX;
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `bold 15px ${fontFamily}`;
+            cols.forEach((col, cIdx) => {
+                if (cIdx === 2 || cIdx === 4 || cIdx === 5) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(col.title, cx + col.w - 10, cy + 20);
+                    ctx.textAlign = 'left';
+                } else if (cIdx === 3) {
+                    ctx.textAlign = 'center';
+                    ctx.fillText(col.title, cx + col.w / 2, cy + 20);
+                    ctx.textAlign = 'left';
+                } else {
+                    ctx.fillText(col.title, cx + 10, cy + 20);
+                }
+                cx += col.w;
+            });
+            cy += hdrH;
+
+            const rowH = 32;
+            (summary.rows || []).forEach(r => {
+                if (cy + rowH > H - 56) return;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(padX, cy, boxW, rowH);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.strokeRect(padX, cy, boxW, rowH);
+
+                let rx2 = padX;
+                ctx.fillStyle = '#334155';
+                ctx.font = `bold 14px ${fontFamily}`;
+                ctx.fillText(r.cat || '', rx2 + 10, cy + 21, cols[0].w - 14);
+                rx2 += cols[0].w;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(r.name || '', rx2 + 10, cy + 21, cols[1].w - 16);
+                rx2 += cols[1].w;
+
+                ctx.textAlign = 'right';
+                ctx.fillText(String(r.qty ?? ''), rx2 + cols[2].w - 10, cy + 21);
+                rx2 += cols[2].w;
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#475569';
+                ctx.fillText(String(r.unit || ''), rx2 + cols[3].w / 2, cy + 21);
+                rx2 += cols[3].w;
+
+                ctx.textAlign = 'right';
+                ctx.fillText(`${Number(r.price || 0).toLocaleString('ru-RU')} ₽`, rx2 + cols[4].w - 10, cy + 21);
+                rx2 += cols[4].w;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(`${Number(r.sum || 0).toLocaleString('ru-RU')} ₽`, rx2 + cols[5].w - 10, cy + 21);
+                ctx.textAlign = 'left';
+                cy += rowH;
+            });
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = `bold 13px ${fontFamily}`;
+            ctx.fillText('Стоимость актуальна 3 календарных дня. Все размеры на чертежах в миллиметрах (мм).', padX, H - 24);
+            return canvas;
+        }
+
+        async function openEstimatePdfPreview(validItems, summary) {
+            const modal = document.getElementById('workshopPdfPreviewModal');
+            const body = document.getElementById('workshopPdfPreviewBody');
+            const titleEl = document.getElementById('workshopPdfModalTitle');
+            const subEl = document.getElementById('workshopPdfModalSubtitle');
+            const safeOrderNum = String(state.order.number || 'БН').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'БН';
+            _currentWorkshopPdfFilename = `Смета_${safeOrderNum}.pdf`;
+
+            if (titleEl) titleEl.textContent = `📄 ${_currentWorkshopPdfFilename}`;
+            if (subEl) subEl.textContent = 'Формирование сметы А4 (альбомная ориентация)...';
+            if (body) body.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-600 animate-pulse">⏳ Формирование альбомного PDF сметы...</div>`;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            try {
+                const summarySheet = renderEstimateSummarySheetCanvas(validItems, summary);
+                const winSheets = [];
+                for (let i = 0; i < validItems.length; i++) {
+                    const { win, idx, calc } = validItems[i];
+                    winSheets.push(await renderWorkshopWindowSheetCanvas(win, idx, validItems.length, calc, true));
+                }
+                const allCanvases = [summarySheet, ...winSheets];
+                if (_currentWorkshopPdfUrl) {
+                    try { URL.revokeObjectURL(_currentWorkshopPdfUrl); } catch (e) {}
+                }
+                _currentWorkshopPdfBlob = canvasesToPdfBlob(allCanvases);
+                _currentWorkshopPdfUrl = URL.createObjectURL(_currentWorkshopPdfBlob);
+                if (subEl) {
+                    const sizeKb = Math.max(1, Math.round(_currentWorkshopPdfBlob.size / 1024));
+                    subEl.textContent = `${allCanvases.length} стр. А4 альбом • ${sizeKb} КБ`;
+                }
+                if (body) {
+                    body.innerHTML = allCanvases.map((cnv, pIdx) => {
+                        const pageLabel = pIdx === 0 ? 'Стр. 1 — Смета и комплектация' : `Стр. ${pIdx + 1} — Чертеж окна №${pIdx}`;
+                        return `
+                            <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+                                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[11px] font-mono font-bold text-slate-700 flex items-center justify-between">
+                                    <span>${pageLabel}</span>
+                                    <span class="text-slate-400">A4 альбом</span>
+                                </div>
+                                <img src="${cnv.toDataURL('image/jpeg', 0.88)}" alt="${pageLabel}" class="w-full h-auto block">
+                            </div>
+                        `;
+                    }).join('');
+                }
+            } catch (err) {
+                console.error('openEstimatePdfPreview error:', err);
+                closeWorkshopPdfPreview();
+                triggerPrintWithOrderTitle();
+            }
+        }
+
         function prepareAndPrint() {
             if (WORKSHOP_MODE) { printWorkshopCutOnly(); return; }
             updateOrderMeta();
@@ -3992,6 +4220,10 @@
             }
 
             const summary = calculateOrderSummary();
+            if (isMobilePrintDevice()) {
+                openEstimatePdfPreview(validItems, summary);
+                return;
+            }
             const printRoot = document.getElementById('printDocumentRoot');
 
             let html = `
@@ -6367,7 +6599,7 @@ function setupTelegram24x7() {
 
                 offsets[pageObjId] = byteOffset;
                 pushStr(
-                    `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${pageW} ${pageH} ] /Resources << /XObject << /Im0 ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
+                    `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${pageW} ${pageH} ] /CropBox [ 0 0 ${pageW} ${pageH} ] /Rotate 0 /Resources << /XObject << /Im0 ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
                 );
 
                 offsets[contentObjId] = byteOffset;
@@ -6656,7 +6888,7 @@ function setupTelegram24x7() {
             return canvas;
         }
 
-        async function renderWorkshopWindowSheetCanvas(win, idx, totalWindows, calc) {
+        async function renderWorkshopWindowSheetCanvas(win, idx, totalWindows, calc, isClientEstimate = false) {
             // Страница окна НА ВЕСЬ ЛИСТ А4 (альбомная 1400×990) — без раскроя ПВХ пленки, кант на отдельной странице
             const W = 1400;
             const H = 990;
@@ -6700,7 +6932,8 @@ function setupTelegram24x7() {
             ctx.font = `bold 16px ${fontFamily}`;
             const rollWidthM = (calc.rollWidth / 1000).toFixed(1);
             const dmWin = getDeliveryTypeMeta(state.order.deliveryType);
-            const leftHeaderText = `В ЦЕХ • Окно №${idx + 1}/${totalWindows} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (${rollWidthM} м) • Кант ${colorObj.name} • ${dmWin.shortLabel.toUpperCase()}`;
+            const prefixTxt = isClientEstimate ? 'СМЕТА' : 'В ЦЕХ';
+            const leftHeaderText = `${prefixTxt} • Окно №${idx + 1}/${totalWindows} — Заказ ${state.order.number || 'Б/Н'} • ПВХ 700 мкм (${rollWidthM} м) • Кант ${colorObj.name} • ${dmWin.shortLabel.toUpperCase()}`;
             ctx.fillText(leftHeaderText, padX, cy, Math.floor(boxW * 0.52));
 
             ctx.textAlign = 'right';
