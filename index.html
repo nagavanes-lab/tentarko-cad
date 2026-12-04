@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=51">
+    <link rel="stylesheet" href="./app.css?v=52">
     <style>
         body {
             background-color: #f1f5f9;
@@ -2825,7 +2825,7 @@
                                 <option value="right" ${z.side === 'right' ? 'selected' : ''}>Отступ справа</option>
                             </select>
                             <div class="relative flex-1 min-w-[78px]">
-                                <input type="number" min="0" max="15000" step="10" value="${z.offset ?? ''}" placeholder="500" oninput="updateWindowZipper(${zIdx}, 'offset', this.value)" class="w-full h-8 pl-2 pr-6 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded focus:outline-none focus:border-brand-500 focus:bg-white">
+                                <input type="number" min="0" max="15000" step="10" value="${z.offset ?? ''}" placeholder="500" oninput="updateWindowZipper(${zIdx}, 'offset', this.value)" onchange="updateWindowZipper(${zIdx}, 'offset', this.value)" class="w-full h-8 pl-2 pr-6 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded focus:outline-none focus:border-brand-500 focus:bg-white">
                                 <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                             </div>
                             <button type="button" onclick="removeWindowZipper(${zIdx})" class="w-7 h-8 flex items-center justify-center shrink-0 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded transition" title="Удалить молнию">✕</button>
@@ -3049,6 +3049,7 @@
             });
             state.activeWindowId = nextId;
             renderAll();
+            scheduleAutoSyncSavedOrder();
             showToast(`Добавлено Окно №${state.windows.length}`);
         }
 
@@ -3062,6 +3063,7 @@
             activeWin.zippersList.push({ side: defaultSide, offset: defaultOffset });
             activeWin.zippers = activeWin.zippersList.length;
             renderAll();
+            scheduleAutoSyncSavedOrder();
         }
 
         function updateWindowZipper(zIdx, field, val) {
@@ -3076,6 +3078,7 @@
                 activeWin.zippers = activeWin.zippersList.length;
                 renderAll();
             }
+            scheduleAutoSyncSavedOrder();
         }
 
         function removeWindowZipper(zIdx) {
@@ -3084,15 +3087,19 @@
             activeWin.zippersList.splice(zIdx, 1);
             activeWin.zippers = activeWin.zippersList.length;
             renderAll();
+            scheduleAutoSyncSavedOrder();
         }
 
         function duplicateActiveWindow() {
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin) return;
             const nextId = Math.max(...state.windows.map(w => w.id)) + 1;
-            state.windows.push({ ...activeWin, id: nextId });
+            const clonedWin = JSON.parse(JSON.stringify(activeWin));
+            clonedWin.id = nextId;
+            state.windows.push(clonedWin);
             state.activeWindowId = nextId;
             renderAll();
+            scheduleAutoSyncSavedOrder();
             showToast('Окно скопировано в заказ');
         }
 
@@ -3101,10 +3108,12 @@
             state.windows = state.windows.filter(w => w.id !== state.activeWindowId);
             state.activeWindowId = state.windows[state.windows.length - 1].id;
             renderAll();
+            scheduleAutoSyncSavedOrder();
             showToast('Изделие удалено из заказа');
         }
 
         function clearOrder() {
+            cancelAutoSyncSavedOrder();
             const today = new Date().toISOString().split('T')[0];
             state.order = {
                 id: '', number: '', status: 'calc', date: today,
@@ -3189,6 +3198,7 @@
                 activeWin.heightRight = Math.max(200, Number(activeWin.height) - 400);
             }
             renderAll();
+            scheduleAutoSyncSavedOrder();
         }
 
         function toggleAutoStraps(isAuto) {
@@ -3196,6 +3206,7 @@
             if (!activeWin) return;
             activeWin.autoStraps = isAuto;
             renderAll();
+            scheduleAutoSyncSavedOrder();
         }
 
         function addDaysISO(isoDateStr, days) {
@@ -3369,6 +3380,7 @@
             updateWorkshopDeliveryBanner();
             renderAll();
             renderHistoryTable();
+            scheduleAutoSyncSavedOrder();
         }
 
         function updateWorkshopDeliveryBanner() {
@@ -3397,6 +3409,7 @@
             }
             state.order.startDate = getV('productionStartDate');
             state.order.deadlineDate = getV('productionDeadlineDate');
+            scheduleAutoSyncSavedOrder(1100);
         }
 
         function syncOrderInputsFromState() {
@@ -4844,12 +4857,36 @@ function setupTelegram24x7() {
             return formatted;
         }
 
-        async function saveCurrentOrder() {
-            if (WORKSHOP_MODE) { showToast('Режим Цеха: сохранение в базу отключено'); return; }
+        let _autoSyncTimer = null;
+        let _autoSyncInFlight = false;
+        let _lastLocalSaveDirtyTs = 0;
+
+        function cancelAutoSyncSavedOrder() {
+            clearTimeout(_autoSyncTimer);
+            _autoSyncTimer = null;
+        }
+
+        function scheduleAutoSyncSavedOrder(delayMs = 800) {
+            if (WORKSHOP_MODE || !state || !state.order || !state.order.id) return;
+            const validWindows = state.windows.filter(w => calculateWindowEngineering(w) !== null);
+            if (validWindows.length === 0) return;
+            _lastLocalSaveDirtyTs = Date.now();
+            clearTimeout(_autoSyncTimer);
+            _autoSyncTimer = setTimeout(() => {
+                _autoSyncTimer = null;
+                saveCurrentOrder({ silent: true });
+            }, delayMs);
+        }
+
+        async function saveCurrentOrder(options = {}) {
+            const silent = Boolean(options && options.silent);
+            if (WORKSHOP_MODE) { if (!silent) showToast('Режим Цеха: сохранение в базу отключено'); return; }
+            if (!silent) cancelAutoSyncSavedOrder();
             updateOrderMeta();
+            cancelAutoSyncSavedOrder();
             const validWindows = state.windows.filter(w => calculateWindowEngineering(w) !== null);
             if (validWindows.length === 0) {
-                showToast('Укажите размеры хотя бы одного окна перед сохранением');
+                if (!silent) showToast('Укажите размеры хотя бы одного окна перед сохранением');
                 return;
             }
 
@@ -4888,12 +4925,17 @@ function setupTelegram24x7() {
 
             const existingIdx = ordersHistory.findIndex(o => o.id === state.order.id || (o.number && o.number.toLowerCase() === state.order.number.trim().toLowerCase()));
             const prevLocal = existingIdx >= 0 ? ordersHistory[existingIdx] : null;
+            // Если цех или монтаж уже обновили статус этого заказа в фоне, сохраняем актуальный этап
+            const effectiveStatus = (silent && prevLocal && prevLocal.status && prevLocal.status !== state.order.status)
+                ? prevLocal.status
+                : (state.order.status || 'calc');
+            const effectiveStatusObj = ORDER_STATUSES[effectiveStatus] || statusObj;
 
             const record = {
                 id: state.order.id,
                 number: state.order.number.trim(),
-                status: state.order.status || 'calc',
-                statusLabel: statusObj.label,
+                status: effectiveStatus,
+                statusLabel: (prevLocal && prevLocal.status === effectiveStatus && prevLocal.statusLabel) ? prevLocal.statusLabel : effectiveStatusObj.label,
                 date: state.order.date,
                 clientName: state.order.clientName.trim(),
                 clientPhone: state.order.clientPhone.trim(),
@@ -4933,29 +4975,43 @@ function setupTelegram24x7() {
             document.getElementById('orderSavedIndicator').classList.remove('hidden');
 
             if (gsheetsWebhookUrl) {
-                await syncOrderRecordToGSheets(record);
-            } else {
+                await syncOrderRecordToGSheets(record, { silent });
+            } else if (!silent) {
                 showToast(`Заказ № ${record.number} сохранен в базу (${ordersHistory.length})`);
             }
         }
 
-        async function syncOrderRecordToGSheets(record) {
+        async function syncOrderRecordToGSheets(record, options = {}) {
+            const silent = Boolean(options && options.silent);
             if (!gsheetsWebhookUrl || !getAuthToken()) return;
+            _lastLocalSaveDirtyTs = Date.now();
+            _autoSyncInFlight = true;
             const btnText = document.getElementById('btnSaveOrderText');
-            if (btnText) btnText.textContent = 'Синхронизация...';
+            if (btnText && !silent) btnText.textContent = 'Синхронизация...';
             try {
-                await fetch(gsheetsWebhookUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'upsert', token: getAuthToken(), record })
-                });
-                showToast(`Заказ № ${record.number} сохранен и отправлен в Google Таблицу`);
+                try {
+                    const apiRes = await callAuthApi({ action: 'upsert', token: getAuthToken(), record });
+                    if (apiRes && apiRes.ok === false) {
+                        throw new Error(apiRes.error || 'upsert_failed');
+                    }
+                } catch (corsOrNetErr) {
+                    await fetch(gsheetsWebhookUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'upsert', token: getAuthToken(), record })
+                    });
+                }
+                _lastLocalSaveDirtyTs = Date.now();
+                if (!silent) {
+                    showToast(`Заказ № ${record.number} сохранен и отправлен в Google Таблицу`);
+                }
             } catch (err) {
                 console.error('Ошибка синхронизации с Google Sheets:', err);
-                showToast(`Заказ № ${record.number} сохранен локально (ошибка сети Google Таблиц)`);
+                if (!silent) showToast(`Заказ № ${record.number} сохранен локально (ошибка сети Google Таблиц)`);
             } finally {
-                if (btnText) btnText.textContent = 'Сохранить';
+                _autoSyncInFlight = false;
+                if (btnText && !silent) btnText.textContent = 'Сохранить';
             }
         }
 
@@ -5383,6 +5439,9 @@ function setupTelegram24x7() {
                         updateWorkshopActiveStatusBar();
                     } else {
                         // Google Таблица — единый источник истины: удалённые администратором заказы исчезают на всех устройствах!
+                        if (silent && (_autoSyncTimer !== null || _autoSyncInFlight || (Date.now() - _lastLocalSaveDirtyTs < 6000))) {
+                            return;
+                        }
                         const nowMsMgr = Date.now();
                         ordersHistory = data.orders.filter(cloudOrder => {
                             if (!cloudOrder || (!cloudOrder.id && !cloudOrder.number)) return false;
@@ -5393,6 +5452,15 @@ function setupTelegram24x7() {
                             }
                             return true;
                         });
+                        // Синхронизируем статусы/этапы открытого у менеджера заказа (если их сменил цех, монтаж или Telegram)
+                        if (state && state.order && state.order.id) {
+                            const openCloud = ordersHistory.find(o => String(o.id) === String(state.order.id));
+                            if (openCloud && openCloud.status && openCloud.status !== state.order.status) {
+                                state.order.status = openCloud.status;
+                                const stEl = document.getElementById('orderStatus');
+                                if (stEl) stEl.value = openCloud.status;
+                            }
+                        }
                         saveHistoryToLocal();
                         updateHistoryBadges();
                     }
@@ -5736,6 +5804,7 @@ function setupTelegram24x7() {
         }
 
         function loadOrderFromHistory(orderId) {
+            cancelAutoSyncSavedOrder();
             const ord = ordersHistory.find(o => o.id === orderId);
             if (!ord) return;
 

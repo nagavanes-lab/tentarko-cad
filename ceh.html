@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=51">
+    <link rel="stylesheet" href="./app.css?v=52">
     <style>
         body {
             background-color: #f1f5f9;
@@ -284,7 +284,7 @@
                             <h2 class="font-bold text-xs sm:text-sm uppercase tracking-wide text-white">Заказы в производство</h2>
                             <span id="workshopNewCountBadge" class="hidden px-2 py-0.5 text-[11px] font-mono font-bold rounded-full bg-rose-500 text-white animate-pulse">Новых: 0</span>
                         </div>
-                        <p id="workshopLastSyncTime" class="text-[10px] sm:text-[11px] text-slate-400 font-mono truncate">Автопроверка каждые 15 сек...</p>
+                        <p id="workshopLastSyncTime" class="text-[10px] sm:text-[11px] text-slate-400 font-mono truncate">Автопроверка каждые 5 сек...</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -620,7 +620,7 @@
                                     <span class="block text-xs font-bold text-slate-800">Молнии и входная группа</span>
                                     <span class="block text-[10px] text-slate-500 leading-snug">Задайте отступ от левого или правого края (мм)</span>
                                 </div>
-                                <button type="button" onclick="addWindowZipper()" class="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-md transition shadow-2xs shrink-0">
+                                <button type="button" id="btnAddZipper" onclick="addWindowZipper()" class="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-md transition shadow-2xs shrink-0">
                                     + Добавить молнию
                                 </button>
                             </div>
@@ -2464,23 +2464,28 @@
             if (!Array.isArray(activeWin.zippersList)) {
                 activeWin.zippersList = [];
             }
+            const btnAddZipEl = document.getElementById('btnAddZipper');
+            if (btnAddZipEl) btnAddZipEl.classList.toggle('hidden', dimsLocked);
             const zContainer = document.getElementById('zippersListContainer');
             if (zContainer && !options.skipZippersDom) {
                 if (activeWin.zippersList.length === 0) {
-                    zContainer.innerHTML = `<div class="text-[11px] text-slate-400 italic py-1 leading-snug">Без молний. Нажмите «+ Добавить молнию», чтобы задать отступ слева или справа.</div>`;
+                    zContainer.innerHTML = `<div class="text-[11px] text-slate-400 italic py-1 leading-snug">Без молний.${dimsLocked ? '' : ' Нажмите «+ Добавить молнию», чтобы задать отступ слева или справа.'}</div>`;
                 } else {
+                    const lockedCtrlAttr = dimsLocked ? 'disabled' : '';
+                    const lockedSelectCls = dimsLocked ? 'bg-slate-200/80 text-slate-600 cursor-not-allowed' : 'bg-slate-50';
+                    const lockedInputCls = dimsLocked ? 'bg-slate-200/80 text-slate-600 cursor-not-allowed' : 'bg-slate-50 focus:outline-none focus:border-brand-500 focus:bg-white';
                     zContainer.innerHTML = activeWin.zippersList.map((z, zIdx) => `
                         <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-200 min-w-0">
                             <span class="px-1.5 py-1 text-[10px] font-mono font-bold bg-slate-900 text-brand-400 rounded shrink-0">М${zIdx + 1}</span>
-                            <select onchange="updateWindowZipper(${zIdx}, 'side', this.value)" class="w-[116px] sm:w-auto shrink-0 h-8 px-1.5 sm:px-2 text-xs font-semibold bg-slate-50 border border-slate-300 rounded focus:outline-none focus:border-brand-500">
+                            <select ${lockedCtrlAttr} onchange="updateWindowZipper(${zIdx}, 'side', this.value)" class="w-[116px] sm:w-auto shrink-0 h-8 px-1.5 sm:px-2 text-xs font-semibold ${lockedSelectCls} border border-slate-300 rounded focus:outline-none focus:border-brand-500">
                                 <option value="left" ${z.side !== 'right' ? 'selected' : ''}>Отступ слева</option>
                                 <option value="right" ${z.side === 'right' ? 'selected' : ''}>Отступ справа</option>
                             </select>
                             <div class="relative flex-1 min-w-[78px]">
-                                <input type="number" min="0" max="15000" step="10" value="${z.offset ?? ''}" placeholder="500" oninput="updateWindowZipper(${zIdx}, 'offset', this.value)" class="w-full h-8 pl-2 pr-6 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded focus:outline-none focus:border-brand-500 focus:bg-white">
+                                <input type="number" min="0" max="15000" step="10" ${lockedCtrlAttr} value="${z.offset ?? ''}" placeholder="500" oninput="updateWindowZipper(${zIdx}, 'offset', this.value)" onchange="updateWindowZipper(${zIdx}, 'offset', this.value)" class="w-full h-8 pl-2 pr-6 text-xs font-mono font-bold ${lockedInputCls} border border-slate-300 rounded">
                                 <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
                             </div>
-                            <button type="button" onclick="removeWindowZipper(${zIdx})" class="w-7 h-8 flex items-center justify-center shrink-0 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded transition" title="Удалить молнию">✕</button>
+                            ${dimsLocked ? '' : `<button type="button" onclick="removeWindowZipper(${zIdx})" class="w-7 h-8 flex items-center justify-center shrink-0 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded transition" title="Удалить молнию">✕</button>`}
                         </div>
                     `).join('');
                 }
@@ -2709,6 +2714,10 @@
         }
 
         function addWindowZipper() {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху молнии редактирует менеджер');
+                return;
+            }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin) return;
             if (!Array.isArray(activeWin.zippersList)) activeWin.zippersList = [];
@@ -2721,6 +2730,11 @@
         }
 
         function updateWindowZipper(zIdx, field, val) {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху молнии редактирует менеджер');
+                renderAll();
+                return;
+            }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin || !Array.isArray(activeWin.zippersList) || !activeWin.zippersList[zIdx]) return;
             if (field === 'offset') {
@@ -2735,6 +2749,10 @@
         }
 
         function removeWindowZipper(zIdx) {
+            if (isWorkshopDimsLocked()) {
+                showToast('🔒 В готовом заказе в цеху молнии редактирует менеджер');
+                return;
+            }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin || !Array.isArray(activeWin.zippersList)) return;
             activeWin.zippersList.splice(zIdx, 1);
@@ -2750,7 +2768,9 @@
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin) return;
             const nextId = Math.max(...state.windows.map(w => w.id)) + 1;
-            state.windows.push({ ...activeWin, id: nextId });
+            const clonedWin = JSON.parse(JSON.stringify(activeWin));
+            clonedWin.id = nextId;
+            state.windows.push(clonedWin);
             state.activeWindowId = nextId;
             renderAll();
             showToast('Окно скопировано в заказ');
@@ -4287,10 +4307,27 @@
                             }
                         }
 
+                        // Если в цеху прямо сейчас открыт заказ, проверяем не обновил ли его менеджер (молнии, размеры, окна, примечания)
+                        if (state && state.order && state.order.id) {
+                            const openCloudOrd = ordersHistory.find(x =>
+                                (x.id && String(x.id) === String(state.order.id)) ||
+                                (!x.id && state.order.number && x.number && String(x.number) === String(state.order.number))
+                            );
+                            if (openCloudOrd) {
+                                const newSig = getWorkshopOrderSignature(openCloudOrd);
+                                if (_lastWorkshopOpenOrderSig && newSig !== _lastWorkshopOpenOrderSig) {
+                                    applyCloudUpdateToOpenWorkshopOrder(openCloudOrd, newSig);
+                                    showToast(`🔄 Заказ № ${openCloudOrd.number || 'Б/Н'} синхронизирован (обновлён менеджером)`);
+                                } else if (!_lastWorkshopOpenOrderSig) {
+                                    _lastWorkshopOpenOrderSig = newSig;
+                                }
+                            }
+                        }
+
                         const syncLbl = document.getElementById('workshopLastSyncTime');
                         if (syncLbl) {
                             const tStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                            syncLbl.textContent = `Автопроверка 15 сек • обновлено в ${tStr}`;
+                            syncLbl.textContent = `Автопроверка 5 сек • обновлено в ${tStr}`;
                         }
                         updateHistoryBadges();
                         renderWorkshopOrdersBoard();
@@ -4626,6 +4663,58 @@
             }
         }
 
+        let _lastWorkshopOpenOrderSig = '';
+
+        function getWorkshopOrderSignature(ord) {
+            if (!ord) return '';
+            return JSON.stringify({
+                status: ord.status || '',
+                deliveryType: ord.deliveryType || 'company_mount',
+                clientName: ord.clientName || '',
+                clientPhone: ord.clientPhone || '',
+                clientAddress: ord.clientAddress || '',
+                manager: ord.manager || '',
+                comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
+                startDate: ord.startDate || '',
+                deadlineDate: ord.deadlineDate || '',
+                windows: Array.isArray(ord.windows) ? ord.windows : []
+            });
+        }
+
+        function applyCloudUpdateToOpenWorkshopOrder(ord, precomputedSig = '') {
+            if (!ord) return;
+            const prevActiveId = state.activeWindowId;
+            state.order = {
+                id: ord.id,
+                number: ord.number || '',
+                status: ord.status || 'calc',
+                date: ord.date || '',
+                clientName: ord.clientName || '',
+                clientPhone: ord.clientPhone || '',
+                clientAddress: ord.clientAddress || '',
+                manager: ord.manager || '',
+                deliveryType: ord.deliveryType || 'company_mount',
+                comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
+                paymentStatus: ord.paymentStatus || 'unpaid',
+                paidAmount: Number(ord.paidAmount || 0),
+                startDate: ord.startDate || '',
+                deadlineDate: ord.deadlineDate || ''
+            };
+            if (Array.isArray(ord.windows) && ord.windows.length > 0) {
+                state.windows = JSON.parse(JSON.stringify(ord.windows));
+                const sameWin = state.windows.find(w => String(w.id) === String(prevActiveId));
+                state.activeWindowId = sameWin ? sameWin.id : state.windows[0].id;
+            }
+            _lastWorkshopOpenOrderSig = precomputedSig || getWorkshopOrderSignature(ord);
+            syncOrderInputsFromState();
+            updateWorkshopActiveStatusBar();
+            renderAll();
+            const pdfModal = document.getElementById('workshopPdfPreviewModal');
+            if (pdfModal && !pdfModal.classList.contains('hidden')) {
+                openWorkshopPdfPreview();
+            }
+        }
+
         function loadOrderFromHistory(orderId) {
             const ord = ordersHistory.find(o => o.id === orderId);
             if (!ord) return;
@@ -4656,6 +4745,7 @@
                 state.windows = JSON.parse(JSON.stringify(ord.windows));
                 state.activeWindowId = state.windows[0].id;
             }
+            _lastWorkshopOpenOrderSig = getWorkshopOrderSignature(ord);
 
             closeHistoryModal();
             renderAll();
@@ -7205,7 +7295,13 @@
                     window.addEventListener('keydown', unlockWorkshopAudio, { passive: true });
                     setInterval(() => {
                         if (gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
-                    }, 15000);
+                    }, 5000);
+                    window.addEventListener('focus', () => {
+                        if (gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
+                    });
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden && gsheetsWebhookUrl && getAuthToken()) fetchOrdersFromGSheets(true);
+                    });
                 } else {
                     pollTelegramCallbacks();
                     setInterval(pollTelegramCallbacks, 2500);
