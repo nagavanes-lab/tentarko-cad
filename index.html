@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=55">
+    <link rel="stylesheet" href="./app.css?v=56">
     <style>
         body {
             background-color: #f1f5f9;
@@ -7644,6 +7644,20 @@ function setupTelegram24x7() {
             return 'дней';
         }
 
+        function getCleanWorkshopComment(ord) {
+            if (!ord) return '';
+            if (ord.rawComment !== undefined && ord.rawComment !== null) {
+                return String(ord.rawComment)
+                    .replace(/\[СРОК ДО [^\]]*\]/gi, '')
+                    .replace(/\d[\d\s\u00a0]*₽/g, '')
+                    .trim();
+            }
+            return String(ord.comment || '')
+                .replace(/\[СРОК ДО [^\]]*\]/gi, '')
+                .replace(/\d[\d\s\u00a0]*₽/g, '')
+                .trim();
+        }
+
         function buildDeadlineReminderTelegramMessage(ord, remDays, type) {
             const isOneDay = type === '1d' || remDays <= 1;
             const statusLabel = (ORDER_STATUSES[ord.status] || ORDER_STATUSES.workshop).label;
@@ -7652,95 +7666,127 @@ function setupTelegram24x7() {
 
             const headerLine = isOneDay
                 ? (remDays === 1
-                    ? `🚨 <b>СРОЧНО: ДО СДАЧИ ЗАКАЗА № ${ord.number || 'Б/Н'} ОСТАЛСЯ 1 ДЕНЬ (СДАЧА ЗАВТРА)!</b>`
-                    : `🚨 <b>СРОЧНО: ДО СДАЧИ ЗАКАЗА № ${ord.number || 'Б/Н'} ${remainedVerb} ${remDays} ${daysWord.toUpperCase()}!</b>`)
+                    ? `🚨 <b>СРОЧНО: ДО СДАЧИ ЗАКАЗА № ${escapeTgHtmlClient(ord.number || 'Б/Н')} ОСТАЛСЯ 1 ДЕНЬ (СДАЧА ЗАВТРА)!</b>`
+                    : `🚨 <b>СРОЧНО: ДО СДАЧИ ЗАКАЗА № ${escapeTgHtmlClient(ord.number || 'Б/Н')} ${remainedVerb} ${remDays} ${daysWord.toUpperCase()}!</b>`)
                 : (remDays === 7
-                    ? `⏳ <b>НАПОМИНАНИЕ (ЗА НЕДЕЛЮ): ДО СДАЧИ ЗАКАЗА № ${ord.number || 'Б/Н'} ОСТАЛОСЬ 7 ДНЕЙ!</b>`
-                    : `⏳ <b>НАПОМИНАНИЕ О СРОКЕ: ДО СДАЧИ ЗАКАЗА № ${ord.number || 'Б/Н'} ${remainedVerb} ${remDays} ${daysWord.toUpperCase()}!</b>`);
+                    ? `⏳ <b>НАПОМИНАНИЕ (ЗА НЕДЕЛЮ): ДО СДАЧИ ЗАКАЗА № ${escapeTgHtmlClient(ord.number || 'Б/Н')} ОСТАЛОСЬ 7 ДНЕЙ!</b>`
+                    : `⏳ <b>НАПОМИНАНИЕ О СРОКЕ: ДО СДАЧИ ЗАКАЗА № ${escapeTgHtmlClient(ord.number || 'Б/Н')} ${remainedVerb} ${remDays} ${daysWord.toUpperCase()}!</b>`);
+
+            const cliPhoneDigits = String(ord.clientPhone || '').replace(/\D/g, '').replace(/^8(\d{10})$/, '7$1');
+            const cliPhoneDisp = cliPhoneDigits.length >= 11 ? `+${cliPhoneDigits}` : String(ord.clientPhone || '').trim();
+            const cleanNote = getCleanWorkshopComment(ord);
 
             return [
                 headerLine,
                 `⏰ До окончания производства ${remainedVerb.toLowerCase()}: <b>${remDays} ${daysWord}</b>`,
                 `📅 Дата запуска: <b>${formatRuDate(ord.startDate || ord.date)}</b>`,
                 `🔥 Крайний срок сдачи: <b>до ${formatRuDate(ord.deadlineDate)}</b>`,
-                `🛠 Текущий статус: <b>${statusLabel}</b>`,
-                `📍 Объект: <b>${ord.clientAddress || '—'}</b> • Заказчик: <b>${ord.clientName || '—'}</b>`,
+                `🛠 Текущий статус: <b>${escapeTgHtmlClient(statusLabel)}</b>`,
+                `👤 Клиент: <b>${escapeTgHtmlClient(ord.clientName || '—')}</b>${cliPhoneDisp ? ` • ☎️ <b>${escapeTgHtmlClient(cliPhoneDisp)}</b>` : ''}`,
+                `📍 Объект: <b>${escapeTgHtmlClient(ord.clientAddress || '—')}</b>`,
                 `📐 Объем: <b>${ord.windowsCount || 1} изд. (${Number(ord.totalArea || 0).toFixed(2)} м²)</b>`,
-                ord.comment ? `⚠️ Примечание: <b>${ord.comment}</b>` : ''
+                cleanNote ? `⚠️ Примечание: <b>${escapeTgHtmlClient(cleanNote)}</b>` : ''
             ].filter(Boolean).join('\n');
         }
+
+        let _deadlineRemindersInFlight = false;
 
         async function checkAndSendDeadlineReminders(manualTrigger = false) {
             if (!tgBotToken || !tgChatId) {
                 if (manualTrigger) {
                     openTelegramModal();
-                    showToast('Подключите Токен бота и Chat ID группы цеха');
+                    showToast('Подключите Токен бота и ID группы цеха');
                 }
                 return;
             }
+            if (_deadlineRemindersInFlight) return;
+            _deadlineRemindersInFlight = true;
 
-            let sentMap = {};
             try {
-                sentMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.TG_REMINDERS) || '{}');
-            } catch (e) {}
+                let sentMap = {};
+                try {
+                    sentMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.TG_REMINDERS) || '{}');
+                } catch (e) {}
 
-            // Проверяем заказы в работе ('work' и 'workshop'), которые еще не готовы и не отгружены
-            const activeOrders = ordersHistory.filter(o =>
-                o && o.deadlineDate && (o.status === 'work' || o.status === 'workshop')
-            );
+                // Проверяем заказы в работе ('work' и 'workshop'), которые еще не готовы и не отгружены
+                const activeOrders = ordersHistory.filter(o =>
+                    o && o.deadlineDate && (o.status === 'work' || o.status === 'workshop')
+                );
 
-            let sentCount = 0;
+                let sentCount = 0;
 
-            for (const ord of activeOrders) {
-                const remDays = getDaysRemaining(ord.deadlineDate);
-                if (remDays === null) continue;
+                for (const ord of activeOrders) {
+                    const remDays = getDaysRemaining(ord.deadlineDate);
+                    if (remDays === null || (remDays !== 7 && remDays !== 1)) continue;
 
-                const orderKey = String(ord.id || ord.number || '').trim();
-                if (!orderKey) continue;
+                    const orderKey = String(ord.id || ord.number || '').trim();
+                    if (!orderKey) continue;
 
-                const key7d = `${orderKey}_${ord.deadlineDate}_7d`;
-                const key1d = `${orderKey}_${ord.deadlineDate}_1d`;
-                const kbStage = ord.status === 'workshop' ? 'accepted' : 'sent';
+                    const typeTag = remDays === 1 ? '1d' : '7d';
+                    const localKey = `${orderKey}_${ord.deadlineDate}_${typeTag}`;
+                    if (sentMap[localKey]) continue;
 
-                // 1) Уведомление за неделю (7 дней) до окончания производства
-                if (remDays === 7 && !sentMap[key7d]) {
-                    const msg7 = buildDeadlineReminderTelegramMessage(ord, remDays, '7d');
-                    const ok = await sendTelegramText(msg7, {
-                        replyMarkup: buildWorkshopInlineKeyboard(ord.number || orderKey, kbStage)
-                    });
-                    if (ok) {
-                        sentMap[key7d] = new Date().toISOString();
-                        localStorage.setItem(STORAGE_KEYS.TG_REMINDERS, JSON.stringify(sentMap));
+                    // Ставим локальную метку ДО отправки, чтобы параллельные вызовы не отправили дубль
+                    sentMap[localKey] = new Date().toISOString();
+                    localStorage.setItem(STORAGE_KEYS.TG_REMINDERS, JSON.stringify(sentMap));
+
+                    const kbStage = ord.status === 'workshop' ? 'accepted' : 'sent';
+                    const msgText = buildDeadlineReminderTelegramMessage(ord, remDays, typeTag);
+                    let delivered = false;
+                    let alreadySentInCloud = false;
+
+                    if (gsheetsWebhookUrl && getAuthToken()) {
+                        try {
+                            const cloudRes = await callAuthApi({
+                                action: 'sendDeadlineReminder',
+                                token: getAuthToken(),
+                                orderId: String(ord.id || ''),
+                                orderNumber: String(ord.number || ''),
+                                deadlineDate: String(ord.deadlineDate || ''),
+                                remDays,
+                                kbStage,
+                                text: msgText
+                            });
+                            if (cloudRes && cloudRes.alreadySent) {
+                                alreadySentInCloud = true;
+                            } else if (cloudRes && cloudRes.ok && cloudRes.sent) {
+                                delivered = true;
+                            }
+                        } catch (cloudErr) {
+                            console.warn('sendDeadlineReminder cloud error:', cloudErr);
+                        }
+                    }
+
+                    if (!delivered && !alreadySentInCloud) {
+                        const ok = await sendTelegramText(msgText, {
+                            replyMarkup: buildWorkshopInlineKeyboard(ord.number || orderKey, kbStage)
+                        });
+                        delivered = Boolean(ok);
+                    }
+
+                    if (delivered) {
                         sentCount++;
+                    } else if (!alreadySentInCloud) {
+                        delete sentMap[localKey];
+                        localStorage.setItem(STORAGE_KEYS.TG_REMINDERS, JSON.stringify(sentMap));
                     }
                 }
 
-                // 2) Уведомление за 1 день до окончания производства
-                if (remDays === 1 && !sentMap[key1d]) {
-                    const msg1 = buildDeadlineReminderTelegramMessage(ord, remDays, '1d');
-                    const ok = await sendTelegramText(msg1, {
-                        replyMarkup: buildWorkshopInlineKeyboard(ord.number || orderKey, kbStage)
-                    });
-                    if (ok) {
-                        sentMap[key1d] = new Date().toISOString();
-                        localStorage.setItem(STORAGE_KEYS.TG_REMINDERS, JSON.stringify(sentMap));
-                        sentCount++;
+                if (sentCount > 0) {
+                    showToast(`В Telegram цеха отправлено напоминаний о сроках: ${sentCount} шт.`);
+                } else if (manualTrigger) {
+                    if (activeOrders.length === 0) {
+                        showToast('Сейчас нет активных заказов со статусом «В работе» или «В цеху»');
+                    } else {
+                        const summaryText = activeOrders
+                            .map(o => `№${o.number}: ост. ${getDaysRemaining(o.deadlineDate)} дн.`)
+                            .slice(0, 4)
+                            .join(', ');
+                        showToast(`Проверено заказов в работе (${activeOrders.length}): ${summaryText}`);
                     }
                 }
-            }
-
-            if (sentCount > 0) {
-                showToast(`В Telegram цеха отправлено напоминаний о сроках: ${sentCount} шт.`);
-            } else if (manualTrigger) {
-                if (activeOrders.length === 0) {
-                    showToast('Сейчас нет активных заказов со статусом «В работе» или «В цеху»');
-                } else {
-                    const summaryText = activeOrders
-                        .map(o => `№${o.number}: ост. ${getDaysRemaining(o.deadlineDate)} дн.`)
-                        .slice(0, 4)
-                        .join(', ');
-                    showToast(`Проверено заказов в работе (${activeOrders.length}): ${summaryText}`);
-                }
+            } finally {
+                _deadlineRemindersInFlight = false;
             }
         }
 
