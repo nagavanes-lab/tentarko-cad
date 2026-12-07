@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=59">
+    <link rel="stylesheet" href="./app.css?v=60">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1363,23 +1363,6 @@
             const swivelsCount = sideType === 'none' ? 0 : (sideCoordsLeft.length + sideCoordsRight.length);
             const bottomMountsCount = hasBottomMount ? bottomCoords.length : 0;
 
-            const strapsCount = win.autoStraps
-                ? Math.max(2, Math.floor(W / 750))
-                : (Number(win.strapsCount) || 0);
-
-            const strapCoords = [];
-            if (strapsCount > 0) {
-                const margin = Math.min(400, W * 0.13);
-                if (strapsCount === 1) {
-                    strapCoords.push(Math.round(W / 2));
-                } else {
-                    for (let i = 0; i < strapsCount; i++) {
-                        const pos = margin + ((W - 2 * margin) * i) / (strapsCount - 1);
-                        strapCoords.push(Math.round(pos));
-                    }
-                }
-            }
-
             // Нормализуем массив молний (с поддержкой старых заказов)
             let rawZippers = Array.isArray(win.zippersList) ? win.zippersList : [];
             if (rawZippers.length === 0 && Number(win.zippers) > 0) {
@@ -1422,6 +1405,49 @@
                         toX: zipperDetails[i + 1].xFromLeft,
                         widthMm: spanW
                     });
+                }
+            }
+
+            // Обязательные 2 ремешка между каждой парой соседних молний
+            const betweenZipperStraps = [];
+            entranceWidths.forEach(ent => {
+                betweenZipperStraps.push(
+                    Math.round(ent.fromX + ent.widthMm / 3),
+                    Math.round(ent.fromX + (2 * ent.widthMm) / 3)
+                );
+            });
+
+            const requestedStrapsCount = win.autoStraps
+                ? Math.max(2, Math.floor(W / 750))
+                : (Number(win.strapsCount) || 0);
+
+            const strapCoords = [];
+            let strapsCount = requestedStrapsCount;
+            if (betweenZipperStraps.length > 0) {
+                strapCoords.push(...betweenZipperStraps);
+                const extraCount = Math.max(0, requestedStrapsCount - betweenZipperStraps.length);
+                if (extraCount > 0) {
+                    const leftSpace = zipperDetails[0].xFromLeft;
+                    const rightSpace = Math.max(0, W - zipperDetails[zipperDetails.length - 1].xFromLeft);
+                    for (let i = 0; i < extraCount; i++) {
+                        const placeLeft = (i % 2 === 0 && leftSpace >= 120) || rightSpace < 120;
+                        const pos = placeLeft
+                            ? Math.round(leftSpace * 0.5)
+                            : Math.round(zipperDetails[zipperDetails.length - 1].xFromLeft + rightSpace * 0.5);
+                        strapCoords.push(Math.max(40, Math.min(W - 40, pos)));
+                    }
+                }
+                strapCoords.sort((a, b) => a - b);
+                strapsCount = strapCoords.length;
+            } else if (strapsCount > 0) {
+                const margin = Math.min(400, W * 0.13);
+                if (strapsCount === 1) {
+                    strapCoords.push(Math.round(W / 2));
+                } else {
+                    for (let i = 0; i < strapsCount; i++) {
+                        const pos = margin + ((W - 2 * margin) * i) / (strapsCount - 1);
+                        strapCoords.push(Math.round(pos));
+                    }
                 }
             }
 
