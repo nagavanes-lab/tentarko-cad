@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=62">
+    <link rel="stylesheet" href="./app.css?v=63">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -180,7 +180,6 @@
                     <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                         🔧 Заявки на монтаж
                     </h2>
-                    <p class="text-[11px] text-slate-500">Заказы поступают сюда после нажатия в цеху «Отправлен на монтаж». Все этапы синхронизируются с Telegram.</p>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="scrollToCalendar()" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition">
@@ -354,18 +353,18 @@
         }
 
         function getOrderDispatchedIso(o) {
-            if (o.dispatchedAt && /^\d{4}-\d{2}-\d{2}/.test(String(o.dispatchedAt))) {
-                return String(o.dispatchedAt).slice(0, 10);
-            }
-            // Fallback для старых уже отгруженных заказов без поля dispatchedAt
-            if (o.mountDateIso) return o.mountDateIso;
-            if (o.mountDate) {
-                const parsed = parseMountDateToIso(o.mountDate);
-                if (parsed) return parsed;
+            if (o.dispatchedAt) {
+                const parsedDisp = parseMountDateToIso(o.dispatchedAt);
+                if (parsedDisp) return parsedDisp;
             }
             if (o.updatedAt) {
                 const parsedUpd = parseMountDateToIso(o.updatedAt);
                 if (parsedUpd) return parsedUpd;
+            }
+            if (o.mountDateIso) return o.mountDateIso;
+            if (o.mountDate) {
+                const parsed = parseMountDateToIso(o.mountDate);
+                if (parsed) return parsed;
             }
             return todayLocalISO();
         }

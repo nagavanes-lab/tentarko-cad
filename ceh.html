@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=62">
+    <link rel="stylesheet" href="./app.css?v=63">
     <style>
         body {
             background-color: #f1f5f9;
@@ -4980,7 +4980,16 @@
             ord.status = newStatus;
             ord.statusLabel = displayLbl;
             ord.updatedAt = new Date().toLocaleString('ru-RU');
-            _pendingWorkshopStatusOverrides[String(ord.id)] = { status: newStatus, label: displayLbl, ts: Date.now() };
+            let dispatchedIsoNow = '';
+            if (newStatus === 'dispatched') {
+                try {
+                    dispatchedIsoNow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+                } catch (de) {
+                    dispatchedIsoNow = new Date().toISOString().slice(0, 10);
+                }
+                ord.dispatchedAt = dispatchedIsoNow;
+            }
+            _pendingWorkshopStatusOverrides[String(ord.id)] = { status: newStatus, label: displayLbl, dispatchedAt: dispatchedIsoNow, ts: Date.now() };
             if (String(_latestIncomingOrderId) === String(ord.id)) {
                 dismissWorkshopIncomingBanner();
             }
@@ -5006,7 +5015,8 @@
                         token: getAuthToken(),
                         id: ord.id,
                         number: ord.number,
-                        status: newStatus
+                        status: newStatus,
+                        dispatchedAt: dispatchedIsoNow || undefined
                     });
                     if (res && res.ok) {
                         if (res.dispatchedAt) ord.dispatchedAt = res.dispatchedAt;
