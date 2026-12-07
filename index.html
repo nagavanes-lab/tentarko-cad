@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=57">
+    <link rel="stylesheet" href="./app.css?v=58">
     <style>
         body {
             background-color: #f1f5f9;
@@ -3243,11 +3243,51 @@
             return `${parts[2]}.${parts[1]}.${parts[0]}`;
         }
 
+        function getMoscowTimeParts(nowDate = new Date()) {
+            try {
+                const fmt = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Europe/Moscow',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+                const parts = {};
+                fmt.formatToParts(nowDate).forEach(p => { if (p.type !== 'literal') parts[p.type] = p.value; });
+                const hourNum = Number(parts.hour) % 24;
+                const minNum = Number(parts.minute) || 0;
+                const isoDate = `${parts.year}-${parts.month}-${parts.day}`;
+                return {
+                    year: Number(parts.year),
+                    month: Number(parts.month),
+                    day: Number(parts.day),
+                    hour: hourNum,
+                    minute: minNum,
+                    isoDate
+                };
+            } catch (e) {
+                const mskMs = nowDate.getTime() + 3 * 60 * 60 * 1000;
+                const d = new Date(mskMs);
+                const pad = n => String(n).padStart(2, '0');
+                const isoDate = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+                return {
+                    year: d.getUTCFullYear(),
+                    month: d.getUTCMonth() + 1,
+                    day: d.getUTCDate(),
+                    hour: d.getUTCHours(),
+                    minute: d.getUTCMinutes(),
+                    isoDate
+                };
+            }
+        }
+
         function getDaysRemaining(deadlineIso) {
             if (!deadlineIso) return null;
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const target = new Date(deadlineIso + 'T00:00:00');
+            const msk = getMoscowTimeParts();
+            const today = new Date(msk.isoDate + 'T00:00:00Z');
+            const target = new Date(String(deadlineIso).slice(0, 10) + 'T00:00:00Z');
             if (isNaN(target.getTime())) return null;
             return Math.round((target - today) / (1000 * 60 * 60 * 24));
         }
@@ -7982,6 +8022,10 @@ function setupTelegram24x7() {
         let _deadlineRemindersInFlight = false;
 
         async function checkAndSendDeadlineReminders(manualTrigger = false) {
+            if (!manualTrigger) {
+                const mskNow = getMoscowTimeParts();
+                if (mskNow.hour < 10) return;
+            }
             if (!tgBotToken || !tgChatId) {
                 if (manualTrigger) {
                     openTelegramModal();
