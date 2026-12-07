@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=61">
+    <link rel="stylesheet" href="./app.css?v=62">
     <style>
         body {
             background-color: #f1f5f9;
@@ -2402,6 +2402,99 @@
             return Boolean(WORKSHOP_MODE && state && state.order && state.order.id);
         }
 
+        let _workshopShowAllWindows = true;
+
+        function toggleWorkshopShowAllWindows() {
+            _workshopShowAllWindows = !_workshopShowAllWindows;
+            renderAll();
+        }
+
+        function focusOrScrollWorkshopWindow(winId) {
+            selectWindow(winId);
+            if (WORKSHOP_MODE && _workshopShowAllWindows) {
+                const card = document.getElementById(`workshop-cad-win-${winId}`);
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderCadWindowSectionHtml(winObj, winIdx, totalWins, winCalc, showHeaderBanner = false) {
+            const fm = FILM_OPTIONS[winObj.filmType] || FILM_OPTIONS['700_1400'];
+            const co = BORDER_COLORS.find(c => c.id === winObj.borderColor) || BORDER_COLORS[0];
+            const dgm = buildCutDiagrams(winObj, winCalc);
+            const dimText = winObj.shape === 'trap'
+                ? `${winCalc.W} × ${winCalc.H1}/${winCalc.H2} мм (скос ${winCalc.slopeLen} мм)`
+                : `${winCalc.W} × ${winCalc.H} мм`;
+            return `
+                <div id="workshop-cad-win-${winObj.id}" class="${showHeaderBanner ? 'border-b border-slate-300 last:border-b-0 pb-2' : ''}">
+                    ${showHeaderBanner ? `
+                        <div class="bg-slate-900 text-white px-3.5 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-extrabold tracking-wide text-brand-400">ОКНО №${winIdx + 1} ИЗ ${totalWins}</span>
+                            <span class="font-mono text-slate-200">${dimText} • ${winCalc.grossAreaM2.toFixed(2)} м² • шаг ~${winObj.step} мм</span>
+                        </div>
+                    ` : ''}
+                    <div class="grid grid-cols-1 lg:grid-cols-12">
+                        <div class="lg:col-span-7 p-2.5 sm:p-6 cad-grid border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between min-h-[260px] sm:min-h-[480px]">
+                            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-500 mb-1.5 sm:mb-2">
+                                <span>ВИД СНАРУЖИ (ММ)</span>
+                                <span class="bg-white/90 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-700 shrink-0">${winCalc.pocket > 0 ? `Юбка ${winCalc.pocket} мм` : 'Без юбки'}</span>
+                            </div>
+                            ${winObj.comment && String(winObj.comment).trim() ? `
+                                <div class="mb-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 whitespace-pre-wrap">
+                                    ⚠️ Комментарий к окну №${winIdx + 1}: ${String(winObj.comment).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+                                </div>
+                            ` : ''}
+                            <div class="w-full flex-1 flex items-center justify-center my-auto">
+                                ${buildWindowSVG(winObj, winCalc, false)}
+                            </div>
+                            <div class="mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 font-mono">
+                                <span>TENTARKO SOFTGLASS CAD</span>
+                                <span>Размеры в мм</span>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 p-3.5 sm:p-5 bg-slate-50/70 flex flex-col justify-between space-y-4 sm:space-y-5">
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center justify-between gap-2">
+                                    <span>Карта раскроя и спайки</span>
+                                    <span class="font-mono text-[11px] text-brand-700 font-bold shrink-0">Окно №${winIdx + 1}</span>
+                                </h4>
+
+                                <div class="mb-3.5 sm:mb-4">
+                                    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs mb-1.5 leading-snug">
+                                        <span class="font-semibold text-slate-800">${fm.label}:</span>
+                                        <span class="font-mono font-bold text-brand-700 shrink-0">${winCalc.filmConsumptionM2.toFixed(2)} м²</span>
+                                    </div>
+                                    <div class="bg-white p-2.5 sm:p-3 rounded-lg border border-slate-200 flex items-center justify-center">
+                                        ${dgm.filmSvg}
+                                    </div>
+                                    <div class="mt-1.5 text-[11px] font-mono bg-white border border-slate-200 rounded-md px-2.5 py-2 text-slate-700 leading-snug">
+                                        ${dgm.weldDetailsHtml}
+                                    </div>
+                                </div>
+
+                                <div class="mb-3.5 sm:mb-4">
+                                    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs mb-1.5 leading-snug">
+                                        <span class="font-semibold text-slate-800">ПВХ тент 650 г/м² (${co.name}):</span>
+                                        <span class="font-mono font-bold text-slate-900 shrink-0">${winCalc.borderAreaM2.toFixed(2)} м²</span>
+                                    </div>
+                                    <div class="bg-white p-2.5 sm:p-3 rounded-lg border border-slate-200 space-y-2.5">
+                                        ${dgm.borderHtml}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="block text-xs font-semibold text-slate-800 mb-2">Комплектация фурнитурой на окно:</span>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        ${dgm.hwHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderAll(options = {}) {
             const activeWin = state.windows.find(w => w.id === state.activeWindowId) || state.windows[0];
             if (!activeWin) return;
@@ -2413,7 +2506,10 @@
 
             document.getElementById('windowCountBadge').textContent = state.windows.length;
             const tabsContainer = document.getElementById('windowsTabList');
-            tabsContainer.innerHTML = state.windows.map((w, idx) => {
+            const allWindowsBtnHtml = (WORKSHOP_MODE && state.windows.length > 1)
+                ? `<button type="button" onclick="toggleWorkshopShowAllWindows()" class="px-3 py-2 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${_workshopShowAllWindows ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}" title="Показать все окна на одной странице">${_workshopShowAllWindows ? '📋 Все окна (на 1 стр.)' : '📋 Показать все окна'}</button>`
+                : '';
+            tabsContainer.innerHTML = allWindowsBtnHtml + state.windows.map((w, idx) => {
                 const isActive = w.id === activeWin.id;
                 const wc = calculateWindowEngineering(w);
                 let dimLabel = 'пусто';
@@ -2427,7 +2523,7 @@
                         : `${w.width}×${w.height}`;
                 }
                 return `
-                    <button onclick="selectWindow(${w.id})" class="px-3 py-2 rounded-lg text-xs font-mono font-semibold border transition flex items-center gap-2 ${
+                    <button onclick="focusOrScrollWorkshopWindow(${w.id})" class="px-3 py-2 rounded-lg text-xs font-mono font-semibold border transition flex items-center gap-2 ${
                         isActive
                             ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -2623,8 +2719,19 @@
             document.getElementById('cadStepDisplay').textContent = `~${activeWin.step} мм`;
 
             const cadWorkspaceBody = document.getElementById('cadWorkspaceBody');
+            const validWorkshopItems = state.windows
+                .map((w, idx) => ({ w, idx, wc: calculateWindowEngineering(w) }))
+                .filter(item => item.wc !== null);
 
-            if (!calc) {
+            if (WORKSHOP_MODE && _workshopShowAllWindows && validWorkshopItems.length > 1) {
+                document.getElementById('cadBadgeNumber').textContent = `ВСЕ ОКНА (${validWorkshopItems.length} ШТ.)`;
+                document.getElementById('cadStepDisplay').textContent = `~${activeWin.step} мм`;
+                const totalAreaAll = validWorkshopItems.reduce((acc, it) => acc + it.wc.grossAreaM2, 0);
+                document.getElementById('cadHeaderSubtitle').textContent = `Изделий в заказе: ${validWorkshopItems.length} шт. • Общая площадь: ${totalAreaAll.toFixed(2)} м² (все на одной странице)`;
+                cadWorkspaceBody.innerHTML = validWorkshopItems
+                    .map(it => renderCadWindowSectionHtml(it.w, it.idx, state.windows.length, it.wc, true))
+                    .join('');
+            } else if (!calc) {
                 document.getElementById('cadHeaderSubtitle').textContent = 'Введите ширину и высоту проема в миллиметрах (мм)';
                 cadWorkspaceBody.innerHTML = `
                     <div class="p-6 sm:p-12 text-center cad-grid min-h-[220px] sm:min-h-[420px] flex flex-col items-center justify-center">
@@ -2641,69 +2748,7 @@
                     ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)`
                     : `${calc.W} × ${calc.H} мм`;
                 document.getElementById('cadHeaderSubtitle').textContent = `Размер: ${dimText} • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
-                const diagrams = buildCutDiagrams(activeWin, calc);
-
-                cadWorkspaceBody.innerHTML = `
-                    <div class="grid grid-cols-1 lg:grid-cols-12">
-                        <div class="lg:col-span-7 p-2.5 sm:p-6 cad-grid border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-between min-h-[260px] sm:min-h-[480px]">
-                            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-500 mb-1.5 sm:mb-2">
-                                <span>ВИД СНАРУЖИ (ММ)</span>
-                                <span class="bg-white/90 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-700 shrink-0">${calc.pocket > 0 ? `Юбка ${calc.pocket} мм` : 'Без юбки'}</span>
-                            </div>
-                            ${activeWin.comment && String(activeWin.comment).trim() ? `
-                                <div class="mb-2 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 whitespace-pre-wrap">
-                                    ⚠️ Комментарий к окну №${activeIdx + 1}: ${String(activeWin.comment).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}
-                                </div>
-                            ` : ''}
-                            <div class="w-full flex-1 flex items-center justify-center my-auto">
-                                ${buildWindowSVG(activeWin, calc, false)}
-                            </div>
-                            <div class="mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 font-mono">
-                                <span>TENTARKO SOFTGLASS CAD</span>
-                                <span>Размеры в мм</span>
-                            </div>
-                        </div>
-
-                        <div class="lg:col-span-5 p-3.5 sm:p-5 bg-slate-50/70 flex flex-col justify-between space-y-4 sm:space-y-5">
-                            <div>
-                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-2 mb-3 flex items-center justify-between gap-2">
-                                    <span>Карта раскроя и спайки</span>
-                                    <span class="font-mono text-[11px] text-brand-700 font-bold shrink-0">Окно №${activeIdx + 1}</span>
-                                </h4>
-
-                                <div class="mb-3.5 sm:mb-4">
-                                    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs mb-1.5 leading-snug">
-                                        <span class="font-semibold text-slate-800">${filmMeta.label}:</span>
-                                        <span class="font-mono font-bold text-brand-700 shrink-0">${calc.filmConsumptionM2.toFixed(2)} м²</span>
-                                    </div>
-                                    <div class="bg-white p-2.5 sm:p-3 rounded-lg border border-slate-200 flex items-center justify-center">
-                                        ${diagrams.filmSvg}
-                                    </div>
-                                    <div class="mt-1.5 text-[11px] font-mono bg-white border border-slate-200 rounded-md px-2.5 py-2 text-slate-700 leading-snug">
-                                        ${diagrams.weldDetailsHtml}
-                                    </div>
-                                </div>
-
-                                <div class="mb-3.5 sm:mb-4">
-                                    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs mb-1.5 leading-snug">
-                                        <span class="font-semibold text-slate-800">ПВХ тент 650 г/м² (${colorObj.name}):</span>
-                                        <span class="font-mono font-bold text-slate-900 shrink-0">${calc.borderAreaM2.toFixed(2)} м²</span>
-                                    </div>
-                                    <div class="bg-white p-2.5 sm:p-3 rounded-lg border border-slate-200 space-y-2.5">
-                                        ${diagrams.borderHtml}
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <span class="block text-xs font-semibold text-slate-800 mb-2">Комплектация фурнитурой на окно:</span>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        ${diagrams.hwHtml}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                cadWorkspaceBody.innerHTML = renderCadWindowSectionHtml(activeWin, activeIdx, state.windows.length, calc, false);
             }
 
             const summary = calculateOrderSummary();
@@ -4138,6 +4183,7 @@
         }
 
         function openWorkshopOrderInCad(orderId) {
+            _workshopShowAllWindows = true;
             loadOrderFromHistory(orderId);
             renderWorkshopOrdersBoard();
             const wsBody = document.getElementById('cadWorkspaceBody');
