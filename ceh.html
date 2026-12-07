@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=63">
+    <link rel="stylesheet" href="./app.css?v=64">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1408,14 +1408,16 @@
                 }
             }
 
-            // Обязательные 2 ремешка между каждой парой соседних молний
+            // Обязательные 2 ремешка между молниями + автоматические по краям ТОЛЬКО при включённой галочке autoStraps
             const betweenZipperStraps = [];
-            entranceWidths.forEach(ent => {
-                betweenZipperStraps.push(
-                    Math.round(ent.fromX + ent.widthMm / 3),
-                    Math.round(ent.fromX + (2 * ent.widthMm) / 3)
-                );
-            });
+            if (win.autoStraps && entranceWidths.length > 0) {
+                entranceWidths.forEach(ent => {
+                    betweenZipperStraps.push(
+                        Math.round(ent.fromX + ent.widthMm / 3),
+                        Math.round(ent.fromX + (2 * ent.widthMm) / 3)
+                    );
+                });
+            }
 
             const requestedStrapsCount = win.autoStraps
                 ? Math.max(2, Math.floor(W / 750))
@@ -1423,20 +1425,24 @@
 
             const strapCoords = [];
             let strapsCount = requestedStrapsCount;
-            if (betweenZipperStraps.length > 0) {
+            if (win.autoStraps && betweenZipperStraps.length > 0) {
                 strapCoords.push(...betweenZipperStraps);
-                const extraCount = Math.max(0, requestedStrapsCount - betweenZipperStraps.length);
-                if (extraCount > 0) {
-                    const leftSpace = zipperDetails[0].xFromLeft;
-                    const rightSpace = Math.max(0, W - zipperDetails[zipperDetails.length - 1].xFromLeft);
-                    for (let i = 0; i < extraCount; i++) {
-                        const placeLeft = (i % 2 === 0 && leftSpace >= 120) || rightSpace < 120;
-                        const pos = placeLeft
-                            ? Math.round(leftSpace * 0.5)
-                            : Math.round(zipperDetails[zipperDetails.length - 1].xFromLeft + rightSpace * 0.5);
-                        strapCoords.push(Math.max(40, Math.min(W - 40, pos)));
+                const addOuterAutoStraps = (segStart, segEnd) => {
+                    const segW = segEnd - segStart;
+                    if (segW < 500) return;
+                    const cnt = Math.max(1, Math.floor(segW / 750));
+                    const pad = Math.min(180, Math.round(segW * 0.25));
+                    if (cnt === 1) {
+                        strapCoords.push(Math.round(segStart + segW / 2));
+                    } else {
+                        for (let i = 0; i < cnt; i++) {
+                            const pos = (segStart + pad) + ((segW - 2 * pad) * i) / (cnt - 1);
+                            strapCoords.push(Math.round(pos));
+                        }
                     }
-                }
+                };
+                addOuterAutoStraps(0, zipperDetails[0].xFromLeft);
+                addOuterAutoStraps(zipperDetails[zipperDetails.length - 1].xFromLeft, W);
                 strapCoords.sort((a, b) => a - b);
                 strapsCount = strapCoords.length;
             } else if (strapsCount > 0) {

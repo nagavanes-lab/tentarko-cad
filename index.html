@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=63">
+    <link rel="stylesheet" href="./app.css?v=64">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1775,14 +1775,16 @@
                 }
             }
 
-            // Обязательные 2 ремешка между каждой парой соседних молний
+            // Обязательные 2 ремешка между молниями + автоматические по краям ТОЛЬКО при включённой галочке autoStraps
             const betweenZipperStraps = [];
-            entranceWidths.forEach(ent => {
-                betweenZipperStraps.push(
-                    Math.round(ent.fromX + ent.widthMm / 3),
-                    Math.round(ent.fromX + (2 * ent.widthMm) / 3)
-                );
-            });
+            if (win.autoStraps && entranceWidths.length > 0) {
+                entranceWidths.forEach(ent => {
+                    betweenZipperStraps.push(
+                        Math.round(ent.fromX + ent.widthMm / 3),
+                        Math.round(ent.fromX + (2 * ent.widthMm) / 3)
+                    );
+                });
+            }
 
             const requestedStrapsCount = win.autoStraps
                 ? Math.max(2, Math.floor(W / 750))
@@ -1790,20 +1792,24 @@
 
             const strapCoords = [];
             let strapsCount = requestedStrapsCount;
-            if (betweenZipperStraps.length > 0) {
+            if (win.autoStraps && betweenZipperStraps.length > 0) {
                 strapCoords.push(...betweenZipperStraps);
-                const extraCount = Math.max(0, requestedStrapsCount - betweenZipperStraps.length);
-                if (extraCount > 0) {
-                    const leftSpace = zipperDetails[0].xFromLeft;
-                    const rightSpace = Math.max(0, W - zipperDetails[zipperDetails.length - 1].xFromLeft);
-                    for (let i = 0; i < extraCount; i++) {
-                        const placeLeft = (i % 2 === 0 && leftSpace >= 120) || rightSpace < 120;
-                        const pos = placeLeft
-                            ? Math.round(leftSpace * 0.5)
-                            : Math.round(zipperDetails[zipperDetails.length - 1].xFromLeft + rightSpace * 0.5);
-                        strapCoords.push(Math.max(40, Math.min(W - 40, pos)));
+                const addOuterAutoStraps = (segStart, segEnd) => {
+                    const segW = segEnd - segStart;
+                    if (segW < 500) return;
+                    const cnt = Math.max(1, Math.floor(segW / 750));
+                    const pad = Math.min(180, Math.round(segW * 0.25));
+                    if (cnt === 1) {
+                        strapCoords.push(Math.round(segStart + segW / 2));
+                    } else {
+                        for (let i = 0; i < cnt; i++) {
+                            const pos = (segStart + pad) + ((segW - 2 * pad) * i) / (cnt - 1);
+                            strapCoords.push(Math.round(pos));
+                        }
                     }
-                }
+                };
+                addOuterAutoStraps(0, zipperDetails[0].xFromLeft);
+                addOuterAutoStraps(zipperDetails[zipperDetails.length - 1].xFromLeft, W);
                 strapCoords.sort((a, b) => a - b);
                 strapsCount = strapCoords.length;
             } else if (strapsCount > 0) {
@@ -2892,7 +2898,7 @@
             if (hasWeightEl) hasWeightEl.value = activeWin.hasWeight ? 'with' : 'none';
             document.getElementById('inpStep').value = activeWin.step;
             document.getElementById('chkAutoStraps').checked = !!activeWin.autoStraps;
-            document.getElementById('inpStrapsCount').value = (activeWin.autoStraps || (calc && calc.betweenZipperStrapsCount > 0 && calc.strapsCount > (Number(activeWin.strapsCount) || 0)))
+            document.getElementById('inpStrapsCount').value = activeWin.autoStraps
                 ? (calc ? calc.strapsCount : 0)
                 : (activeWin.strapsCount === '' ? '' : (Number(activeWin.strapsCount) || 0));
             document.getElementById('inpStrapsCount').disabled = !!activeWin.autoStraps;
@@ -8402,7 +8408,7 @@ function setupTelegram24x7() {
             }
 
             const summary = calculateOrderSummary();
-            const today = new Date().toISOString().split('T')[0];
+            const todayMsk = getMoscowTimeParts().isoDate;
 
             // Если оплата еще не была отмечена, автоматически ставим Предоплату 50% (или 100%, если сумма уже введена)
             if (state.order.paymentStatus === 'unpaid') {
@@ -8412,11 +8418,12 @@ function setupTelegram24x7() {
                 }
             }
 
-            // Фиксируем дату запуска и +14 дней на изготовление
-            if (!state.order.startDate) {
-                state.order.startDate = today;
-            }
-            if (!state.order.deadlineDate) {
+            // При переводе из расчёта в производство фиксируем фактическую дату нажатия «В производство» (+14 дней)
+            const wasCalcOnly = !state.order.status || state.order.status === 'calc';
+            if (wasCalcOnly || !state.order.startDate) {
+                state.order.startDate = todayMsk;
+                state.order.deadlineDate = addDaysISO(todayMsk, 14);
+            } else if (!state.order.deadlineDate) {
                 state.order.deadlineDate = addDaysISO(state.order.startDate, 14);
             }
 
@@ -8859,8 +8866,7 @@ function setupTelegram24x7() {
             const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
             titleEl.textContent = `${monthNames[month]} ${year}`;
 
-            const today = new Date();
-            const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const todayIso = getMoscowTimeParts().isoDate;
 
             // Собираем события по дням (YYYY-MM-DD -> массив событий)
             const eventsByDay = {};
@@ -8894,8 +8900,12 @@ function setupTelegram24x7() {
                 if ((dlIso || startIso) && (calendarFilterMode === 'all' || calendarFilterMode === 'deadline')) {
                     const spanStartIso = startIso || addDaysToIso(dlIso, -13);
                     const spanEndIso = dlIso || addDaysToIso(startIso, 13);
-                    const isDone = o.status === 'ready' || o.status === 'shipped';
-                    const isOverdue = !isDone && spanEndIso < todayIso;
+                    const isShippedDone = o.status === 'shipped' || o.mountStage === 'completed';
+                    const isReadyDone = o.status === 'ready';
+                    const isDispatchedMount = o.status === 'dispatched';
+                    const isCalcOnly = !o.status || o.status === 'calc';
+                    const isDone = isShippedDone || isReadyDone || isDispatchedMount;
+                    const isOverdue = !isDone && !isCalcOnly && spanEndIso < todayIso;
 
                     const dStart = isoToLocalDate(spanStartIso);
                     const dEnd = isoToLocalDate(spanEndIso);
@@ -8906,40 +8916,60 @@ function setupTelegram24x7() {
                     const numStr = o.number || 'Б/Н';
                     const whoStr = o.clientName || o.clientAddress || 'Заказ';
 
+                    const stageToneCls = (isLastDay, isFirstDay) => {
+                        if (isReadyDone || isShippedDone) {
+                            return isLastDay
+                                ? 'bg-emerald-200 text-emerald-950 border-emerald-500 hover:bg-emerald-300 font-extrabold'
+                                : (isFirstDay
+                                    ? 'bg-emerald-50 text-emerald-900 border-emerald-300 border-l-4 border-l-emerald-500 hover:bg-emerald-100'
+                                    : 'bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200');
+                        }
+                        if (isDispatchedMount) {
+                            return isLastDay
+                                ? 'bg-sky-100 text-sky-900 border-sky-500 hover:bg-sky-200 font-extrabold'
+                                : 'bg-sky-100 text-sky-900 border-sky-400 hover:bg-sky-200';
+                        }
+                        if (isCalcOnly) {
+                            return 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+                        }
+                        if (isOverdue) {
+                            return isLastDay
+                                ? 'bg-rose-200 text-rose-950 border-rose-500 hover:bg-rose-300 font-extrabold'
+                                : (isFirstDay
+                                    ? 'bg-rose-50 text-rose-900 border-rose-300 border-l-4 border-l-rose-500 hover:bg-rose-100'
+                                    : 'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100');
+                        }
+                        return isLastDay
+                            ? 'bg-amber-200 text-amber-950 border-amber-500 hover:bg-amber-300 font-extrabold'
+                            : (isFirstDay
+                                ? 'bg-amber-50 text-amber-900 border-amber-300 border-l-4 border-l-amber-500 hover:bg-amber-100'
+                                : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100');
+                    };
+                    const statusHintRu = isShippedDone ? 'Сдан / Завершён'
+                        : (isDispatchedMount ? (o.deliveryType === 'pickup' ? 'Отдан клиенту' : 'На монтаже')
+                        : (isReadyDone ? 'Изготовлен в цеху'
+                        : (isCalcOnly ? 'Расчёт' : 'В производстве')));
+
                     for (let idx = 0; idx < totalSpanDays; idx++) {
                         const curDt = new Date(loopStart.getFullYear(), loopStart.getMonth(), loopStart.getDate() + idx);
                         const curIso = localDateToIso(curDt);
                         const isFirst = idx === 0;
                         const isLast = idx === totalSpanDays - 1;
 
-                        let badge, cls, label, tip;
+                        const cls = stageToneCls(isLast, isFirst);
+                        let badge, label, tip;
                         if (isLast) {
-                            badge = isDone ? '✅' : (isOverdue ? '🔴' : '🔥');
-                            cls = isDone
-                                ? 'bg-emerald-200 text-emerald-950 border-emerald-500 hover:bg-emerald-300 font-extrabold'
-                                : (isOverdue
-                                    ? 'bg-rose-200 text-rose-950 border-rose-500 hover:bg-rose-300 font-extrabold'
-                                    : 'bg-amber-200 text-amber-950 border-amber-500 hover:bg-amber-300 font-extrabold');
+                            badge = (isReadyDone || isShippedDone) ? '✅' : (isDispatchedMount ? '🚐' : (isCalcOnly ? '📝' : (isOverdue ? '🔴' : '🔥')));
                             label = `${numStr} • СДАЧА`;
-                            tip = `Заказ № ${numStr} (${whoStr}) — Крайний срок сдачи (день ${idx + 1} из ${totalSpanDays})`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — ${statusHintRu}, срок до ${formatRuDate(spanEndIso)}`;
                         } else if (isFirst) {
-                            badge = isDone ? '✅' : '▶';
-                            cls = isDone
-                                ? 'bg-emerald-50 text-emerald-900 border-emerald-300 border-l-4 border-l-emerald-500 hover:bg-emerald-100'
-                                : (isOverdue
-                                    ? 'bg-rose-50 text-rose-900 border-rose-300 border-l-4 border-l-rose-500 hover:bg-rose-100'
-                                    : 'bg-amber-50 text-amber-900 border-amber-300 border-l-4 border-l-amber-500 hover:bg-amber-100');
+                            badge = (isReadyDone || isShippedDone) ? '✅' : (isDispatchedMount ? '🚐' : (isCalcOnly ? '📝' : '▶'));
                             label = `${numStr} • ${whoStr}`;
-                            tip = `Заказ № ${numStr} (${whoStr}) — Запуск в работу (день 1 из ${totalSpanDays})`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — ${statusHintRu}, запуск ${formatRuDate(spanStartIso)}`;
                         } else {
-                            badge = isDone ? '✅' : (isOverdue ? '🔴' : '🛠');
-                            cls = isDone
-                                ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
-                                : (isOverdue
-                                    ? 'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100'
-                                    : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100');
+                            badge = (isReadyDone || isShippedDone) ? '✅' : (isDispatchedMount ? '🚐' : (isCalcOnly ? '📝' : (isOverdue ? '🔴' : '🛠')));
                             label = `${numStr} • ${whoStr}`;
-                            tip = `Заказ № ${numStr} (${whoStr}) — В производстве (день ${idx + 1} из ${totalSpanDays}, сдача ${formatRuDate(spanEndIso)})`;
+                            tip = `Заказ № ${numStr} (${whoStr}) — ${statusHintRu} (день ${idx + 1} из ${totalSpanDays}, сдача ${formatRuDate(spanEndIso)})`;
                         }
 
                         addEv(curIso, { kind: 'deadline', badge, cls, label, tip, order: o });
