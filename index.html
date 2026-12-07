@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=60">
+    <link rel="stylesheet" href="./app.css?v=61">
     <style>
         body {
             background-color: #f1f5f9;
@@ -6914,43 +6914,78 @@ function setupTelegram24x7() {
             return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
+        function blobToBase64Data(blob) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const res = String(reader.result || '');
+                        const commaIdx = res.indexOf(',');
+                        resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        function sanitizeTelegramHtmlCaption(captionHtml) {
+            if (!captionHtml) return '';
+            const raw = String(captionHtml);
+            if (raw.length <= 1000) return raw;
+            // При превышении лимита Telegram (1024) безопасно убираем HTML-теги, чтобы не оборвать закрывающий тег
+            const plain = raw.replace(/<[^>]+>/g, '');
+            return plain.length > 1000 ? (plain.slice(0, 997) + '...') : plain;
+        }
+
         async function sendTelegramDocumentBlob(blob, captionHtml, filename = 'Раскрой_в_цех.pdf', replyMarkup = null) {
             if (!tgBotToken || !tgChatId || !blob) return false;
-            const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
-            try {
-                const formData = new FormData();
-                formData.append('chat_id', tgChatId);
-                formData.append('document', blob, filename);
-                if (captionHtml) {
-                    const safeCaption = captionHtml.length > 1000 ? (captionHtml.slice(0, 997) + '...') : captionHtml;
-                    formData.append('caption', safeCaption);
-                    formData.append('parse_mode', 'HTML');
+            const postOnce = async (useHtml) => {
+                const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                const timer = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
+                try {
+                    const formData = new FormData();
+                    formData.append('chat_id', tgChatId);
+                    formData.append('document', blob, filename);
+                    if (captionHtml) {
+                        const safeCap = useHtml
+                            ? sanitizeTelegramHtmlCaption(captionHtml)
+                            : String(captionHtml).replace(/<[^>]+>/g, '').slice(0, 1000);
+                        formData.append('caption', safeCap);
+                        if (useHtml && safeCap.includes('<')) {
+                            formData.append('parse_mode', 'HTML');
+                        }
+                    }
+                    if (replyMarkup) {
+                        formData.append('reply_markup', JSON.stringify(replyMarkup));
+                    }
+                    const res = await fetch(`https://api.telegram.org/bot${tgBotToken}/sendDocument`, {
+                        method: 'POST',
+                        body: formData,
+                        signal: ctrl ? ctrl.signal : undefined
+                    });
+                    const data = await res.json();
+                    if (data && data.ok) {
+                        return {
+                            ok: true,
+                            messageId: data.result && data.result.message_id ? String(data.result.message_id) : '',
+                            chatId: (data.result && data.result.chat && data.result.chat.id) ? String(data.result.chat.id) : String(tgChatId)
+                        };
+                    }
+                    console.warn('Telegram sendDocument rejected:', data);
+                    return false;
+                } catch (err) {
+                    console.error('Ошибка отправки PDF-файла в Telegram:', err);
+                    return false;
+                } finally {
+                    if (timer) clearTimeout(timer);
                 }
-                if (replyMarkup) {
-                    formData.append('reply_markup', JSON.stringify(replyMarkup));
-                }
-                const res = await fetch(`https://api.telegram.org/bot${tgBotToken}/sendDocument`, {
-                    method: 'POST',
-                    body: formData,
-                    signal: ctrl ? ctrl.signal : undefined
-                });
-                const data = await res.json();
-                if (data && data.ok) {
-                    return {
-                        ok: true,
-                        messageId: data.result && data.result.message_id ? String(data.result.message_id) : '',
-                        chatId: (data.result && data.result.chat && data.result.chat.id) ? String(data.result.chat.id) : String(tgChatId)
-                    };
-                }
-                console.warn('Telegram sendDocument rejected:', data);
-                return false;
-            } catch (err) {
-                console.error('Ошибка отправки PDF-файла в Telegram:', err);
-                return false;
-            } finally {
-                if (timer) clearTimeout(timer);
-            }
+            };
+            const firstRes = await postOnce(true);
+            if (firstRes) return firstRes;
+            return await postOnce(false);
         }
 
         function canvasesToPdfBlob(canvases) {
@@ -8454,12 +8489,40 @@ function setupTelegram24x7() {
                 ].filter(Boolean).join('\n');
 
                 // Отправляем 1 общий PDF-документ с кнопками этапов производства и монтажа
-                const docSent = await sendTelegramDocumentBlob(
+                const workshopReplyMarkup = buildWorkshopInlineKeyboard(state.order.number || 'Б/Н', 'sent');
+                let docSent = await sendTelegramDocumentBlob(
                     pdfBlob,
                     pdfCaption,
                     pdfFilename,
-                    buildWorkshopInlineKeyboard(state.order.number || 'Б/Н', 'sent')
+                    workshopReplyMarkup
                 );
+                // Резервная отправка PDF + кнопок через сервер Google Apps Script (если Telegram API недоступен с устройства)
+                if (!docSent && gsheetsWebhookUrl && getAuthToken()) {
+                    try {
+                        if (btnText) btnText.textContent = 'Отправка PDF через сервер...';
+                        const pdfBase64 = await blobToBase64Data(pdfBlob);
+                        if (pdfBase64 && pdfBase64.length <= 12 * 1024 * 1024) {
+                            const srvDocRes = await callAuthApi({
+                                action: 'sendTelegramDocument',
+                                token: getAuthToken(),
+                                chatId: tgChatId,
+                                filename: pdfFilename,
+                                caption: sanitizeTelegramHtmlCaption(pdfCaption),
+                                replyMarkup: workshopReplyMarkup,
+                                pdfBase64
+                            });
+                            if (srvDocRes && srvDocRes.ok) {
+                                docSent = {
+                                    ok: true,
+                                    messageId: String(srvDocRes.messageId || ''),
+                                    chatId: String(srvDocRes.chatId || tgChatId)
+                                };
+                            }
+                        }
+                    } catch (srvErr) {
+                        console.warn('Server PDF fallback error:', srvErr);
+                    }
+                }
 
                 // Привязываем message_id сообщения Telegram к заказу в Google Таблице +
                 // ВСЕГДА дублируем через сервер Apps Script уведомление «В цех пришёл новый заказ» с кликабельной ссылкой на менеджера!
