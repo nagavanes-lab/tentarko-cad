@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=56">
+    <link rel="stylesheet" href="./app.css?v=57">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -97,6 +97,11 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnMobileNotifToggle" type="button" onclick="toggleMobileNotifPermission()" class="h-9 px-2.5 sm:px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition border border-slate-700 flex items-center gap-1.5" title="Уведомления на телефон о новых заявках и движении этапов">
+                    <span id="mobileNotifIcon">🔔</span>
+                    <span id="mobileNotifLabel" class="hidden sm:inline">Увед.</span>
+                </button>
+
                 <button type="button" id="btnMountSoundToggle" onclick="toggleSoundEnabled()" class="h-9 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1" title="Включить или выключить звуковое уведомление о новых заявках">
                     <span>🔊</span>
                     <span id="mountSoundLabel" class="hidden sm:inline">Звук: ВКЛ</span>
@@ -754,6 +759,7 @@
                             showToast(`🔔 Новая заявка на монтаж: № ${newest.number || 'Б/Н'}!`);
                         }
                     }
+                    processOrderNotifications(mountOrders, 'installer');
 
                     const stEl = document.getElementById('mountSyncStatus');
                     if (stEl) {
@@ -768,6 +774,264 @@
             } finally {
                 _pollInFlight = false;
                 if (btn) btn.disabled = false;
+            }
+        }
+
+        // ===== МОБИЛЬНЫЕ И СИСТЕМНЫЕ УВЕДОМЛЕНИЯ (ПОСТУПЛЕНИЕ И ДВИЖЕНИЕ ЗАЯВОК) =====
+        const MOBILE_NOTIF_MUTE_KEY = 'tentarko_mobile_notif_muted';
+        let _orderNotifBaselineReady = false;
+        const _knownOrderNotifStates = new Map();
+        let _lastNotifSoundTs = 0;
+        let _mobileBannerHideTimer = null;
+
+        function isMobileNotifMuted() {
+            try { return localStorage.getItem(MOBILE_NOTIF_MUTE_KEY) === '1'; } catch (e) { return false; }
+        }
+
+        function setMobileNotifMuted(muted) {
+            try { localStorage.setItem(MOBILE_NOTIF_MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+        }
+
+        function initMobileNotifButton() {
+            const btn = document.getElementById('btnMobileNotifToggle');
+            const icon = document.getElementById('mobileNotifIcon');
+            const label = document.getElementById('mobileNotifLabel');
+            if (!btn) return;
+            const supported = typeof window !== 'undefined' && 'Notification' in window;
+            const perm = supported ? Notification.permission : 'unsupported';
+            const muted = isMobileNotifMuted();
+
+            btn.classList.remove('animate-pulse', 'bg-emerald-600', 'bg-amber-500', 'bg-slate-800', 'border-emerald-400', 'text-slate-900', 'text-white');
+            if (muted) {
+                if (icon) icon.textContent = '🔕';
+                if (label) label.textContent = 'Выкл';
+                btn.classList.add('bg-slate-800', 'text-white');
+                btn.title = 'Уведомления на телефон выключены (нажмите, чтобы включить)';
+            } else if (perm === 'granted') {
+                if (icon) icon.textContent = '🔔';
+                if (label) label.textContent = 'Увед: ВКЛ';
+                btn.classList.add('bg-emerald-600', 'border-emerald-400', 'text-white');
+                btn.title = 'Уведомления о новых заявках и движении этапов включены';
+            } else if (perm === 'denied') {
+                if (icon) icon.textContent = '🔕';
+                if (label) label.textContent = 'Блок.';
+                btn.classList.add('bg-slate-800', 'text-white');
+                btn.title = 'Системные уведомления заблокированы в настройках браузера (работают внутри приложения)';
+            } else {
+                if (icon) icon.textContent = '🔔';
+                if (label) label.textContent = 'Вкл. увед.';
+                btn.classList.add('bg-amber-500', 'text-slate-900', 'animate-pulse');
+                btn.title = 'Нажмите, чтобы разрешить уведомления на телефон о заявках';
+            }
+        }
+
+        async function toggleMobileNotifPermission() {
+            const supported = typeof window !== 'undefined' && 'Notification' in window;
+            const muted = isMobileNotifMuted();
+            if (muted) {
+                setMobileNotifMuted(false);
+                initMobileNotifButton();
+                showToast('🔔 Уведомления о заявках включены');
+                if (supported && Notification.permission === 'granted') {
+                    emitMobileSystemNotification('Уведомления включены', 'Вы будете получать оповещения о новых заявках и их движении.', 'notif-test');
+                }
+                return;
+            }
+            if (supported && Notification.permission === 'default') {
+                try {
+                    const res = await Notification.requestPermission();
+                    initMobileNotifButton();
+                    if (res === 'granted') {
+                        showToast('🔔 Уведомления на телефон разрешены!');
+                        emitMobileSystemNotification('Тентарко Монтаж', 'Уведомления о новых заявках и движении этапов включены.', 'notif-enabled');
+                    } else {
+                        showToast('Системные уведомления не разрешены — будут показываться внутри страницы');
+                    }
+                } catch (e) {
+                    showToast('Не удалось запросить разрешение на уведомления');
+                }
+                return;
+            }
+            if (supported && Notification.permission === 'denied') {
+                showToast('Разрешите уведомления в настройках браузера/сайта (работают экранные уведомления)');
+                return;
+            }
+            setMobileNotifMuted(true);
+            initMobileNotifButton();
+            showToast('🔕 Уведомления выключены');
+        }
+
+        function showMobileAlertBanner(title, body, orderId) {
+            if (typeof document === 'undefined' || !document.body) return;
+            let wrap = document.getElementById('mobileFloatingNotifBanner');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.id = 'mobileFloatingNotifBanner';
+                wrap.style.cssText = 'position:fixed;bottom:16px;right:16px;left:16px;max-width:400px;margin-left:auto;z-index:9999;background:#0f172a;color:#fff;border:2px solid #10b981;border-radius:14px;padding:12px 14px;box-shadow:0 20px 40px rgba(0,0,0,0.4);display:none;gap:10px;align-items:flex-start;';
+                wrap.innerHTML = `
+                    <div style="font-size:20px;line-height:1.1;flex-shrink:0;">🔔</div>
+                    <div id="mobileFloatingNotifContent" style="flex:1;min-width:0;cursor:pointer;">
+                        <div id="mobileFloatingNotifTitle" style="font-weight:800;font-size:13px;line-height:1.25;color:#6ee7b7;"></div>
+                        <div id="mobileFloatingNotifBody" style="font-size:12px;line-height:1.35;color:#e2e8f0;margin-top:3px;"></div>
+                    </div>
+                    <button type="button" id="mobileFloatingNotifClose" aria-label="Закрыть" style="background:transparent;border:none;color:#94a3b8;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer;">✕</button>
+                `;
+                document.body.appendChild(wrap);
+                document.getElementById('mobileFloatingNotifClose')?.addEventListener('click', () => {
+                    wrap.style.display = 'none';
+                });
+            }
+            const tEl = document.getElementById('mobileFloatingNotifTitle');
+            const bEl = document.getElementById('mobileFloatingNotifBody');
+            const cEl = document.getElementById('mobileFloatingNotifContent');
+            if (tEl) tEl.textContent = title || 'Обновление заявки';
+            if (bEl) bEl.textContent = body || '';
+            if (cEl) {
+                cEl.onclick = () => {
+                    wrap.style.display = 'none';
+                    if (orderId && typeof openOrderModal === 'function') {
+                        openOrderModal(orderId);
+                    }
+                };
+            }
+            wrap.style.display = 'flex';
+            if (_mobileBannerHideTimer) clearTimeout(_mobileBannerHideTimer);
+            _mobileBannerHideTimer = setTimeout(() => { wrap.style.display = 'none'; }, 9000);
+        }
+
+        function emitMobileSystemNotification(title, body, tag, orderId) {
+            if (isMobileNotifMuted()) return;
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate([200, 100, 200]);
+                }
+            } catch (ve) {}
+            const nowTs = Date.now();
+            if (nowTs - _lastNotifSoundTs > 1500 && typeof playNewMountChime === 'function') {
+                _lastNotifSoundTs = nowTs;
+                try { playNewMountChime(); } catch (se) {}
+            }
+            showMobileAlertBanner(title, body, orderId);
+
+            if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
+                return;
+            }
+            const opts = {
+                body: body || '',
+                icon: './icon-192.png',
+                badge: './icon-192.png',
+                tag: tag || `tentarko-${Date.now()}`,
+                renotify: true,
+                vibrate: [200, 100, 200],
+                data: { url: window.location.pathname }
+            };
+            try {
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.ready.then(reg => {
+                        if (reg && typeof reg.showNotification === 'function') {
+                            return reg.showNotification(title, opts);
+                        }
+                        new Notification(title, opts);
+                    }).catch(() => {
+                        try { new Notification(title, opts); } catch (ne) {}
+                    });
+                } else {
+                    new Notification(title, opts);
+                }
+            } catch (e) {}
+        }
+
+        function getOrderNotifKey(o) {
+            return String((o && (o.id || o.number)) || '');
+        }
+
+        function extractOrderStageState(o) {
+            return {
+                id: String((o && o.id) || ''),
+                number: String((o && o.number) || 'Б/Н'),
+                clientName: String((o && o.clientName) || ''),
+                status: String((o && o.status) || 'calc'),
+                mountStage: String((o && o.mountStage) || ''),
+                mountDate: String((o && o.mountDate) || ''),
+                installerName: String((o && o.installerName) || ''),
+                lastWorker: String((o && o.lastWorker) || ''),
+                deliveryType: String((o && o.deliveryType) || 'mount')
+            };
+        }
+
+        function getStageTextRu(st) {
+            if (st.status === 'shipped' || st.mountStage === 'completed') return 'Сдан / монтаж завершён';
+            if (st.mountStage === 'scheduled') return `Монтаж назначен на ${st.mountDate || 'дату'}`;
+            if (st.mountStage === 'accepted') return 'Принят в монтаж';
+            if (st.status === 'dispatched') return 'Передан на монтаж';
+            return 'Обновлён';
+        }
+
+        function describeOrderMovementRu(prev, curr, portalRole) {
+            if (!curr) return null;
+            if (!prev) {
+                if (portalRole === 'installer' && !(curr.status === 'dispatched' && !curr.mountStage)) return null;
+                const title = `🆕 Новая заявка на монтаж № ${curr.number}`;
+                const body = `${curr.clientName || 'Клиент'} • Передан из цеха`;
+                return { title, body, tag: `order-new-${curr.id || curr.number}` };
+            }
+            const changed = prev.status !== curr.status || prev.mountStage !== curr.mountStage || prev.mountDate !== curr.mountDate;
+            if (!changed) return null;
+
+            let title = `🔄 Заявка № ${curr.number} — ${getStageTextRu(curr)}`;
+            if (curr.status === 'shipped' || curr.mountStage === 'completed') {
+                title = `🎉 Заявка № ${curr.number} — монтаж завершён`;
+            } else if (curr.mountStage === 'scheduled') {
+                title = `📅 Заявка № ${curr.number} — монтаж на ${curr.mountDate || 'дату'}`;
+            } else if (curr.mountStage === 'accepted') {
+                title = `🔧 Заявка № ${curr.number} — принята в монтаж`;
+            } else if (curr.status === 'dispatched') {
+                title = `🚐 Заявка № ${curr.number} — передана на монтаж`;
+            }
+            const body = `${curr.clientName || 'Клиент'}${curr.installerName ? ' • ' + curr.installerName : ''}`;
+            return { title, body, tag: `order-move-${curr.id || curr.number}-${curr.status}-${curr.mountStage}` };
+        }
+
+        function processOrderNotifications(orders, portalRole) {
+            if (!Array.isArray(orders)) return [];
+            const events = [];
+            const nowMs = Date.now();
+            if (!_orderNotifBaselineReady) {
+                orders.forEach(o => {
+                    const key = getOrderNotifKey(o);
+                    if (key) _knownOrderNotifStates.set(key, extractOrderStageState(o));
+                });
+                _orderNotifBaselineReady = true;
+                return events;
+            }
+            orders.forEach(o => {
+                const key = getOrderNotifKey(o);
+                if (!key) return;
+                const curr = extractOrderStageState(o);
+                const prev = _knownOrderNotifStates.get(key) || null;
+                _knownOrderNotifStates.set(key, curr);
+
+                const ov = (typeof _pendingStageOverrides !== 'undefined') ? _pendingStageOverrides[String(curr.id)] : null;
+                if (ov && (nowMs - ov.ts < 15000)) return;
+
+                const ev = describeOrderMovementRu(prev, curr, portalRole);
+                if (ev) {
+                    events.push({ ...ev, orderId: curr.id });
+                }
+            });
+            if (events.length > 0) {
+                const first = events[0];
+                const body = events.length > 1 ? `${first.body} (и ещё ${events.length - 1})` : first.body;
+                emitMobileSystemNotification(first.title, body, first.tag, first.orderId);
+            }
+            return events;
+        }
+
+        if (typeof document !== 'undefined') {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMobileNotifButton);
+            } else {
+                initMobileNotifButton();
             }
         }
 
