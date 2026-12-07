@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=58">
+    <link rel="stylesheet" href="./app.css?v=59">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1227,24 +1227,34 @@
             const stripCutLength = rotated ? clearFilmH : clearFilmW;
             const stripWidths = [];
             const weldCoords = [];
+            const weldPosition = win.weldPosition === 'bottom' ? 'bottom' : 'top';
 
             if (stripsCount === 1) {
                 stripWidths.push(rotated ? clearFilmW : clearFilmH);
             } else {
                 let remaining = clearFilmH;
-                const bottomFullStrips = stripsCount - 1;
-                for (let i = 0; i < bottomFullStrips; i++) {
+                const fullStripsCount = stripsCount - 1;
+                for (let i = 0; i < fullStripsCount; i++) {
                     remaining -= usableRoll;
                 }
-                const topStripWidth = Math.max(80, remaining);
+                const doborStripWidth = Math.max(80, remaining);
 
-                stripWidths.push(topStripWidth);
-
-                let currentFromTop = topStripWidth - weldSeam;
-                for (let i = 0; i < bottomFullStrips; i++) {
-                    weldCoords.push(Math.max(20, currentFromTop));
-                    stripWidths.push(rollWidth);
-                    currentFromTop += usableRoll;
+                if (weldPosition === 'bottom') {
+                    let currentFromTop = rollWidth - weldSeam;
+                    for (let i = 0; i < fullStripsCount; i++) {
+                        weldCoords.push(Math.min(clearFilmH - 20, Math.max(20, currentFromTop)));
+                        stripWidths.push(rollWidth);
+                        currentFromTop += usableRoll;
+                    }
+                    stripWidths.push(doborStripWidth);
+                } else {
+                    stripWidths.push(doborStripWidth);
+                    let currentFromTop = doborStripWidth - weldSeam;
+                    for (let i = 0; i < fullStripsCount; i++) {
+                        weldCoords.push(Math.max(20, currentFromTop));
+                        stripWidths.push(rollWidth);
+                        currentFromTop += usableRoll;
+                    }
                 }
             }
 
@@ -1425,6 +1435,7 @@
                 sb, lb, rb, tb, bb, weldLb, weldRb, weldTb, weldBb, pocket,
                 rollWidth,
                 weldSeam,
+                weldPosition,
                 grossAreaM2,
                 clearFilmW,
                 clearFilmH,
@@ -1556,12 +1567,17 @@
                 });
 
                 if (calc.weldCoords.length > 0 && !isPrint) {
+                    const isBotWeld = calc.weldPosition === 'bottom';
                     calc.weldCoords.forEach((wCoord, wIdx) => {
                         const wy = innerY + (wCoord / calc.clearFilmH) * innerH;
                         svg += `<line x1="${innerX}" y1="${wy}" x2="${innerX + innerW}" y2="${wy}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 3" stroke-opacity="0.85"/>`;
-                        const lblY = Math.min(innerY + innerH - 6, wy + 11 + wIdx * 13);
+                        const lblY = isBotWeld
+                            ? Math.max(innerY + 12, wy - 4 - wIdx * 13)
+                            : Math.min(innerY + innerH - 6, wy + 11 + wIdx * 13);
+                        const distMm = isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - wCoord)) : wCoord;
+                        const weldTxt = isBotWeld ? `Спайка снизу (${distMm} мм)` : `Спайка сверху (${distMm} мм)`;
                         svg += `<rect x="${Math.max(innerX + 2, innerX + innerW - 142)}" y="${lblY - 9}" width="138" height="12" rx="2" fill="#ffffff" fill-opacity="0.82"/>`;
-                        svg += `<text x="${innerX + innerW - 6}" y="${lblY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#b45309">Спайка сверху (${wCoord} мм)</text>`;
+                        svg += `<text x="${innerX + innerW - 6}" y="${lblY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#b45309">${weldTxt}</text>`;
                     });
                 }
 
@@ -1690,14 +1706,19 @@
                 svg += `</g>`;
 
                 if (calc.weldCoords.length > 0 && !isPrint) {
+                    const isBotWeld = calc.weldPosition === 'bottom';
                     calc.weldCoords.forEach((wCoord, wIdx) => {
                         const wy = innerHighestY + (wCoord / calc.clearFilmH) * innerMaxH;
                         if (wy < innerBottomY - 4) {
-                            const lblY = Math.min(innerBottomY - 6, wy + 11 + wIdx * 13);
+                            const lblY = isBotWeld
+                                ? Math.max(innerHighestY + 12, wy - 4 - wIdx * 13)
+                                : Math.min(innerBottomY - 6, wy + 11 + wIdx * 13);
+                            const distMm = isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - wCoord)) : wCoord;
+                            const weldTxt = isBotWeld ? `Спайка от низа (${distMm} мм)` : `Спайка от верха (${distMm} мм)`;
                             svg += `<g clip-path="url(#${clipId})">`;
                             svg += `<line x1="${innerX1}" y1="${wy}" x2="${innerX2}" y2="${wy}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 3" stroke-opacity="0.9"/>`;
                             svg += `<rect x="${Math.max(innerX1 + 2, innerX2 - 148)}" y="${lblY - 9}" width="144" height="12" rx="2" fill="#ffffff" fill-opacity="0.82"/>`;
-                            svg += `<text x="${innerX2 - 6}" y="${lblY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#b45309">Спайка от верха (${wCoord} мм)</text>`;
+                            svg += `<text x="${innerX2 - 6}" y="${lblY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#b45309">${weldTxt}</text>`;
                             svg += `</g>`;
                         }
                     });
@@ -1880,16 +1901,20 @@
                     </text>
                 `;
             } else {
+                const isBotWeld = calc.weldPosition === 'bottom';
                 calc.weldCoords.forEach((coordMm, idx) => {
                     const ratio = coordMm / calc.clearFilmH;
                     const sy = rectY + rectH * ratio;
-                    const pillY = Math.min(rectY + rectH - 12, Math.max(rectY + 2, sy + 2));
+                    const pillY = isBotWeld
+                        ? Math.max(rectY + 2, sy - 13)
+                        : Math.min(rectY + rectH - 12, Math.max(rectY + 2, sy + 2));
+                    const distMm = isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - coordMm)) : coordMm;
                     seamElements += `
                         <rect x="${rectX}" y="${sy - 2}" width="${rectW}" height="4" fill="#f59e0b" fill-opacity="0.35"/>
                         <line x1="${rectX}" y1="${sy}" x2="${rectX + rectW}" y2="${sy}" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 2"/>
-                        <rect x="${rectX + rectW / 2 - 54}" y="${pillY}" width="108" height="11" rx="2" fill="#ffffff" fill-opacity="0.9"/>
+                        <rect x="${rectX + rectW / 2 - 60}" y="${pillY}" width="120" height="11" rx="2" fill="#ffffff" fill-opacity="0.9"/>
                         <text x="${rectX + rectW / 2}" y="${pillY + 8.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8" font-weight="700" fill="#92400e">
-                            Шов #${idx + 1}: ${coordMm} мм
+                            Шов #${idx + 1}: ${distMm} мм (${isBotWeld ? 'снизу' : 'сверху'})
                         </text>
                     `;
                 });
@@ -1940,13 +1965,22 @@
                     ${slopeNote}
                 `;
             } else {
+                const isBotWeld = calc.weldPosition === 'bottom';
                 const stripsList = calc.stripWidths
-                    .map((sw, i) => i === 0
-                        ? `Верх (добор): <b>${sw}×${calc.stripCutLength} мм</b>`
-                        : `Низ (основа): <b>${sw}×${calc.stripCutLength} мм</b>`)
+                    .map((sw, i) => {
+                        if (isBotWeld) {
+                            return i < calc.stripWidths.length - 1
+                                ? `Верх (основа): <b>${sw}×${calc.stripCutLength} мм</b>`
+                                : `Низ (добор): <b>${sw}×${calc.stripCutLength} мм</b>`;
+                        }
+                        return i === 0
+                            ? `Верх (добор): <b>${sw}×${calc.stripCutLength} мм</b>`
+                            : `Низ (основа): <b>${sw}×${calc.stripCutLength} мм</b>`;
+                    })
                     .join(' + ');
+                const dispCoords = calc.weldCoords.map(c => (isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - c)) : c) + ' мм').join(', ');
                 weldDetailsHtml = `
-                    <div class="text-amber-800 font-bold mb-1 leading-snug">⚡ Спайка сверху: ${calc.weldCoords.map(c => c + ' мм').join(', ')} от верхней точки</div>
+                    <div class="text-amber-800 font-bold mb-1 leading-snug">⚡ Спайка ${isBotWeld ? 'снизу' : 'сверху'}: ${dispCoords} ${isBotWeld ? 'от нижней точки' : 'от верхней точки'}</div>
                     <div class="text-slate-600 leading-snug">${stripsList} (нахлест ${calc.weldSeam} мм)</div>
                     ${slopeNote}
                 `;
@@ -6670,9 +6704,11 @@
                 const dimStr = win.shape === 'trap'
                     ? `${calc.W}×${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)`
                     : `${calc.W}×${calc.H} мм`;
+                const isBotWeld = calc.weldPosition === 'bottom';
+                const weldDists = calc.weldCoords.map(c => isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - c)) : c);
                 const weldStr = calc.stripsCount === 1
                     ? 'без спайки'
-                    : `спайка сверху ${calc.weldCoords.join(', ')} мм`;
+                    : `спайка ${isBotWeld ? 'снизу' : 'сверху'} ${weldDists.join(', ')} мм`;
 
                 const zInfoTg = calc.zippersCount > 0
                     ? `, Молнии: ${calc.zippersCount} шт (${(calc.zipperDetails || []).map((z, i) => `М${i + 1}: ${z.offset}мм ${z.sideLabel}`).join(', ')}${(calc.entranceWidths || []).length ? ` → Вход: ${calc.entranceWidths.map(e => e.widthMm + 'мм').join('/')}` : ''})`
