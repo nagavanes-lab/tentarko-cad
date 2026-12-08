@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=64">
+    <link rel="stylesheet" href="./app.css?v=65">
     <style>
         body {
             background-color: #f1f5f9;
@@ -436,6 +436,17 @@
                 <div class="col-span-full min-w-0">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Комментарий в цех</label>
                     <input type="text" id="orderComment" value="" placeholder="Примечание, особенности проёма или пожелания для цеха..." oninput="updateOrderMeta()" class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm bg-brand-50 border border-brand-400/50 text-slate-900 rounded-lg focus:outline-none focus:border-brand-500">
+                </div>
+                <div class="col-span-full min-w-0 pt-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label class="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase">📷 Фото / видео каркаса (для цеха)</label>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+                            <span>📎 Загрузить фото / видео</span>
+                            <input type="file" id="inpFrameMedia" accept="image/*,video/*" multiple class="hidden" onchange="handleFrameMediaUpload(this.files); this.value='';">
+                        </label>
+                    </div>
+                    <div id="frameMediaStatus" class="hidden text-xs font-semibold text-sky-700 mb-1.5"></div>
+                    <div id="frameMediaList" class="flex flex-wrap gap-2"></div>
                 </div>
             </div>
 
@@ -3577,6 +3588,201 @@
             }
             setV('productionStartDate', state.order.startDate || '');
             setV('productionDeadlineDate', state.order.deadlineDate || '');
+            if (typeof renderFrameMediaList === 'function') renderFrameMediaList();
+        }
+
+        function compressImageFileToBase64(file, maxDim = 1600, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => {
+                        const raw = String(reader.result || '');
+                        const idx = raw.indexOf(',');
+                        resolve({ base64: idx >= 0 ? raw.slice(idx + 1) : raw, mimeType: file.type || 'image/jpeg', fileName: file.name });
+                    };
+                    img.onload = () => {
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.max(1, Math.round(w * ratio));
+                            h = Math.max(1, Math.round(h * ratio));
+                        }
+                        const cnv = document.createElement('canvas');
+                        cnv.width = w;
+                        cnv.height = h;
+                        const ctx = cnv.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = cnv.toDataURL('image/jpeg', quality);
+                        const idx = dataUrl.indexOf(',');
+                        const baseName = String(file.name || 'frame').replace(/\.[^.]+$/, '') + '.jpg';
+                        resolve({ base64: idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl, mimeType: 'image/jpeg', fileName: baseName });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileToBase64Raw(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = () => {
+                    const raw = String(reader.result || '');
+                    const idx = raw.indexOf(',');
+                    resolve({ base64: idx >= 0 ? raw.slice(idx + 1) : raw, mimeType: file.type || 'video/mp4', fileName: file.name || 'video.mp4' });
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleFrameMediaUpload(fileList) {
+            const files = Array.from(fileList || []);
+            if (files.length === 0) return;
+            if (!gsheetsWebhookUrl || !getAuthToken()) {
+                showToast('Для загрузки фото/видео войдите в CRM');
+                return;
+            }
+            const statusEl = document.getElementById('frameMediaStatus');
+            if (statusEl) {
+                statusEl.classList.remove('hidden');
+                statusEl.textContent = `⏳ Загрузка файлов каркаса (0/${files.length})...`;
+            }
+            if (!Array.isArray(state.order.frameMedia)) state.order.frameMedia = [];
+            let uploaded = 0;
+
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const f = files[i];
+                    const isVideo = String(f.type || '').startsWith('video/');
+                    if (isVideo && f.size > 25 * 1024 * 1024) {
+                        showToast(`Файл «${f.name}» больше 25 МБ — сожмите видео перед загрузкой`);
+                        continue;
+                    }
+                    if (statusEl) statusEl.textContent = `⏳ Загрузка «${f.name}» (${i + 1}/${files.length})...`;
+                    const payload = isVideo ? await readFileToBase64Raw(f) : await compressImageFileToBase64(f);
+                    const res = await callAuthApi({
+                        action: 'uploadOrderMedia',
+                        token: getAuthToken(),
+                        orderId: String(state.order.id || ''),
+                        orderNumber: String(state.order.number || ''),
+                        fileName: payload.fileName,
+                        mimeType: payload.mimeType,
+                        fileBase64: payload.base64
+                    });
+                    if (res && res.ok && res.media) {
+                        state.order.frameMedia.push({
+                            ...res.media,
+                            addedAt: new Date().toISOString()
+                        });
+                        uploaded++;
+                        renderFrameMediaList();
+                    } else {
+                        showToast((res && res.error) || `Не удалось загрузить «${f.name}»`);
+                    }
+                }
+                if (uploaded > 0) {
+                    await saveCurrentOrder();
+                    showToast(`📷 Загружено в заказ: ${uploaded} файл(ов) каркаса`);
+                }
+            } catch (err) {
+                console.error('handleFrameMediaUpload error:', err);
+                showToast('Ошибка при загрузке фото/видео каркаса');
+            } finally {
+                if (statusEl) {
+                    statusEl.classList.add('hidden');
+                    statusEl.textContent = '';
+                }
+            }
+        }
+
+        function removeFrameMediaItem(idx) {
+            if (!Array.isArray(state.order.frameMedia)) return;
+            state.order.frameMedia.splice(idx, 1);
+            renderFrameMediaList();
+            scheduleAutoCloudSync();
+        }
+
+        function renderFrameMediaList() {
+            const box = document.getElementById('frameMediaList');
+            if (!box) return;
+            const list = Array.isArray(state.order.frameMedia) ? state.order.frameMedia : [];
+            if (list.length === 0) {
+                box.innerHTML = `<span class="text-[11px] text-slate-400">Фото или видео каркаса пока не прикреплены</span>`;
+                return;
+            }
+            box.innerHTML = list.map((m, idx) => {
+                const isVid = m.kind === 'video' || String(m.mimeType || '').startsWith('video/');
+                const escName = String(m.name || (isVid ? 'Видео' : 'Фото')).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `
+                    <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                        <button type="button" onclick="openFrameMediaViewerModal(null, ${idx})" class="inline-flex items-center gap-1.5 font-bold text-slate-800 hover:text-sky-700 transition">
+                            <span>${isVid ? '🎬' : '🖼️'}</span>
+                            <span class="max-w-[140px] truncate">${escName}</span>
+                        </button>
+                        ${!WORKSHOP_MODE ? `<button type="button" onclick="removeFrameMediaItem(${idx})" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Удалить">✕</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openFrameMediaViewerModal(orderId = null, startIdx = 0) {
+            let targetOrder = state.order;
+            if (orderId) {
+                const found = (ordersHistory || []).find(o => String(o.id) === String(orderId));
+                if (found) targetOrder = found;
+            }
+            const list = Array.isArray(targetOrder && targetOrder.frameMedia) ? targetOrder.frameMedia : [];
+            if (list.length === 0) {
+                showToast('К этому заказу не прикреплены фото или видео каркаса');
+                return;
+            }
+            let modal = document.getElementById('frameMediaViewerModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'frameMediaViewerModal';
+                modal.className = 'fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-5 hidden';
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+                            <h3 id="frameMediaModalTitle" class="text-sm font-extrabold truncate">📷 Фото / видео каркаса</h3>
+                            <button type="button" onclick="document.getElementById('frameMediaViewerModal').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕ Закрыть</button>
+                        </div>
+                        <div id="frameMediaModalBody" class="p-3 sm:p-4 overflow-y-auto space-y-4 bg-slate-50"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+            }
+            const titleEl = document.getElementById('frameMediaModalTitle');
+            const bodyEl = document.getElementById('frameMediaModalBody');
+            if (titleEl) titleEl.textContent = `📷 Каркас — Заказ № ${targetOrder.number || 'Б/Н'} (${list.length} шт.)`;
+            if (bodyEl) {
+                bodyEl.innerHTML = list.map((m, i) => {
+                    const isVid = m.kind === 'video' || String(m.mimeType || '').startsWith('video/');
+                    const fileId = m.id || '';
+                    const thumbUrl = m.thumbUrl || (fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600` : '');
+                    const previewUrl = m.previewUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : '');
+                    const openUrl = m.openUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/view` : previewUrl);
+                    const escName = String(m.name || `Файл ${i + 1}`).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `
+                        <div class="bg-white rounded-xl border ${i === startIdx ? 'border-sky-500 ring-1 ring-sky-400' : 'border-slate-200'} p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-slate-900">${isVid ? '🎬 Видео' : '🖼️ Фото'} #${i + 1}: ${escName}</span>
+                                <a href="${openUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold transition">Открыть в Google Диске ↗</a>
+                            </div>
+                            ${isVid
+                                ? `<iframe src="${previewUrl}" allow="autoplay; fullscreen" class="w-full h-72 sm:h-96 rounded-lg border border-slate-200 bg-slate-900"></iframe>`
+                                : `<a href="${openUrl}" target="_blank" rel="noopener" class="block"><img src="${thumbUrl}" alt="${escName}" class="w-full max-h-[420px] object-contain rounded-lg border border-slate-200 bg-slate-100"/></a>`
+                            }
+                        </div>
+                    `;
+                }).join('');
+            }
+            modal.classList.remove('hidden');
         }
 
         function loadDemoOrder() {

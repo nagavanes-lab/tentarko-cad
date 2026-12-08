@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=64">
+    <link rel="stylesheet" href="./app.css?v=65">
     <style>
         body {
             background-color: #f1f5f9;
@@ -391,6 +391,10 @@
                 <div class="col-span-full min-w-0">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Комментарий в цех</label>
                     <input type="text" id="orderComment" value="" placeholder="Примечание, особенности проёма или пожелания для цеха..." oninput="updateOrderMeta()" class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm bg-brand-50 border border-brand-400/50 text-slate-900 rounded-lg focus:outline-none focus:border-brand-500">
+                </div>
+                <div id="frameMediaRow" class="col-span-full min-w-0 hidden pt-1">
+                    <label class="block text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5">📷 Фото / видео каркаса от менеджера</label>
+                    <div id="frameMediaList" class="flex flex-wrap gap-2"></div>
                 </div>
             </div>
 
@@ -2725,6 +2729,13 @@
             document.getElementById('cadStepDisplay').textContent = `~${activeWin.step} мм`;
 
             const cadWorkspaceBody = document.getElementById('cadWorkspaceBody');
+            const frameMediaArr = Array.isArray(state.order && state.order.frameMedia) ? state.order.frameMedia : [];
+            const frameMediaCadBanner = frameMediaArr.length > 0
+                ? `<div class="px-3.5 sm:px-5 py-2.5 bg-sky-50 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-sky-900">📷 К заказу прикреплены фото / видео каркаса (${frameMediaArr.length} шт.)</span>
+                        <button type="button" onclick="openFrameMediaViewerModal(null, 0)" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition shadow-xs">👁 Посмотреть каркас (${frameMediaArr.length})</button>
+                   </div>`
+                : '';
             const validWorkshopItems = state.windows
                 .map((w, idx) => ({ w, idx, wc: calculateWindowEngineering(w) }))
                 .filter(item => item.wc !== null);
@@ -2734,12 +2745,12 @@
                 document.getElementById('cadStepDisplay').textContent = `~${activeWin.step} мм`;
                 const totalAreaAll = validWorkshopItems.reduce((acc, it) => acc + it.wc.grossAreaM2, 0);
                 document.getElementById('cadHeaderSubtitle').textContent = `Изделий в заказе: ${validWorkshopItems.length} шт. • Общая площадь: ${totalAreaAll.toFixed(2)} м² (все на одной странице)`;
-                cadWorkspaceBody.innerHTML = validWorkshopItems
+                cadWorkspaceBody.innerHTML = frameMediaCadBanner + validWorkshopItems
                     .map(it => renderCadWindowSectionHtml(it.w, it.idx, state.windows.length, it.wc, true))
                     .join('');
             } else if (!calc) {
                 document.getElementById('cadHeaderSubtitle').textContent = 'Введите ширину и высоту проема в миллиметрах (мм)';
-                cadWorkspaceBody.innerHTML = `
+                cadWorkspaceBody.innerHTML = frameMediaCadBanner + `
                     <div class="p-6 sm:p-12 text-center cad-grid min-h-[220px] sm:min-h-[420px] flex flex-col items-center justify-center">
                         <div class="bg-white/95 border border-slate-200 rounded-xl p-4 sm:p-6 max-w-md shadow-sm">
                             <div class="text-sm sm:text-base font-bold text-slate-900 mb-1.5">Задайте размеры проема в мм</div>
@@ -2754,7 +2765,7 @@
                     ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)`
                     : `${calc.W} × ${calc.H} мм`;
                 document.getElementById('cadHeaderSubtitle').textContent = `Размер: ${dimText} • Площадь: ${calc.grossAreaM2.toFixed(2)} м²`;
-                cadWorkspaceBody.innerHTML = renderCadWindowSectionHtml(activeWin, activeIdx, state.windows.length, calc, false);
+                cadWorkspaceBody.innerHTML = frameMediaCadBanner + renderCadWindowSectionHtml(activeWin, activeIdx, state.windows.length, calc, false);
             }
 
             const summary = calculateOrderSummary();
@@ -3246,6 +3257,81 @@
             }
             setV('productionStartDate', state.order.startDate || '');
             setV('productionDeadlineDate', state.order.deadlineDate || '');
+            if (typeof renderFrameMediaList === 'function') renderFrameMediaList();
+        }
+
+        function renderFrameMediaList() {
+            const row = document.getElementById('frameMediaRow');
+            const box = document.getElementById('frameMediaList');
+            if (!box) return;
+            const list = Array.isArray(state.order && state.order.frameMedia) ? state.order.frameMedia : [];
+            if (row) row.classList.toggle('hidden', list.length === 0);
+            box.innerHTML = list.map((m, idx) => {
+                const isVid = m.kind === 'video' || String(m.mimeType || '').startsWith('video/');
+                const escName = String(m.name || (isVid ? 'Видео' : 'Фото')).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return `
+                    <button type="button" onclick="openFrameMediaViewerModal(null, ${idx})" class="inline-flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 border border-sky-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-sky-900 transition">
+                        <span>${isVid ? '🎬' : '🖼️'}</span>
+                        <span class="max-w-[160px] truncate">${escName}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openFrameMediaViewerModal(orderId = null, startIdx = 0) {
+            let targetOrder = state.order;
+            if (orderId) {
+                const found = (ordersHistory || []).find(o => String(o.id) === String(orderId));
+                if (found) targetOrder = found;
+            }
+            const list = Array.isArray(targetOrder && targetOrder.frameMedia) ? targetOrder.frameMedia : [];
+            if (list.length === 0) {
+                showToast('К этому заказу не прикреплены фото или видео каркаса');
+                return;
+            }
+            let modal = document.getElementById('frameMediaViewerModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'frameMediaViewerModal';
+                modal.className = 'fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-5 hidden';
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+                            <h3 id="frameMediaModalTitle" class="text-sm font-extrabold truncate">📷 Фото / видео каркаса</h3>
+                            <button type="button" onclick="document.getElementById('frameMediaViewerModal').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕ Закрыть</button>
+                        </div>
+                        <div id="frameMediaModalBody" class="p-3 sm:p-4 overflow-y-auto space-y-4 bg-slate-50"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+            }
+            const titleEl = document.getElementById('frameMediaModalTitle');
+            const bodyEl = document.getElementById('frameMediaModalBody');
+            if (titleEl) titleEl.textContent = `📷 Каркас — Заказ № ${targetOrder.number || 'Б/Н'} (${list.length} шт.)`;
+            if (bodyEl) {
+                bodyEl.innerHTML = list.map((m, i) => {
+                    const isVid = m.kind === 'video' || String(m.mimeType || '').startsWith('video/');
+                    const fileId = m.id || '';
+                    const thumbUrl = m.thumbUrl || (fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600` : '');
+                    const previewUrl = m.previewUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : '');
+                    const openUrl = m.openUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/view` : previewUrl);
+                    const escName = String(m.name || `Файл ${i + 1}`).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    return `
+                        <div class="bg-white rounded-xl border ${i === startIdx ? 'border-sky-500 ring-1 ring-sky-400' : 'border-slate-200'} p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-slate-900">${isVid ? '🎬 Видео' : '🖼️ Фото'} #${i + 1}: ${escName}</span>
+                                <a href="${openUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold transition">Открыть в Google Диске ↗</a>
+                            </div>
+                            ${isVid
+                                ? `<iframe src="${previewUrl}" allow="autoplay; fullscreen" class="w-full h-72 sm:h-96 rounded-lg border border-slate-200 bg-slate-900"></iframe>`
+                                : `<a href="${openUrl}" target="_blank" rel="noopener" class="block"><img src="${thumbUrl}" alt="${escName}" class="w-full max-h-[420px] object-contain rounded-lg border border-slate-200 bg-slate-100"/></a>`
+                            }
+                        </div>
+                    `;
+                }).join('');
+            }
+            modal.classList.remove('hidden');
         }
 
         function loadDemoOrder() {
@@ -4345,6 +4431,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
+                                ${Array.isArray(o.frameMedia) && o.frameMedia.length > 0 ? `<button type="button" onclick="openFrameMediaViewerModal('${safeId}', 0)" class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition" title="Посмотреть фото и видео каркаса">📷 Каркас (${o.frameMedia.length})</button>` : ''}
                                 <button type="button" onclick="openWorkshopOrderInCad('${safeId}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition" title="Открыть заказ и раскрой">📐 Раскрой</button>
                                 <button type="button" onclick="openOrderAndPrintWorkshop('${safeId}')" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition" title="Распечатать карту раскроя">🖨</button>
                             </div>
