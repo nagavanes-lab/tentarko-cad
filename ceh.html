@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=65">
+    <link rel="stylesheet" href="./app.css?v=66">
     <style>
         body {
             background-color: #f1f5f9;
@@ -5188,6 +5188,7 @@
                 comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
                 startDate: ord.startDate || '',
                 deadlineDate: ord.deadlineDate || '',
+                frameMedia: Array.isArray(ord.frameMedia) ? ord.frameMedia : [],
                 windows: Array.isArray(ord.windows) ? ord.windows : []
             });
         }
@@ -5209,7 +5210,8 @@
                 paymentStatus: ord.paymentStatus || 'unpaid',
                 paidAmount: Number(ord.paidAmount || 0),
                 startDate: ord.startDate || '',
-                deadlineDate: ord.deadlineDate || ''
+                deadlineDate: ord.deadlineDate || '',
+                frameMedia: Array.isArray(ord.frameMedia) ? JSON.parse(JSON.stringify(ord.frameMedia)) : []
             };
             if (Array.isArray(ord.windows) && ord.windows.length > 0) {
                 state.windows = JSON.parse(JSON.stringify(ord.windows));
@@ -5244,7 +5246,8 @@
                 paymentStatus: ord.paymentStatus || 'unpaid',
                 paidAmount: Number(ord.paidAmount || 0),
                 startDate: ord.startDate || '',
-                deadlineDate: ord.deadlineDate || ''
+                deadlineDate: ord.deadlineDate || '',
+                frameMedia: Array.isArray(ord.frameMedia) ? JSON.parse(JSON.stringify(ord.frameMedia)) : []
             };
 
             syncOrderInputsFromState();

@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=65">
+    <link rel="stylesheet" href="./app.css?v=66">
     <style>
         body {
             background-color: #f1f5f9;
@@ -5552,6 +5552,7 @@ function setupTelegram24x7() {
                 totalArea: summary.totalArea,
                 totalCost: summary.totalCost,
                 updatedAt: new Date().toLocaleString('ru-RU'),
+                frameMedia: Array.isArray(state.order.frameMedia) ? state.order.frameMedia : ((prevLocal && Array.isArray(prevLocal.frameMedia)) ? prevLocal.frameMedia : []),
                 pricesSnapshot: { ...frozenPrices },
                 windows: JSON.parse(JSON.stringify(state.windows))
             };
@@ -6768,6 +6769,7 @@ function setupTelegram24x7() {
                 deadlineDate: ord.deadlineDate || '',
                 tgMessageId: ord.tgMessageId || '',
                 tgChatId: ord.tgChatId || '',
+                frameMedia: Array.isArray(ord.frameMedia) ? JSON.parse(JSON.stringify(ord.frameMedia)) : [],
                 pricesSnapshot: (ord.pricesSnapshot && typeof ord.pricesSnapshot === 'object') ? { ...ord.pricesSnapshot } : null
             };
             if (Array.isArray(ord.windows) && ord.windows.length > 0) {
@@ -6803,6 +6805,7 @@ function setupTelegram24x7() {
                 deadlineDate: ord.deadlineDate || '',
                 tgMessageId: ord.tgMessageId || '',
                 tgChatId: ord.tgChatId || '',
+                frameMedia: Array.isArray(ord.frameMedia) ? JSON.parse(JSON.stringify(ord.frameMedia)) : [],
                 pricesSnapshot: (ord.pricesSnapshot && typeof ord.pricesSnapshot === 'object') ? { ...ord.pricesSnapshot } : null
             };
 
