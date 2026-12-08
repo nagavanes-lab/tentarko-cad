@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=66">
+    <link rel="stylesheet" href="./app.css?v=67">
     <style>
         body {
             background-color: #f1f5f9;
@@ -321,6 +321,8 @@
             </div>
 
             <div id="workshopOrdersBoardBody" class="p-3 sm:p-4 space-y-3 bg-slate-50/70">
+                <!-- Итоговая квадратура выполненных заказов цеха -->
+                <div id="workshopCompletedSummaryBar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950"></div>
                 <!-- Вкладки этапов производства -->
                 <div id="workshopBoardTabs" class="flex flex-wrap items-center gap-1.5"></div>
                 <!-- Карточки заказов -->
@@ -4303,6 +4305,15 @@
             const inProdOrders = ordersHistory.filter(o => o.status === 'workshop');
             const readyOrders = ordersHistory.filter(o => o.status === 'ready');
             const dispatchedOrders = ordersHistory.filter(o => o.status === 'dispatched');
+            const completedWorkshopOrders = ordersHistory.filter(o => ['ready', 'dispatched', 'shipped'].includes(o.status));
+            const completedWorkshopArea = completedWorkshopOrders.reduce((acc, o) => acc + (Number(getLiveOrderSummary(o).totalArea || o.totalArea || 0)), 0);
+            const completedBar = document.getElementById('workshopCompletedSummaryBar');
+            if (completedBar) {
+                completedBar.innerHTML = `
+                    <span class="font-bold">✅ Выполнено цехом (изготовлено / отгружено / сдано): <strong class="text-emerald-800">${completedWorkshopOrders.length} зак.</strong></span>
+                    <span class="font-mono font-extrabold text-emerald-900">Итоговая квадратура: ${completedWorkshopArea.toFixed(2)} м²</span>
+                `;
+            }
             const mountOrders = ordersHistory.filter(o => o.deliveryType !== 'pickup' && ['ready', 'dispatched', 'workshop', 'work'].includes(o.status));
             const activeOrders = [...newOrders, ...inProdOrders, ...readyOrders];
 
