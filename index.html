@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=77">
+    <link rel="stylesheet" href="./app.css?v=78">
     <style>
         body {
             background-color: #f1f5f9;
@@ -914,6 +914,7 @@
                             <th class="py-2.5 px-3">Статус</th>
                             <th class="py-2.5 px-4">Клиент / Телефон</th>
                             <th class="py-2.5 px-4">Объект / Менеджер</th>
+                            <th class="py-2.5 px-3">Замерщик</th>
                             <th class="py-2.5 px-3 text-center">Окон / Площадь</th>
                             <th class="py-2.5 px-4 text-right">Оплата / Сумма</th>
                             <th class="py-2.5 px-4 text-right">Действия</th>
@@ -6633,7 +6634,7 @@ function setupTelegram24x7() {
                 if (statusFilter !== 'all' && o.status !== statusFilter) return false;
                 if (!query) return true;
                 const haystack = [
-                    o.number, o.clientName, o.clientPhone, o.clientAddress, o.manager, o.comment, o.date
+                    o.number, o.clientName, o.clientPhone, o.clientAddress, o.manager, o.measurerName, o.comment, o.date
                 ].join(' ').toLowerCase();
                 return haystack.includes(query);
             });
@@ -6676,7 +6677,7 @@ function setupTelegram24x7() {
             if (filtered.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="${hidePricesUI ? 7 : 8}" class="py-12 text-center text-slate-400">
+                        <td colspan="${hidePricesUI ? 8 : 9}" class="py-12 text-center text-slate-400">
                             <div class="text-sm font-semibold text-slate-600 mb-1">Заказы не найдены</div>
                             <div class="text-xs">${hidePricesUI ? 'Нажмите «Загрузить из Google Таблицы» чтобы обновить список' : 'Нажмите «Сохранить заказ» в верхнем меню или загрузите заказы из Google Таблицы'}</div>
                         </td>
@@ -6769,7 +6770,12 @@ function setupTelegram24x7() {
                         </td>
                         <td class="py-3 px-4">
                             <div class="text-slate-800">${o.clientAddress || '—'}</div>
-                            <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}${o.measurerName ? ` • 📏 Замер: <strong class="text-slate-700">${o.measurerName}</strong>` : ''}</div>
+                            <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}</div>
+                        </td>
+                        <td class="py-3 px-3">
+                            ${o.measurerName
+                                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold">📏 ${String(o.measurerName).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`
+                                : `<span class="text-xs text-slate-300">—</span>`}
                         </td>
                         <td class="py-3 px-3 text-center font-mono">
                             <span class="font-bold text-slate-900">${winsCountVal} шт</span>
@@ -9674,11 +9680,12 @@ function setupTelegram24x7() {
             }
             // Автоподстановка имени вошедшего сотрудника: замерщик заполняет measurerName, менеджер — manager
             if (MEASURER_MODE || user.role === 'measurer') {
-                if (!state.order.measurerName && user.name) {
-                    state.order.measurerName = user.name;
+                const mName = user.name || user.login || '';
+                if (!state.order.measurerName && mName) {
+                    state.order.measurerName = mName;
                     const measEl = document.getElementById('orderMeasurerName');
                     const measBox = document.getElementById('orderMeasurerBox');
-                    if (measEl) measEl.value = user.name;
+                    if (measEl) measEl.value = mName;
                     if (measBox) measBox.classList.remove('hidden');
                 }
             } else if (!WORKSHOP_MODE && !state.order.manager && user.name && user.name !== 'Руководитель') {
