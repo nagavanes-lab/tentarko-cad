@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=72">
+    <link rel="stylesheet" href="./app.css?v=73">
     <style>
         body {
             background-color: #f1f5f9;
@@ -2589,15 +2589,16 @@
                 if (!c) return;
 
                 totalArea += c.grossAreaM2;
+                const isFramedWindow = ['wood', 'metal', 'wood_entrance', 'metal_entrance'].includes(w.frameExtraType);
 
                 if (w.filmType === '700_2000') {
-                    gross700_2000Area += c.grossAreaM2;
+                    if (!isFramedWindow) gross700_2000Area += c.grossAreaM2;
                     film700_2000Area += c.filmConsumptionM2;
                 } else if (w.filmType === '700_2600') {
-                    gross700_2600Area += c.grossAreaM2;
+                    if (!isFramedWindow) gross700_2600Area += c.grossAreaM2;
                     film700_2600Area += c.filmConsumptionM2;
                 } else {
-                    gross700_1400Area += c.grossAreaM2;
+                    if (!isFramedWindow) gross700_1400Area += c.grossAreaM2;
                     film700_1400Area += c.filmConsumptionM2;
                 }
 
