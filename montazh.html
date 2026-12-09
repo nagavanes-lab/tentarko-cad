@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=67">
+    <link rel="stylesheet" href="./app.css?v=68">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1210,6 +1210,11 @@
             const afterTomIso = addDaysISO(2);
             const plus3Iso = addDaysISO(3);
             const defaultPickIso = mountIso || tomIso;
+            const mediaCnt = Array.isArray(o.frameMedia) ? o.frameMedia.length : 0;
+            const frameBtnHtml = mediaCnt > 0
+                ? `<button type="button" onclick="openMountFrameMediaModal('${safeId}')" class="h-10 sm:h-11 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-xs" title="Посмотреть фото / видео каркаса">📷 Каркас (${mediaCnt})</button>`
+                : '';
+            const pdfUrl = `./ceh.html?order=${encodeURIComponent(o.id)}&pdf=1`;
 
             let actionsHtml = '';
             if (stage === 'new') {
@@ -1218,7 +1223,8 @@
                         <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_accepted')" class="flex-1 min-w-[190px] h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
                             🔧 Принять заказ в монтаж
                         </button>
-                        <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                        ${frameBtnHtml}
+                        <a href="${pdfUrl}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
                             📐 Раскрой
                         </a>
                     </div>
@@ -1237,7 +1243,8 @@
                             <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_scheduled', document.getElementById('${inputId}').value)" class="flex-1 min-w-[170px] h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
                                 📅 Дата монтажа назначена
                             </button>
-                            <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                            ${frameBtnHtml}
+                            <a href="${pdfUrl}" class="h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
                                 📐 Раскрой
                             </a>
                         </div>
@@ -1250,7 +1257,8 @@
                             <button type="button" onclick="submitInstallerStage('${safeId}', 'mount_completed')" class="flex-1 min-w-[190px] h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs">
                                 ✅ Монтаж завершен (Объект сдан)
                             </button>
-                            <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
+                            ${frameBtnHtml}
+                            <a href="${pdfUrl}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
                                 📐 Раскрой
                             </a>
                         </div>
@@ -1267,9 +1275,12 @@
                         <div class="text-xs font-bold text-emerald-700">
                             ✅ Объект успешно смонтирован и сдан${o.installerName ? ` • 👷 ${escapeHtml(o.installerName)}` : ''}
                         </div>
-                        <a href="./ceh.html?order=${encodeURIComponent(o.id)}" class="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
-                            📐 Раскрой
-                        </a>
+                        <div class="flex items-center gap-1.5">
+                            ${frameBtnHtml}
+                            <a href="${pdfUrl}" class="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
+                                📐 Раскрой
+                            </a>
+                        </div>
                     </div>
                 `;
             }
@@ -1312,6 +1323,58 @@
                     ${actionsHtml}
                 </article>
             `;
+        }
+
+        function openMountFrameMediaModal(orderId) {
+            const ord = (mountOrders || []).find(o => String(o.id) === String(orderId));
+            const list = Array.isArray(ord && ord.frameMedia) ? ord.frameMedia : [];
+            if (list.length === 0) {
+                showToast('К этому заказу не прикреплены фото или видео каркаса');
+                return;
+            }
+            let modal = document.getElementById('mountFrameMediaModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'mountFrameMediaModal';
+                modal.className = 'fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-5 hidden';
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+                            <h3 id="mountFrameMediaTitle" class="text-sm font-extrabold truncate">📷 Фото / видео каркаса</h3>
+                            <button type="button" onclick="document.getElementById('mountFrameMediaModal').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕ Закрыть</button>
+                        </div>
+                        <div id="mountFrameMediaBody" class="p-3 sm:p-4 overflow-y-auto space-y-4 bg-slate-50"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+            }
+            const titleEl = document.getElementById('mountFrameMediaTitle');
+            const bodyEl = document.getElementById('mountFrameMediaBody');
+            if (titleEl) titleEl.textContent = `📷 Каркас — Заказ № ${ord.number || 'Б/Н'} (${list.length} шт.)`;
+            if (bodyEl) {
+                bodyEl.innerHTML = list.map((m, i) => {
+                    const isVid = m.kind === 'video' || String(m.mimeType || '').startsWith('video/');
+                    const fileId = m.id || '';
+                    const thumbUrl = m.thumbUrl || (fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600` : '');
+                    const previewUrl = m.previewUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : '');
+                    const openUrl = m.openUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/view` : previewUrl);
+                    const escName = escapeHtml(String(m.name || `Файл ${i + 1}`));
+                    return `
+                        <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-slate-900">${isVid ? '🎬 Видео' : '🖼️ Фото'} #${i + 1}: ${escName}</span>
+                                <a href="${openUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold transition">Открыть в Google Диске ↗</a>
+                            </div>
+                            ${isVid
+                                ? `<iframe src="${previewUrl}" allow="autoplay; fullscreen" class="w-full h-72 sm:h-96 rounded-lg border border-slate-200 bg-slate-900"></iframe>`
+                                : `<a href="${openUrl}" target="_blank" rel="noopener" class="block"><img src="${thumbUrl}" alt="${escName}" class="w-full max-h-[420px] object-contain rounded-lg border border-slate-200 bg-slate-100"/></a>`
+                            }
+                        </div>
+                    `;
+                }).join('');
+            }
+            modal.classList.remove('hidden');
         }
 
         function renderOrdersList() {

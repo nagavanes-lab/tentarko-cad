@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=67">
+    <link rel="stylesheet" href="./app.css?v=68">
     <style>
         body {
             background-color: #f1f5f9;
@@ -4797,11 +4797,19 @@
                                 _workshopBoardTab = 'new';
                             }
                             try {
-                                const urlOrderParam = new URLSearchParams(window.location.search).get('order');
+                                const urlParams = new URLSearchParams(window.location.search);
+                                const urlOrderParam = urlParams.get('order');
+                                const autoPdfParam = urlParams.get('pdf') === '1';
                                 if (urlOrderParam) {
                                     const targetOrd = ordersHistory.find(x => String(x.id) === String(urlOrderParam) || String(x.number) === String(urlOrderParam));
                                     if (targetOrd) {
-                                        setTimeout(() => loadOrderFromHistory(targetOrd.id), 150);
+                                        setTimeout(() => {
+                                            if (autoPdfParam && typeof openOrderAndPrintWorkshop === 'function') {
+                                                openOrderAndPrintWorkshop(targetOrd.id);
+                                            } else {
+                                                loadOrderFromHistory(targetOrd.id);
+                                            }
+                                        }, 150);
                                     }
                                 }
                             } catch (qe) {}
