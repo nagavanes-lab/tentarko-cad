@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=78">
+    <link rel="stylesheet" href="./app.css?v=79">
     <style>
         body {
             background-color: #f1f5f9;
@@ -437,7 +437,7 @@
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Адрес / Объект</label>
                     <input type="text" id="clientAddress" value="г. Сочи, " placeholder="г. Сочи, ул. ..." oninput="updateOrderMeta()" class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
                 </div>
-                <div id="orderMeasurerBox" class="col-span-2 sm:col-span-1 min-w-0 hidden">
+                <div id="orderMeasurerBox" class="col-span-2 min-w-0 hidden">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-amber-700 uppercase mb-1.5 h-5 truncate">📏 Замер произвёл</label>
                     <input type="text" id="orderMeasurerName" value="" readonly class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm font-bold bg-amber-50 border border-amber-300 text-amber-950 rounded-lg">
                 </div>
@@ -914,7 +914,7 @@
                             <th class="py-2.5 px-3">Статус</th>
                             <th class="py-2.5 px-4">Клиент / Телефон</th>
                             <th class="py-2.5 px-4">Объект / Менеджер</th>
-                            <th class="py-2.5 px-3">Замерщик</th>
+                            <th class="py-2.5 px-3 min-w-[200px]">Замерщик</th>
                             <th class="py-2.5 px-3 text-center">Окон / Площадь</th>
                             <th class="py-2.5 px-4 text-right">Оплата / Сумма</th>
                             <th class="py-2.5 px-4 text-right">Действия</th>
@@ -6772,9 +6772,9 @@ function setupTelegram24x7() {
                             <div class="text-slate-800">${o.clientAddress || '—'}</div>
                             <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}</div>
                         </td>
-                        <td class="py-3 px-3">
+                        <td class="py-3 px-3 min-w-[200px]">
                             ${o.measurerName
-                                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold">📏 ${String(o.measurerName).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold whitespace-nowrap">📏 ${String(o.measurerName).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`
                                 : `<span class="text-xs text-slate-300">—</span>`}
                         </td>
                         <td class="py-3 px-3 text-center font-mono">
