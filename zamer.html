@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO ЗАМЕР — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=74">
+    <link rel="stylesheet" href="./app.css?v=75">
     <style>
         body {
             background-color: #f1f5f9;
@@ -436,6 +436,10 @@
                 <div class="col-span-2 sm:col-span-1 min-w-0">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Адрес / Объект</label>
                     <input type="text" id="clientAddress" value="г. Сочи, " placeholder="г. Сочи, ул. ..." oninput="updateOrderMeta()" class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
+                </div>
+                <div id="orderMeasurerBox" class="col-span-2 sm:col-span-1 min-w-0 hidden">
+                    <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-amber-700 uppercase mb-1.5 h-5 truncate">📏 Замер произвёл</label>
+                    <input type="text" id="orderMeasurerName" value="" readonly class="w-full h-10 px-2.5 sm:px-3 text-center sm:text-left text-sm font-bold bg-amber-50 border border-amber-300 text-amber-950 rounded-lg">
                 </div>
                 <div class="col-span-full min-w-0">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Комментарий в цех</label>
@@ -3740,6 +3744,10 @@
             }
             setV('productionStartDate', state.order.startDate || '');
             setV('productionDeadlineDate', state.order.deadlineDate || '');
+            const measurerBox = document.getElementById('orderMeasurerBox');
+            const measurerVal = String(state.order.measurerName || '').trim();
+            setV('orderMeasurerName', measurerVal);
+            if (measurerBox) measurerBox.classList.toggle('hidden', !measurerVal && !MEASURER_MODE);
             if (typeof renderFrameMediaList === 'function') renderFrameMediaList();
         }
 
@@ -5691,6 +5699,9 @@ function setupTelegram24x7() {
                 clientPhone: state.order.clientPhone.trim(),
                 clientAddress: state.order.clientAddress.trim(),
                 manager: state.order.manager.trim(),
+                measurerName: (MEASURER_MODE || (currentAuthSession && currentAuthSession.user && currentAuthSession.user.role === 'measurer'))
+                    ? (state.order.measurerName || (currentAuthSession && currentAuthSession.user ? (currentAuthSession.user.name || currentAuthSession.user.login) : ''))
+                    : (state.order.measurerName || (prevLocal && prevLocal.measurerName) || ''),
                 deliveryType: state.order.deliveryType || 'company_mount',
                 comment: commentWithDates,
                 rawComment: state.order.comment.trim(),
@@ -6758,7 +6769,7 @@ function setupTelegram24x7() {
                         </td>
                         <td class="py-3 px-4">
                             <div class="text-slate-800">${o.clientAddress || '—'}</div>
-                            <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}</div>
+                            <div class="text-[11px] text-slate-400">Менеджер: ${o.manager || '—'}${o.measurerName ? ` • 📏 Замер: <strong class="text-slate-700">${o.measurerName}</strong>` : ''}</div>
                         </td>
                         <td class="py-3 px-3 text-center font-mono">
                             <span class="font-bold text-slate-900">${winsCountVal} шт</span>
@@ -6933,6 +6944,7 @@ function setupTelegram24x7() {
                 clientPhone: ord.clientPhone || '',
                 clientAddress: ord.clientAddress || '',
                 manager: ord.manager || '',
+                measurerName: ord.measurerName || '',
                 deliveryType: ord.deliveryType || 'company_mount',
                 comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
                 paymentStatus: ord.paymentStatus || 'unpaid',
@@ -6969,6 +6981,7 @@ function setupTelegram24x7() {
                 clientPhone: ord.clientPhone || '',
                 clientAddress: ord.clientAddress || '',
                 manager: ord.manager || '',
+                measurerName: ord.measurerName || '',
                 deliveryType: ord.deliveryType || 'company_mount',
                 comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
                 paymentStatus: ord.paymentStatus || 'unpaid',
@@ -9659,8 +9672,16 @@ function setupTelegram24x7() {
                 window.location.replace('./montazh.html');
                 return;
             }
-            // Автоподстановка имени вошедшего менеджера в новый пустой заказ
-            if (!WORKSHOP_MODE && !state.order.manager && user.name && user.name !== 'Руководитель') {
+            // Автоподстановка имени вошедшего сотрудника: замерщик заполняет measurerName, менеджер — manager
+            if (MEASURER_MODE || user.role === 'measurer') {
+                if (!state.order.measurerName && user.name) {
+                    state.order.measurerName = user.name;
+                    const measEl = document.getElementById('orderMeasurerName');
+                    const measBox = document.getElementById('orderMeasurerBox');
+                    if (measEl) measEl.value = user.name;
+                    if (measBox) measBox.classList.remove('hidden');
+                }
+            } else if (!WORKSHOP_MODE && !state.order.manager && user.name && user.name !== 'Руководитель') {
                 state.order.manager = user.name;
                 const mgrInp = document.getElementById('orderManager');
                 if (mgrInp && !mgrInp.value) mgrInp.value = user.name;
