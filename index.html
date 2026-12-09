@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=73">
+    <link rel="stylesheet" href="./app.css?v=74">
     <style>
         body {
             background-color: #f1f5f9;
@@ -257,6 +257,10 @@
                                 <span class="w-4 text-center shrink-0">💼</span>
                                 <span class="truncate">Отдел продаж</span>
                             </a>
+                            <a href="./zamer.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-amber-300 transition flex items-center gap-2.5">
+                                <span class="w-4 text-center shrink-0">📏</span>
+                                <span class="truncate">Портал замерщика (без цен)</span>
+                            </a>
                             <a href="./ceh.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-emerald-300 transition flex items-center gap-2.5">
                                 <span class="w-4 text-center shrink-0">🛠</span>
                                 <span class="truncate">Производственный цех</span>
@@ -451,7 +455,7 @@
             </div>
 
             <!-- БЛОК ОПЛАТЫ И СРОКОВ ИЗГОТОВЛЕНИЯ (+14 ДНЕЙ) -->
-            <div class="mt-3.5 pt-3.5 border-t border-slate-100 grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-end">
+            <div id="paymentAndDeadlineBar" class="mt-3.5 pt-3.5 border-t border-slate-100 grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-end">
                 <div class="col-span-2 sm:col-span-2 lg:col-span-3 min-w-0">
                     <label class="flex items-center justify-center sm:justify-start text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase mb-1.5 h-5 truncate">Статус оплаты</label>
                     <select id="paymentStatus" onchange="handlePaymentStatusChange(this.value)" class="w-full h-10 px-2.5 sm:px-3 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:border-brand-500">
@@ -795,7 +799,7 @@
                 </div>
 
                 <!-- 3. СВОДНАЯ СПЕЦИФИКАЦИЯ И СМЕТА ПО ВСЕМУ ЗАКАЗУ -->
-                <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <section id="estimateSummarySection" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="px-3.5 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex flex-col sm:flex-row items-center sm:justify-between gap-3 bg-slate-900 text-white text-center sm:text-left">
                         <div>
                             <h3 class="font-bold text-white text-sm sm:text-base">Сводная спецификация и сметный расчет</h3>
@@ -1152,10 +1156,14 @@
                 <!-- Выбор отдела для входа -->
                 <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1.5 text-center">Куда хотите войти?</label>
-                    <div class="grid grid-cols-3 gap-1.5" id="authPortalSelector">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="authPortalSelector">
                         <button type="button" id="portalBtn_sales" onclick="selectAuthPortal('sales')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-900 text-white border-slate-900 shadow-xs">
                             <span class="text-lg leading-none">💼</span>
                             <span class="text-[11px] font-bold leading-tight">Отдел продаж</span>
+                        </button>
+                        <button type="button" id="portalBtn_measurer" onclick="selectAuthPortal('measurer')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                            <span class="text-lg leading-none">📏</span>
+                            <span class="text-[11px] font-bold leading-tight">Замерщик</span>
                         </button>
                         <button type="button" id="portalBtn_workshop" onclick="selectAuthPortal('workshop')" class="py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
                             <span class="text-lg leading-none">🛠</span>
@@ -1256,6 +1264,7 @@
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Роль / Отдел *</label>
                             <select id="inpStaffRole" class="w-full h-10 px-2.5 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500">
                                 <option value="sales">💼 Отдел продаж (менеджер)</option>
+                                <option value="measurer">📏 Замерщик (замеры и раскрой, без цен)</option>
                                 <option value="workshop">🛠 Производственный цех (без цен)</option>
                                 <option value="installer">🔧 Монтажная бригада (без цен)</option>
                                 <option value="admin">👑 Администратор (полный доступ)</option>
@@ -1347,6 +1356,7 @@
 
     <script>
         const WORKSHOP_MODE = false;
+        const MEASURER_MODE = false;
         const DEFAULT_MANAGER_PIN = '1234';
         // =========================================================================
         // 1. КОНФИГУРАЦИЯ, ПРАЙС-ЛИСТ И ЦВЕТА
@@ -5641,18 +5651,20 @@ function setupTelegram24x7() {
             // Фиксируем снимок цен прайс-листа внутри заказа:
             // если заказ уже был сохранён со своими ценами — сохраняем его зафиксированные цены;
             // если это новый заказ — фиксируем текущие цены прайс-листа.
-            const frozenPrices = (state.order.pricesSnapshot && typeof state.order.pricesSnapshot === 'object')
-                ? { ...state.order.pricesSnapshot }
-                : { ...prices };
+            const frozenPrices = MEASURER_MODE
+                ? null
+                : ((state.order.pricesSnapshot && typeof state.order.pricesSnapshot === 'object')
+                    ? { ...state.order.pricesSnapshot }
+                    : { ...prices });
             state.order.pricesSnapshot = frozenPrices;
 
             const summary = calculateOrderSummary(state.windows, frozenPrices, state.order.deliveryType || 'company_mount');
             const statusObj = ORDER_STATUSES[state.order.status] || ORDER_STATUSES.calc;
             const payObj = PAYMENT_LABELS[state.order.paymentStatus] || PAYMENT_LABELS.unpaid;
-            const balanceDue = Math.max(0, summary.totalCost - (Number(state.order.paidAmount) || 0));
+            const balanceDue = MEASURER_MODE ? 0 : Math.max(0, summary.totalCost - (Number(state.order.paidAmount) || 0));
 
             let commentWithDates = state.order.comment.trim();
-            if (state.order.deadlineDate) {
+            if (!MEASURER_MODE && state.order.deadlineDate) {
                 const deadlineTag = `[СРОК ДО ${formatRuDate(state.order.deadlineDate)} • ${payObj.label}: ${Number(state.order.paidAmount || 0).toLocaleString('ru-RU')}₽]`;
                 if (!commentWithDates.includes('[СРОК ДО')) {
                     commentWithDates = commentWithDates ? `${deadlineTag} ${commentWithDates}` : deadlineTag;
@@ -5662,9 +5674,11 @@ function setupTelegram24x7() {
             const existingIdx = ordersHistory.findIndex(o => o.id === state.order.id || (o.number && o.number.toLowerCase() === state.order.number.trim().toLowerCase()));
             const prevLocal = existingIdx >= 0 ? ordersHistory[existingIdx] : null;
             // Если цех или монтаж уже обновили статус этого заказа в фоне, сохраняем актуальный этап
-            const effectiveStatus = (silent && prevLocal && prevLocal.status && prevLocal.status !== state.order.status)
-                ? prevLocal.status
-                : (state.order.status || 'calc');
+            const effectiveStatus = MEASURER_MODE
+                ? (prevLocal && prevLocal.status && prevLocal.status !== 'calc' ? prevLocal.status : 'calc')
+                : ((silent && prevLocal && prevLocal.status && prevLocal.status !== state.order.status)
+                    ? prevLocal.status
+                    : (state.order.status || 'calc'));
             const effectiveStatusObj = ORDER_STATUSES[effectiveStatus] || statusObj;
 
             const record = {
@@ -5680,9 +5694,9 @@ function setupTelegram24x7() {
                 deliveryType: state.order.deliveryType || 'company_mount',
                 comment: commentWithDates,
                 rawComment: state.order.comment.trim(),
-                paymentStatus: state.order.paymentStatus || 'unpaid',
-                paymentLabel: payObj.label,
-                paidAmount: Number(state.order.paidAmount) || 0,
+                paymentStatus: MEASURER_MODE ? 'unpaid' : (state.order.paymentStatus || 'unpaid'),
+                paymentLabel: MEASURER_MODE ? 'Замер' : payObj.label,
+                paidAmount: MEASURER_MODE ? 0 : (Number(state.order.paidAmount) || 0),
                 balanceDue,
                 startDate: state.order.startDate || '',
                 deadlineDate: state.order.deadlineDate || '',
@@ -5695,10 +5709,10 @@ function setupTelegram24x7() {
                 tgChatId: state.order.tgChatId || (prevLocal && prevLocal.tgChatId) || '',
                 windowsCount: validWindows.length,
                 totalArea: summary.totalArea,
-                totalCost: summary.totalCost,
+                totalCost: MEASURER_MODE ? 0 : summary.totalCost,
                 updatedAt: new Date().toLocaleString('ru-RU'),
                 frameMedia: Array.isArray(state.order.frameMedia) ? state.order.frameMedia : ((prevLocal && Array.isArray(prevLocal.frameMedia)) ? prevLocal.frameMedia : []),
-                pricesSnapshot: { ...frozenPrices },
+                pricesSnapshot: frozenPrices ? { ...frozenPrices } : null,
                 windows: JSON.parse(JSON.stringify(state.windows))
             };
 
@@ -6397,7 +6411,7 @@ function setupTelegram24x7() {
 
             try {
                 const sep = gsheetsWebhookUrl.includes('?') ? '&' : '?';
-                const fetchUrl = WORKSHOP_MODE
+                const fetchUrl = (WORKSHOP_MODE || MEASURER_MODE)
                     ? `${gsheetsWebhookUrl}${sep}action=workshopOrders&token=${encodeURIComponent(authTok)}&t=${Date.now()}`
                     : `${gsheetsWebhookUrl}${sep}token=${encodeURIComponent(authTok)}&t=${Date.now()}`;
                 const res = await fetch(fetchUrl, { method: 'GET' });
@@ -6464,7 +6478,7 @@ function setupTelegram24x7() {
                         if (silent && (_autoSyncTimer !== null || _autoSyncInFlight || (Date.now() - _lastLocalSaveDirtyTs < 6000))) {
                             return;
                         }
-                        if (data.sharedPrices && typeof data.sharedPrices === 'object') {
+                        if (!MEASURER_MODE && data.sharedPrices && typeof data.sharedPrices === 'object') {
                             const pmEl = document.getElementById('pricesModal');
                             const isEditingPricesModal = pmEl && !pmEl.classList.contains('hidden');
                             if (!isEditingPricesModal && (Date.now() - _lastPricesEditTs > 4500)) {
@@ -6625,9 +6639,10 @@ function setupTelegram24x7() {
             const totalSum = closedOrders.reduce((acc, item) => acc + item.live.totalCost, 0);
             const totalArea = closedOrders.reduce((acc, item) => acc + item.live.totalArea, 0);
 
+            const hidePricesUI = WORKSHOP_MODE || MEASURER_MODE;
             const statsBar = document.getElementById('historyStatsBar');
             if (statsBar) {
-                statsBar.innerHTML = WORKSHOP_MODE
+                statsBar.innerHTML = hidePricesUI
                     ? `
                         <span>Найдено: <strong class="text-slate-900">${filtered.length}</strong></span>
                         <span>•</span>
@@ -6650,9 +6665,9 @@ function setupTelegram24x7() {
             if (filtered.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="${WORKSHOP_MODE ? 7 : 8}" class="py-12 text-center text-slate-400">
+                        <td colspan="${hidePricesUI ? 7 : 8}" class="py-12 text-center text-slate-400">
                             <div class="text-sm font-semibold text-slate-600 mb-1">Заказы не найдены</div>
-                            <div class="text-xs">${WORKSHOP_MODE ? 'Нажмите «Обновить из базы» чтобы загрузить актуальные заказы' : 'Нажмите «Сохранить заказ» в верхнем меню или загрузите заказы из Google Таблицы'}</div>
+                            <div class="text-xs">${hidePricesUI ? 'Нажмите «Загрузить из Google Таблицы» чтобы обновить список' : 'Нажмите «Сохранить заказ» в верхнем меню или загрузите заказы из Google Таблицы'}</div>
                         </td>
                     </tr>
                 `;
@@ -6704,9 +6719,11 @@ function setupTelegram24x7() {
 
                 const statusCellHtml = WORKSHOP_MODE
                     ? `<select onchange="changeWorkshopOrderStatus('${o.id}', this.value)" class="px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge} focus:outline-none cursor-pointer">${workshopStatusOptionsHtml}</select>`
-                    : `<select onchange="changeOrderStatusInHistory('${o.id}', this.value)" class="px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge} focus:outline-none cursor-pointer">${statusOptionsHtml}</select>`;
+                    : (MEASURER_MODE
+                        ? `<span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge}">${st.label}</span>`
+                        : `<select onchange="changeOrderStatusInHistory('${o.id}', this.value)" class="px-2.5 py-1 text-xs font-bold rounded-lg border ${st.badge} focus:outline-none cursor-pointer">${statusOptionsHtml}</select>`);
 
-                const sumCellHtml = WORKSHOP_MODE
+                const sumCellHtml = hidePricesUI
                     ? ''
                     : `
                         <td class="py-3 px-4 text-right font-mono">
@@ -6717,7 +6734,7 @@ function setupTelegram24x7() {
                         </td>
                     `;
 
-                const canDeleteOrder = !WORKSHOP_MODE && currentAuthSession && currentAuthSession.user && currentAuthSession.user.role === 'admin';
+                const canDeleteOrder = !hidePricesUI && currentAuthSession && currentAuthSession.user && currentAuthSession.user.role === 'admin';
                 const deleteBtnHtml = !canDeleteOrder
                     ? ''
                     : `<button onclick="deleteOrderFromHistory('${o.id}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-lg transition" title="Удалить заказ из базы и Google Таблицы">✕</button>`;
@@ -6753,7 +6770,7 @@ function setupTelegram24x7() {
                                 <button onclick="loadOrderFromHistory('${o.id}')" class="px-2.5 py-1.5 bg-brand-500 hover:bg-brand-600 text-slate-900 hover:text-white text-xs font-bold rounded-lg transition" title="Открыть заказ в калькуляторе">
                                     Открыть
                                 </button>
-                                ${!WORKSHOP_MODE ? `<button onclick="openOrderAndSendToWorkshop('${o.id}')" class="px-2 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg transition" title="Отправить заказ в цех и уведомить в Telegram">
+                                ${!hidePricesUI ? `<button onclick="openOrderAndSendToWorkshop('${o.id}')" class="px-2 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg transition" title="Отправить заказ в цех и уведомить в Telegram">
                                     В цех
                                 </button>` : ''}
                                 <button onclick="openOrderAndPrintWorkshop('${o.id}')" class="px-2 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition" title="Открыть PDF раскроя для печати">
@@ -9493,10 +9510,11 @@ function setupTelegram24x7() {
             admin:     { label: 'Администратор',        icon: '👑', badge: 'bg-purple-100 text-purple-900 border-purple-300' },
             sales:     { label: 'Отдел продаж',         icon: '💼', badge: 'bg-blue-100 text-blue-900 border-blue-300' },
             workshop:  { label: 'Производственный цех', icon: '🛠', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-            installer: { label: 'Монтажная бригада',    icon: '🔧', badge: 'bg-amber-100 text-amber-900 border-amber-300' }
+            installer: { label: 'Монтажная бригада',    icon: '🔧', badge: 'bg-amber-100 text-amber-900 border-amber-300' },
+            measurer:  { label: 'Замерщик',             icon: '📏', badge: 'bg-amber-100 text-amber-900 border-amber-300' }
         };
         let currentAuthSession = null; // { token, user: { id, name, login, role, roleLabel, phone }, portal }
-        let selectedAuthPortal = WORKSHOP_MODE ? (isInstallerPortalView() ? 'installer' : 'workshop') : 'sales';
+        let selectedAuthPortal = MEASURER_MODE ? 'measurer' : (WORKSHOP_MODE ? (isInstallerPortalView() ? 'installer' : 'workshop') : 'sales');
         let staffMembersCache = [];
         let staffRoleFilter = 'all';
         let lastCreatedCredentialsText = '';
@@ -9504,6 +9522,7 @@ function setupTelegram24x7() {
 
         const AUTH_PORTAL_META = {
             sales:     { label: 'Отдел продаж', btnText: 'Войти — Отдел продаж', hint: 'Введите Email или логин отдела продаж / руководителя', targetUrl: './index.html' },
+            measurer:  { label: 'Замерщик',     btnText: 'Войти — Замерщик',     hint: 'Введите логин и пароль замерщика',                    targetUrl: './zamer.html' },
             workshop:  { label: 'Цех',          btnText: 'Войти — Цех',          hint: 'Введите логин и пароль сотрудника цеха',               targetUrl: './ceh.html' },
             installer: { label: 'Монтаж',       btnText: 'Войти — Монтаж',       hint: 'Введите логин и пароль монтажной бригады',             targetUrl: './montazh.html' }
         };
@@ -9511,13 +9530,14 @@ function setupTelegram24x7() {
         function selectAuthPortal(portal) {
             if (!AUTH_PORTAL_META[portal]) portal = 'sales';
             selectedAuthPortal = portal;
-            ['sales', 'workshop', 'installer'].forEach(p => {
+            ['sales', 'measurer', 'workshop', 'installer'].forEach(p => {
                 const b = document.getElementById('portalBtn_' + p);
                 if (!b) return;
                 if (p === portal) {
                     const activeClr = p === 'workshop'
                         ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                        : (p === 'installer' ? 'bg-sky-600 text-white border-sky-700 shadow-xs' : 'bg-slate-900 text-white border-slate-900 shadow-xs');
+                        : (p === 'installer' ? 'bg-sky-600 text-white border-sky-700 shadow-xs'
+                        : (p === 'measurer' ? 'bg-amber-500 text-slate-900 border-amber-600 shadow-xs' : 'bg-slate-900 text-white border-slate-900 shadow-xs'));
                     b.className = `py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 ${activeClr}`;
                 } else {
                     b.className = 'py-2.5 px-1.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center gap-1 bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
@@ -9532,12 +9552,14 @@ function setupTelegram24x7() {
 
         function isRoleAllowedInPortal(role, portal) {
             if (role === 'admin' || role === 'sales') return true;
+            if (role === 'measurer') return portal === 'measurer';
             if (role === 'workshop') return portal === 'workshop';
             if (role === 'installer') return portal === 'installer';
             return false;
         }
 
         function getDefaultPortalForRole(role) {
+            if (role === 'measurer') return 'measurer';
             if (role === 'workshop') return 'workshop';
             if (role === 'installer') return 'installer';
             return 'sales';
@@ -9668,20 +9690,51 @@ function setupTelegram24x7() {
                 window.location.href = './montazh.html';
                 return true;
             }
+            if (portal === 'measurer') {
+                if (!MEASURER_MODE) {
+                    window.location.href = './zamer.html';
+                    return true;
+                }
+                return false;
+            }
             // portal === 'sales'
-            if (WORKSHOP_MODE && (user.role === 'admin' || user.role === 'sales')) {
+            if ((WORKSHOP_MODE || MEASURER_MODE) && (user.role === 'admin' || user.role === 'sales')) {
                 window.location.href = './index.html';
                 return true;
             }
             return false;
         }
 
+        function applyMeasurerModeUI() {
+            if (!MEASURER_MODE) return;
+            const hideIds = [
+                'paymentAndDeadlineBar', 'estimateSummarySection', 'btnSendWorkshopTg',
+                'btnPrices', 'pricesModal', 'btnTopStaffQuick', 'btnTelegramSettings', 'btnYouGileSettings'
+            ];
+            hideIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const saveBtn = document.getElementById('btnSaveOrder');
+            if (saveBtn) {
+                const sp = saveBtn.querySelector('span:last-child');
+                if (sp) sp.textContent = 'Сохранить замер';
+            }
+            // Скрываем заголовок столбца «Сумма / Оплата» в таблице базы заказов
+            document.querySelectorAll('#historyModal thead th').forEach(th => {
+                if (th.textContent && (th.textContent.includes('Сумма') || th.textContent.includes('Оплата'))) {
+                    th.classList.add('hidden');
+                }
+            });
+        }
+
         function onAuthSuccessStartApp(user, explicitPortal = null) {
-            // Защита: цех и монтажная бригада не могут остаться на index.html (с ценами)
-            if (!WORKSHOP_MODE && (user.role === 'workshop' || user.role === 'installer')) {
-                window.location.href = user.role === 'installer' ? './montazh.html' : './ceh.html';
+            // Защита: цех, монтаж и замерщик не могут остаться на index.html (с ценами)
+            if (!WORKSHOP_MODE && !MEASURER_MODE && (user.role === 'workshop' || user.role === 'installer' || user.role === 'measurer')) {
+                window.location.href = user.role === 'installer' ? './montazh.html' : (user.role === 'measurer' ? './zamer.html' : './ceh.html');
                 return;
             }
+            if (MEASURER_MODE) applyMeasurerModeUI();
             // Если монтажник открыл ceh.html без ?order= (не для просмотра раскроя) — направляем в montazh.html
             if (WORKSHOP_MODE && user.role === 'installer' && !new URLSearchParams(window.location.search).get('order') && !explicitPortal) {
                 window.location.href = './montazh.html';
@@ -9921,12 +9974,13 @@ function setupTelegram24x7() {
             const box = document.getElementById('staffListContainer');
             if (!tabsEl || !box) return;
 
-            const counts = { all: staffMembersCache.length, admin: 0, sales: 0, workshop: 0, installer: 0 };
+            const counts = { all: staffMembersCache.length, admin: 0, sales: 0, measurer: 0, workshop: 0, installer: 0 };
             staffMembersCache.forEach(s => { if (counts[s.role] !== undefined) counts[s.role]++; });
 
             const tabs = [
                 { id: 'all',       label: `Все (${counts.all})` },
                 { id: 'sales',     label: `💼 Продажи (${counts.sales})` },
+                { id: 'measurer',  label: `📏 Замер (${counts.measurer})` },
                 { id: 'workshop',  label: `🛠 Цех (${counts.workshop})` },
                 { id: 'installer', label: `🔧 Монтаж (${counts.installer})` },
                 { id: 'admin',     label: `👑 Админ (${counts.admin})` }
