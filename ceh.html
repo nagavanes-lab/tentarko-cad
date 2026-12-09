@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=68">
+    <link rel="stylesheet" href="./app.css?v=69">
     <style>
         body {
             background-color: #f1f5f9;
@@ -8287,10 +8287,87 @@
             if (e.key === 'Escape') closeTopHamburgerMenu();
         });
 
+        async function runEmbedPdfRendererForParent() {
+            try {
+                const raw = sessionStorage.getItem('tentarko_mount_pdf_order');
+                if (!raw) throw new Error('Не найден заказ для формирования PDF');
+                const ord = JSON.parse(raw);
+                state.order = {
+                    id: ord.id || '',
+                    number: ord.number || '',
+                    status: ord.status || 'dispatched',
+                    date: ord.date || '',
+                    clientName: ord.clientName || '',
+                    clientPhone: ord.clientPhone || '',
+                    clientAddress: ord.clientAddress || '',
+                    manager: ord.manager || '',
+                    deliveryType: ord.deliveryType || 'company_mount',
+                    comment: ord.rawComment !== undefined ? ord.rawComment : (ord.comment || ''),
+                    paymentStatus: ord.paymentStatus || 'unpaid',
+                    paidAmount: Number(ord.paidAmount || 0),
+                    startDate: ord.startDate || '',
+                    deadlineDate: ord.deadlineDate || '',
+                    frameMedia: Array.isArray(ord.frameMedia) ? ord.frameMedia : []
+                };
+                if (Array.isArray(ord.windows) && ord.windows.length > 0) {
+                    state.windows = ord.windows;
+                    state.activeWindowId = state.windows[0].id;
+                }
+                const validItems = state.windows
+                    .map((win, idx) => ({ win, idx, calc: calculateWindowEngineering(win) }))
+                    .filter(item => item.calc !== null);
+                if (validItems.length === 0) throw new Error('В заказе нет заполненных окон для PDF');
+
+                if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (fe) {} }
+                const summary = calculateOrderSummary();
+                const summarySheetCanvas = renderWorkshopSummarySheetCanvas(validItems, summary);
+                const windowSheetCanvases = [];
+                for (let i = 0; i < validItems.length; i++) {
+                    const { win, idx, calc } = validItems[i];
+                    const winCnv = await renderWorkshopWindowSheetCanvas(win, idx, validItems.length, calc);
+                    windowSheetCanvases.push(winCnv);
+                }
+                const borderSheetCanvases = renderWorkshopBordersSheetCanvases(validItems);
+                const allPdfCanvases = [summarySheetCanvas, ...windowSheetCanvases, ...borderSheetCanvases];
+
+                const pdfBlob = canvasesToPdfBlob(allPdfCanvases);
+                const pdfBuffer = await pdfBlob.arrayBuffer();
+                const safeOrderNum = String(state.order.number || 'БН').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'БН';
+                const filename = `Монтаж_Раскрой_${safeOrderNum}.pdf`;
+                const pages = allPdfCanvases.map((cnv, pIdx) => ({
+                    label: pIdx === 0
+                        ? 'Стр. 1 — Сводное задание и комплектация'
+                        : (pIdx <= validItems.length
+                            ? `Стр. ${pIdx + 1} — Чертеж окна №${pIdx}`
+                            : `Стр. ${pIdx + 1} — Карта раскроя канта`),
+                    dataUrl: cnv.toDataURL('image/jpeg', 0.88)
+                }));
+                window.parent.postMessage({
+                    type: 'TENTARKO_MOUNT_PDF_READY',
+                    orderId: String(ord.id || ''),
+                    filename,
+                    sizeKb: Math.max(1, Math.round(pdfBlob.size / 1024)),
+                    pages,
+                    pdfBuffer
+                }, window.location.origin, [pdfBuffer]);
+            } catch (err) {
+                window.parent.postMessage({
+                    type: 'TENTARKO_MOUNT_PDF_ERROR',
+                    message: (err && err.message) ? err.message : 'Ошибка формирования PDF'
+                }, window.location.origin);
+            }
+        }
+
         let _appBooted = false;
         function bootTentarkoApp() {
             if (_appBooted) return;
             _appBooted = true;
+            try {
+                if (new URLSearchParams(window.location.search).get('embedPdf') === '1' && window.parent !== window) {
+                    runEmbedPdfRendererForParent();
+                    return;
+                }
+            } catch (ep) {}
             initMobilePWA();
             if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }
             initPersistence();

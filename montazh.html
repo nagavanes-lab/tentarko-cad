@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=68">
+    <link rel="stylesheet" href="./app.css?v=69">
     <style>
         html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; }
         body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1214,7 +1214,7 @@
             const frameBtnHtml = mediaCnt > 0
                 ? `<button type="button" onclick="openMountFrameMediaModal('${safeId}')" class="h-10 sm:h-11 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-xs" title="Посмотреть фото / видео каркаса">📷 Каркас (${mediaCnt})</button>`
                 : '';
-            const pdfUrl = `./ceh.html?order=${encodeURIComponent(o.id)}&pdf=1`;
+            const pdfBtnHtml = `<button type="button" onclick="openMountPdfModal('${safeId}')" class="h-10 sm:h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">📐 Раскрой (PDF)</button>`;
 
             let actionsHtml = '';
             if (stage === 'new') {
@@ -1224,9 +1224,7 @@
                             🔧 Принять заказ в монтаж
                         </button>
                         ${frameBtnHtml}
-                        <a href="${pdfUrl}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
-                            📐 Раскрой
-                        </a>
+                        ${pdfBtnHtml}
                     </div>
                 `;
             } else if (stage === 'accepted') {
@@ -1244,9 +1242,7 @@
                                 📅 Дата монтажа назначена
                             </button>
                             ${frameBtnHtml}
-                            <a href="${pdfUrl}" class="h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
-                                📐 Раскрой
-                            </a>
+                            ${pdfBtnHtml}
                         </div>
                     </div>
                 `;
@@ -1258,9 +1254,7 @@
                                 ✅ Монтаж завершен (Объект сдан)
                             </button>
                             ${frameBtnHtml}
-                            <a href="${pdfUrl}" class="h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 transition">
-                                📐 Раскрой
-                            </a>
+                            ${pdfBtnHtml}
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span class="text-slate-500 font-semibold">Перенести дату:</span>
@@ -1277,9 +1271,7 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             ${frameBtnHtml}
-                            <a href="${pdfUrl}" class="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1">
-                                📐 Раскрой
-                            </a>
+                            ${pdfBtnHtml}
                         </div>
                     </div>
                 `;
@@ -1323,6 +1315,143 @@
                     ${actionsHtml}
                 </article>
             `;
+        }
+
+        let _currentMountPdfBlob = null;
+        let _currentMountPdfUrl = '';
+        let _currentMountPdfFilename = 'Монтаж_Раскрой.pdf';
+        let _mountPdfIframe = null;
+
+        function ensureMountPdfModal() {
+            let modal = document.getElementById('mountPdfPreviewModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'mountPdfPreviewModal';
+                modal.className = 'fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-2 sm:p-5 hidden';
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 id="mountPdfModalTitle" class="text-sm font-extrabold truncate">📄 PDF раскрой</h3>
+                                <p id="mountPdfModalSubtitle" class="text-[11px] text-slate-400 truncate"></p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="btnMountDownloadPdf" onclick="downloadMountPdfFile()" disabled class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-extrabold transition">⬇️ Скачать PDF</button>
+                                <button type="button" id="btnMountOpenPdfNewTab" onclick="openMountPdfNative()" disabled class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white text-xs font-bold transition">↗️ Открыть PDF</button>
+                                <button type="button" onclick="closeMountPdfModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕ Закрыть</button>
+                            </div>
+                        </div>
+                        <div id="mountPdfPreviewBody" class="p-3 sm:p-4 overflow-y-auto space-y-4 bg-slate-100 flex-1"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.addEventListener('click', (e) => { if (e.target === modal) closeMountPdfModal(); });
+            }
+            return modal;
+        }
+
+        function closeMountPdfModal() {
+            const modal = document.getElementById('mountPdfPreviewModal');
+            if (modal) modal.classList.add('hidden');
+            if (_mountPdfIframe && _mountPdfIframe.parentNode) {
+                _mountPdfIframe.parentNode.removeChild(_mountPdfIframe);
+                _mountPdfIframe = null;
+            }
+        }
+
+        function downloadMountPdfFile() {
+            if (!_currentMountPdfBlob || !_currentMountPdfUrl) return;
+            const a = document.createElement('a');
+            a.href = _currentMountPdfUrl;
+            a.download = _currentMountPdfFilename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function openMountPdfNative() {
+            if (!_currentMountPdfUrl) return;
+            window.open(_currentMountPdfUrl, '_blank');
+        }
+
+        window.addEventListener('message', (e) => {
+            if (e.origin !== window.location.origin || !e.data) return;
+            if (e.data.type === 'TENTARKO_MOUNT_PDF_READY') {
+                if (_mountPdfIframe && _mountPdfIframe.parentNode) {
+                    _mountPdfIframe.parentNode.removeChild(_mountPdfIframe);
+                    _mountPdfIframe = null;
+                }
+                if (_currentMountPdfUrl) {
+                    try { URL.revokeObjectURL(_currentMountPdfUrl); } catch (ue) {}
+                }
+                _currentMountPdfBlob = new Blob([e.data.pdfBuffer], { type: 'application/pdf' });
+                _currentMountPdfUrl = URL.createObjectURL(_currentMountPdfBlob);
+                _currentMountPdfFilename = e.data.filename || 'Монтаж_Раскрой.pdf';
+
+                const titleEl = document.getElementById('mountPdfModalTitle');
+                const subEl = document.getElementById('mountPdfModalSubtitle');
+                const bodyEl = document.getElementById('mountPdfPreviewBody');
+                const dlBtn = document.getElementById('btnMountDownloadPdf');
+                const opBtn = document.getElementById('btnMountOpenPdfNewTab');
+                if (titleEl) titleEl.textContent = `📄 ${_currentMountPdfFilename}`;
+                if (subEl) subEl.textContent = `${(e.data.pages || []).length} стр. А4 • ${e.data.sizeKb || 1} КБ • готов к скачиванию и печати`;
+                if (dlBtn) dlBtn.disabled = false;
+                if (opBtn) opBtn.disabled = false;
+                if (bodyEl) {
+                    bodyEl.innerHTML = (e.data.pages || []).map(p => `
+                        <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+                            <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[11px] font-mono font-bold text-slate-700 flex items-center justify-between">
+                                <span>${escapeHtml(p.label || '')}</span>
+                                <span class="text-slate-400">A4 альбом</span>
+                            </div>
+                            <img src="${p.dataUrl}" alt="${escapeHtml(p.label || '')}" class="w-full h-auto block">
+                        </div>
+                    `).join('');
+                }
+            } else if (e.data.type === 'TENTARKO_MOUNT_PDF_ERROR') {
+                if (_mountPdfIframe && _mountPdfIframe.parentNode) {
+                    _mountPdfIframe.parentNode.removeChild(_mountPdfIframe);
+                    _mountPdfIframe = null;
+                }
+                const bodyEl = document.getElementById('mountPdfPreviewBody');
+                if (bodyEl) {
+                    bodyEl.innerHTML = `<div class="py-10 text-center text-sm font-bold text-rose-700">⚠️ ${escapeHtml(e.data.message || 'Не удалось сформировать PDF')}</div>`;
+                }
+            }
+        });
+
+        function openMountPdfModal(orderId) {
+            const ord = (mountOrders || []).find(o => String(o.id) === String(orderId));
+            if (!ord) {
+                showToast('Заказ не найден');
+                return;
+            }
+            try {
+                sessionStorage.setItem('tentarko_mount_pdf_order', JSON.stringify(ord));
+            } catch (se) {}
+
+            const modal = ensureMountPdfModal();
+            const titleEl = document.getElementById('mountPdfModalTitle');
+            const subEl = document.getElementById('mountPdfModalSubtitle');
+            const bodyEl = document.getElementById('mountPdfPreviewBody');
+            const dlBtn = document.getElementById('btnMountDownloadPdf');
+            const opBtn = document.getElementById('btnMountOpenPdfNewTab');
+            if (dlBtn) dlBtn.disabled = true;
+            if (opBtn) opBtn.disabled = true;
+            if (titleEl) titleEl.textContent = `📄 Раскрой — Заказ № ${ord.number || 'Б/Н'}`;
+            if (subEl) subEl.textContent = 'Формирование PDF-файла...';
+            if (bodyEl) {
+                bodyEl.innerHTML = `<div class="py-12 text-center text-sm font-bold text-slate-600 animate-pulse">⏳ Формирование PDF-файла заказа № ${escapeHtml(ord.number || 'Б/Н')}...</div>`;
+            }
+            modal.classList.remove('hidden');
+
+            if (_mountPdfIframe && _mountPdfIframe.parentNode) {
+                _mountPdfIframe.parentNode.removeChild(_mountPdfIframe);
+            }
+            _mountPdfIframe = document.createElement('iframe');
+            _mountPdfIframe.src = `./ceh.html?embedPdf=1&t=${Date.now()}`;
+            _mountPdfIframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
+            document.body.appendChild(_mountPdfIframe);
         }
 
         function openMountFrameMediaModal(orderId) {
