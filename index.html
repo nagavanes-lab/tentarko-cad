@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=82">
+    <link rel="stylesheet" href="./app.css?v=83">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1651,15 +1651,35 @@
             const weldSeam = 30;
             const usableRoll = rollWidth - weldSeam;
 
-            const cutCorner = (win.shape === 'rect' && ['tl', 'tr', 'bl', 'br'].includes(win.cutCorner)) ? win.cutCorner : 'none';
+            const cutCorner = ((win.shape === 'rect' || win.shape === 'trap') && ['tl', 'tr', 'bl', 'br'].includes(win.cutCorner)) ? win.cutCorner : 'none';
+            const maxCutHBase = win.shape === 'trap'
+                ? ((cutCorner === 'tl' || cutCorner === 'bl') ? H1 : H2)
+                : H;
             const cutW = cutCorner !== 'none' ? Math.max(50, Math.min(Math.max(50, W - 80), Number(win.cutWidth) || Math.min(300, Math.round(W * 0.25)))) : 0;
-            const cutH = cutCorner !== 'none' ? Math.max(50, Math.min(Math.max(50, H - 80), Number(win.cutHeight) || Math.min(300, Math.round(H * 0.25)))) : 0;
+            const cutH = cutCorner !== 'none' ? Math.max(50, Math.min(Math.max(50, maxCutHBase - 80), Number(win.cutHeight) || Math.min(300, Math.round(maxCutHBase * 0.25)))) : 0;
             const hasCornerCut = cutCorner !== 'none' && cutW > 0 && cutH > 0;
+
+            const trapSlopeHAt = (xMm) => H1 + (H2 - H1) * (W > 0 ? (xMm / W) : 0);
+            let trapAreaMm2 = 0.5 * (H1 + H2) * W;
+            let trapSlopeRemLen = slopeLen;
+            if (win.shape === 'trap' && hasCornerCut) {
+                if (cutCorner === 'tl') {
+                    const hAtCut = trapSlopeHAt(cutW);
+                    trapAreaMm2 = cutW * Math.max(0, H1 - cutH) + 0.5 * (hAtCut + H2) * (W - cutW);
+                    trapSlopeRemLen = Math.round(Math.hypot(W - cutW, Math.abs(H2 - hAtCut)));
+                } else if (cutCorner === 'tr') {
+                    const hAtCut = trapSlopeHAt(W - cutW);
+                    trapAreaMm2 = 0.5 * (H1 + hAtCut) * (W - cutW) + cutW * Math.max(0, H2 - cutH);
+                    trapSlopeRemLen = Math.round(Math.hypot(W - cutW, Math.abs(hAtCut - H1)));
+                } else {
+                    trapAreaMm2 = Math.max(0, 0.5 * (H1 + H2) * W - cutW * cutH);
+                }
+            }
 
             const grossAreaM2 = win.shape === 'rect'
                 ? Math.max(0, W * H - (hasCornerCut ? cutW * cutH : 0)) / 1_000_000
                 : win.shape === 'trap'
-                    ? (0.5 * (H1 + H2) * W) / 1_000_000
+                    ? trapAreaMm2 / 1_000_000
                     : (0.5 * W * H) / 1_000_000;
 
             // Размер полотна на карте спайки и раскроя строго совпадает с размером окна (Ш × В)
@@ -1749,14 +1769,33 @@
                     ];
                 }
             } else if (win.shape === 'trap') {
-                strip100Length = H1 + H2 + slopeLen;
-                strip200Length = W;
-                borderStrips = [
-                    { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: weldTb * 2 },
-                    { sideLabel: lb === 0 ? 'Левая полоса H1 (приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: weldLb * 2 },
-                    { sideLabel: rb === 0 ? 'Правая полоса H2 (приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: weldRb * 2 },
-                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
-                ];
+                if (hasCornerCut) {
+                    strip100Length = H1 + H2 + slopeLen;
+                    strip200Length = (cutCorner === 'bl' || cutCorner === 'br') ? (W - cutW) : W;
+                    const remLeftH = (cutCorner === 'tl' || cutCorner === 'bl') ? Math.max(40, H1 - cutH) : H1;
+                    const remRightH = (cutCorner === 'tr' || cutCorner === 'br') ? Math.max(40, H2 - cutH) : H2;
+                    const remBotW = (cutCorner === 'bl' || cutCorner === 'br') ? (W - cutW) : W;
+                    const cutVertH = cutCorner === 'tl'
+                        ? Math.max(40, Math.round(trapSlopeHAt(cutW) - (H1 - cutH)))
+                        : (cutCorner === 'tr' ? Math.max(40, Math.round(trapSlopeHAt(W - cutW) - (H2 - cutH))) : cutH);
+                    borderStrips = [
+                        { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: trapSlopeRemLen, widthMm: weldTb * 2 },
+                        { sideLabel: lb === 0 ? 'Левая полоса H1 (приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: remLeftH, widthMm: weldLb * 2 },
+                        { sideLabel: rb === 0 ? 'Правая полоса H2 (приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: remRightH, widthMm: weldRb * 2 },
+                        { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: remBotW, widthMm: weldBb * 2 },
+                        { sideLabel: 'Вырез угла (гориз.)', shortLabel: 'Вырез гор.', lengthMm: cutW, widthMm: weldTb * 2 },
+                        { sideLabel: 'Вырез угла (верт.)', shortLabel: 'Вырез верт.', lengthMm: cutVertH, widthMm: weldLb * 2 }
+                    ];
+                } else {
+                    strip100Length = H1 + H2 + slopeLen;
+                    strip200Length = W;
+                    borderStrips = [
+                        { sideLabel: tb === 0 ? 'Верхняя полоса (скос, приварка 50)' : 'Верхняя полоса (скос)', shortLabel: 'Верх (скос)', lengthMm: slopeLen, widthMm: weldTb * 2 },
+                        { sideLabel: lb === 0 ? 'Левая полоса H1 (приварка 50)' : 'Левая полоса (бок H1)', shortLabel: 'Бок лев. H1', lengthMm: H1, widthMm: weldLb * 2 },
+                        { sideLabel: rb === 0 ? 'Правая полоса H2 (приварка 50)' : 'Правая полоса (бок H2)', shortLabel: 'Бок прав. H2', lengthMm: H2, widthMm: weldRb * 2 },
+                        { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
+                    ];
+                }
             } else {
                 const sideLen = Math.round(Math.hypot(W / 2, H));
                 strip100Length = 2 * sideLen;
@@ -1801,9 +1840,13 @@
                 return { coords, lastIntervalMm };
             };
 
-            const topFullLen = win.shape === 'trap' ? slopeLen : (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? (W - cutW) : W);
+            const topFullLen = win.shape === 'trap'
+                ? (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? trapSlopeRemLen : slopeLen)
+                : (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? (W - cutW) : W);
             const topPlan = buildSteppedCoords(topFullLen, stepMm, edgeOffset);
-            const topOffsetX = (hasCornerCut && cutCorner === 'tl') ? cutW : 0;
+            const topOffsetX = win.shape === 'trap'
+                ? ((hasCornerCut && cutCorner === 'tl') ? Math.max(0, slopeLen - trapSlopeRemLen) : 0)
+                : ((hasCornerCut && cutCorner === 'tl') ? cutW : 0);
             const topCoords = topType !== 'none' ? topPlan.coords.map(c => Math.round((c + topOffsetX) * 10) / 10) : [];
             const topLastIntervalMm = topPlan.lastIntervalMm;
 
@@ -1815,8 +1858,8 @@
                 });
             };
 
-            const leftEdgeLen = (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'bl')) ? (H - cutH) : H1;
-            const rightEdgeLen = (hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? (H - cutH) : (win.shape === 'trap' ? H2 : H1);
+            const leftEdgeLen = (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'bl')) ? Math.max(40, H1 - cutH) : H1;
+            const rightEdgeLen = (hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1);
             const leftPlan = buildSteppedCoords(leftEdgeLen, stepMm, edgeOffset);
             const rightPlan = (win.shape === 'trap' || hasCornerCut) ? buildSteppedCoords(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
             const leftOffsetY = (hasCornerCut && cutCorner === 'tl') ? cutH : 0;
@@ -2249,12 +2292,6 @@
                 const leftTopY = bottomY - calc.H1 * scale;
                 const rightTopY = bottomY - calc.H2 * scale;
 
-                const pTL = `${startX},${leftTopY}`;
-                const pTR = `${startX + drawW},${rightTopY}`;
-                const pBR = `${startX + drawW},${bottomY}`;
-                const pBL = `${startX},${bottomY}`;
-                svg += `<polygon points="${pTL} ${pTR} ${pBR} ${pBL}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
-
                 const innerX1 = startX + lbPx;
                 const innerX2 = startX + drawW - rbPx;
                 const innerBottomY = bottomY - bbPx;
@@ -2262,8 +2299,52 @@
                 const innerTopRightY = Math.min(innerBottomY - 6, rightTopY + tbPx * 1.15);
 
                 const clipId = `trapClip_${win.id}_${isPrint}_${fullPage}`;
-                svg += `<defs><clipPath id="${clipId}"><polygon points="${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}"/></clipPath></defs>`;
-                svg += `<polygon points="${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}" fill="url(#${gradId})" stroke="#0284c7" stroke-width="0.6" stroke-opacity="0.45"/>`;
+
+                if (calc.hasCornerCut) {
+                    const cwPx = calc.cutW * scale;
+                    const chPx = calc.cutH * scale;
+                    let outerPts = '';
+                    let innerPts = '';
+                    let cutRect = { x: startX, y: leftTopY, w: cwPx, h: chPx };
+                    if (calc.cutCorner === 'tl') {
+                        const slopeCutY = leftTopY + (rightTopY - leftTopY) * (calc.cutW / calc.W);
+                        const cutY = Math.min(bottomY - 12, Math.max(slopeCutY + 6, leftTopY + chPx));
+                        const innerCutY = Math.min(innerBottomY - 6, cutY + tbPx * 0.7);
+                        const innerSlopeCutY = innerTopLeftY + (innerTopRightY - innerTopLeftY) * (calc.cutW / calc.W);
+                        outerPts = `${startX + cwPx},${slopeCutY} ${startX + drawW},${rightTopY} ${startX + drawW},${bottomY} ${startX},${bottomY} ${startX},${cutY} ${startX + cwPx},${cutY}`;
+                        innerPts = `${startX + cwPx + lbPx * 0.7},${innerSlopeCutY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY} ${innerX1},${innerCutY} ${startX + cwPx + lbPx * 0.7},${innerCutY}`;
+                        cutRect = { x: startX, y: Math.min(leftTopY, slopeCutY), w: cwPx, h: Math.max(12, cutY - Math.min(leftTopY, slopeCutY)) };
+                    } else if (calc.cutCorner === 'tr') {
+                        const slopeCutY = leftTopY + (rightTopY - leftTopY) * ((calc.W - calc.cutW) / calc.W);
+                        const cutY = Math.min(bottomY - 12, Math.max(slopeCutY + 6, rightTopY + chPx));
+                        const innerCutY = Math.min(innerBottomY - 6, cutY + tbPx * 0.7);
+                        const innerSlopeCutY = innerTopLeftY + (innerTopRightY - innerTopLeftY) * ((calc.W - calc.cutW) / calc.W);
+                        outerPts = `${startX},${leftTopY} ${startX + drawW - cwPx},${slopeCutY} ${startX + drawW - cwPx},${cutY} ${startX + drawW},${cutY} ${startX + drawW},${bottomY} ${startX},${bottomY}`;
+                        innerPts = `${innerX1},${innerTopLeftY} ${startX + drawW - cwPx - rbPx * 0.7},${innerSlopeCutY} ${startX + drawW - cwPx - rbPx * 0.7},${innerCutY} ${innerX2},${innerCutY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}`;
+                        cutRect = { x: startX + drawW - cwPx, y: Math.min(rightTopY, slopeCutY), w: cwPx, h: Math.max(12, cutY - Math.min(rightTopY, slopeCutY)) };
+                    } else if (calc.cutCorner === 'bl') {
+                        outerPts = `${startX},${leftTopY} ${startX + drawW},${rightTopY} ${startX + drawW},${bottomY} ${startX + cwPx},${bottomY} ${startX + cwPx},${bottomY - chPx} ${startX},${bottomY - chPx}`;
+                        innerPts = `${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${startX + cwPx + lbPx * 0.7},${innerBottomY} ${startX + cwPx + lbPx * 0.7},${bottomY - chPx - bbPx * 0.7} ${innerX1},${bottomY - chPx - bbPx * 0.7}`;
+                        cutRect = { x: startX, y: bottomY - chPx, w: cwPx, h: chPx };
+                    } else {
+                        outerPts = `${startX},${leftTopY} ${startX + drawW},${rightTopY} ${startX + drawW},${bottomY - chPx} ${startX + drawW - cwPx},${bottomY - chPx} ${startX + drawW - cwPx},${bottomY} ${startX},${bottomY}`;
+                        innerPts = `${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${bottomY - chPx - bbPx * 0.7} ${startX + drawW - cwPx - rbPx * 0.7},${bottomY - chPx - bbPx * 0.7} ${startX + drawW - cwPx - rbPx * 0.7},${innerBottomY} ${innerX1},${innerBottomY}`;
+                        cutRect = { x: startX + drawW - cwPx, y: bottomY - chPx, w: cwPx, h: chPx };
+                    }
+                    svg += `<defs><clipPath id="${clipId}"><polygon points="${innerPts}"/></clipPath></defs>`;
+                    svg += `<polygon points="${outerPts}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
+                    svg += `<polygon points="${innerPts}" fill="url(#${gradId})" stroke="#0284c7" stroke-width="0.6" stroke-opacity="0.45"/>`;
+                    svg += `<rect x="${cutRect.x}" y="${cutRect.y}" width="${cutRect.w}" height="${cutRect.h}" fill="#fff1f2" fill-opacity="0.7" stroke="#e11d48" stroke-width="1.1" stroke-dasharray="4 3"/>`;
+                    svg += `<text x="${cutRect.x + cutRect.w / 2}" y="${cutRect.y + cutRect.h / 2 + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="800" fill="#be123c">✂️ ${calc.cutW}×${calc.cutH}</text>`;
+                } else {
+                    const pTL = `${startX},${leftTopY}`;
+                    const pTR = `${startX + drawW},${rightTopY}`;
+                    const pBR = `${startX + drawW},${bottomY}`;
+                    const pBL = `${startX},${bottomY}`;
+                    svg += `<polygon points="${pTL} ${pTR} ${pBR} ${pBL}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
+                    svg += `<defs><clipPath id="${clipId}"><polygon points="${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}"/></clipPath></defs>`;
+                    svg += `<polygon points="${innerX1},${innerTopLeftY} ${innerX2},${innerTopRightY} ${innerX2},${innerBottomY} ${innerX1},${innerBottomY}" fill="url(#${gradId})" stroke="#0284c7" stroke-width="0.6" stroke-opacity="0.45"/>`;
+                }
 
                 const innerHighestY = Math.min(innerTopLeftY, innerTopRightY);
                 const innerMaxH = Math.max(10, innerBottomY - innerHighestY);
@@ -3099,11 +3180,11 @@
             document.getElementById('inpHeight').value = activeWin.height;
             document.getElementById('inpHeightRight').value = activeWin.heightRight || '';
             const cutSectionEl = document.getElementById('cornerCutSection');
-            if (cutSectionEl) cutSectionEl.classList.toggle('hidden', activeWin.shape !== 'rect');
+            if (cutSectionEl) cutSectionEl.classList.toggle('hidden', activeWin.shape !== 'rect' && activeWin.shape !== 'trap');
             const cutCornerEl = document.getElementById('inpCornerCutCorner');
             if (cutCornerEl) cutCornerEl.value = activeWin.cutCorner || 'none';
             const wrapCutDimsEl = document.getElementById('wrapCornerCutDims');
-            if (wrapCutDimsEl) wrapCutDimsEl.classList.toggle('hidden', !(activeWin.shape === 'rect' && activeWin.cutCorner && activeWin.cutCorner !== 'none'));
+            if (wrapCutDimsEl) wrapCutDimsEl.classList.toggle('hidden', !((activeWin.shape === 'rect' || activeWin.shape === 'trap') && activeWin.cutCorner && activeWin.cutCorner !== 'none'));
             const inpCutWEl = document.getElementById('inpCornerCutWidth');
             const inpCutHEl = document.getElementById('inpCornerCutHeight');
             if (inpCutWEl && document.activeElement !== inpCutWEl) inpCutWEl.value = activeWin.cutWidth || '';
