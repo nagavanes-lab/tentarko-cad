@@ -623,3 +623,28 @@ img, video { max-width: 100%; height: auto; }
   .xl\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .xl\:grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
+@media (max-width: 767px) {
+  input[type="number"]:not(:disabled):not([readonly]),
+  input[type="text"]:not(:disabled):not([readonly]),
+  input[type="tel"]:not(:disabled):not([readonly]),
+  input[type="email"]:not(:disabled):not([readonly]),
+  input[type="date"]:not(:disabled):not([readonly]),
+  input[type="password"]:not(:disabled):not([readonly]),
+  select:not(:disabled),
+  textarea:not(:disabled):not([readonly]) {
+    background-color: #f1f5f9 !important;
+    border: 2px solid #475569 !important;
+  }
+  input[type="number"]:not(:disabled):not([readonly]):focus,
+  input[type="text"]:not(:disabled):not([readonly]):focus,
+  input[type="tel"]:not(:disabled):not([readonly]):focus,
+  input[type="email"]:not(:disabled):not([readonly]):focus,
+  input[type="date"]:not(:disabled):not([readonly]):focus,
+  input[type="password"]:not(:disabled):not([readonly]):focus,
+  select:not(:disabled):focus,
+  textarea:not(:disabled):not([readonly]):focus {
+    background-color: #ffffff !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18) !important;
+  }
+}
