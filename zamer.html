@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO ЗАМЕР — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=84">
+    <link rel="stylesheet" href="./app.css?v=85">
     <style>
         body {
             background-color: #f1f5f9;
@@ -922,7 +922,7 @@
                         <option value="shipped">🚚 Сдан / Закрыт</option>
                     </select>
                 </div>
-                <div class="flex items-center gap-4 text-xs font-mono text-slate-600" id="historyStatsBar"></div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono text-slate-600" id="historyStatsBar"></div>
             </div>
 
             <!-- Таблица заказов -->
@@ -6819,9 +6819,10 @@ function setupTelegram24x7() {
             const liveByOrder = filtered.map(o => ({ o, live: getLiveOrderSummary(o) }));
             const isClosedCompletedOrder = (o) => Boolean(
                 o && (
+                    o.status === 'ready' ||
+                    o.status === 'dispatched' ||
                     o.status === 'shipped' ||
-                    o.mountStage === 'completed' ||
-                    (o.status === 'dispatched' && o.deliveryType === 'pickup')
+                    o.mountStage === 'completed'
                 )
             );
             const closedOrders = liveByOrder.filter(({ o }) => isClosedCompletedOrder(o));
@@ -6835,16 +6836,13 @@ function setupTelegram24x7() {
                     ? `
                         <span>Найдено: <strong class="text-slate-900">${filtered.length}</strong></span>
                         <span>•</span>
-                        <span>Выполнено: <strong class="text-emerald-700">${closedOrders.length}</strong> (${totalArea.toFixed(2)} м²)</span>
+                        <span>Сделано/сдано: <strong class="text-emerald-700">${closedOrders.length}</strong> (${totalArea.toFixed(2)} м²)</span>
                     `
                     : `
-                        <span>Всего в списке: <strong class="text-slate-900">${filtered.length}</strong></span>
-                        <span>•</span>
-                        <span>Сдано/закрыто: <strong class="text-emerald-700">${closedOrders.length}</strong></span>
-                        <span>•</span>
-                        <span>Площадь сданных: <strong class="text-slate-900">${totalArea.toFixed(2)} м²</strong></span>
-                        <span>•</span>
-                        <span>Итого сданных: <strong class="text-brand-700">${totalSum.toLocaleString('ru-RU')} ₽</strong></span>
+                        <span class="px-2 py-1 rounded-md bg-white border border-slate-200">Всего: <strong class="text-slate-900">${filtered.length}</strong></span>
+                        <span class="px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900">Сделано и сдано: <strong>${closedOrders.length}</strong></span>
+                        <span class="px-2.5 py-1 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold">Квадратура: ${totalArea.toFixed(2)} м²</span>
+                        <span class="px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-900 font-bold">Итого: ${totalSum.toLocaleString('ru-RU')} ₽</span>
                     `;
             }
 
