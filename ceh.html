@@ -19,7 +19,7 @@
             window.location.replace('./montazh.html');
         }
     </script>
-    <link rel="stylesheet" href="./app.css?v=85">
+    <link rel="stylesheet" href="./app.css?v=86">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1485,13 +1485,20 @@
                 const heightAtX = win.shape === 'trap'
                     ? Math.round(H1 + (H2 - H1) * xRatio)
                     : H;
+                const rawZipH = Number(z.height);
+                const isCustomHeight = rawZipH > 0 && rawZipH < heightAtX;
+                const zipperHeightMm = rawZipH > 0
+                    ? Math.max(200, Math.min(heightAtX, Math.round(rawZipH)))
+                    : heightAtX;
                 return {
                     index: idx + 1,
                     side,
                     sideLabel: side === 'left' ? 'слева' : 'справа',
                     offset,
                     xFromLeft,
-                    heightMm: heightAtX
+                    maxHeightMm: heightAtX,
+                    heightMm: zipperHeightMm,
+                    isCustomHeight
                 };
             }).sort((a, b) => a.xFromLeft - b.xFromLeft);
 
@@ -1844,12 +1851,22 @@
 
                 (calc.zipperDetails || []).forEach((z, zIdx) => {
                     const zx = startX + z.xFromLeft * scale;
-                    const zyTop = startY + sbPx;
+                    const zyTopFull = startY + sbPx;
                     const zyBot = startY + drawH - bbPx;
-                    svg += `<line x1="${zx}" y1="${zyTop}" x2="${zx}" y2="${zyBot}" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="4 2"/>`;
-                    const tagY = zyTop + Math.max(24, innerH * 0.32) + (zIdx % 2) * 18;
-                    const tagText = `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'})`;
-                    svg += `<rect x="${zx - 34}" y="${tagY - 10}" width="68" height="14" rx="3" fill="#1e293b" fill-opacity="0.9"/>`;
+                    const zySpan = Math.max(10, zyBot - zyTopFull);
+                    const zyTop = (z.isCustomHeight && z.maxHeightMm > 0)
+                        ? Math.max(zyTopFull, zyBot - (z.heightMm / z.maxHeightMm) * zySpan)
+                        : zyTopFull;
+                    const zipStripW = Math.max(12, 100 * scale);
+                    const zipLineColor = colorObj.darkText ? '#0f172a' : '#f8fafc';
+                    svg += `<rect x="${zx - zipStripW / 2}" y="${zyTop}" width="${zipStripW}" height="${Math.max(8, zyBot - zyTop)}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="0.9"/>`;
+                    svg += `<line x1="${zx}" y1="${zyTop}" x2="${zx}" y2="${zyBot}" stroke="${zipLineColor}" stroke-width="2.2" stroke-dasharray="4 2"/>`;
+                    const tagY = zyTop + Math.max(18, (zyBot - zyTop) * 0.32) + (zIdx % 2) * 18;
+                    const tagText = z.isCustomHeight
+                        ? `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'}) H${z.heightMm}`
+                        : `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'})`;
+                    const tagW = z.isCustomHeight ? 96 : 68;
+                    svg += `<rect x="${zx - tagW / 2}" y="${tagY - 10}" width="${tagW}" height="14" rx="3" fill="#1e293b" fill-opacity="0.92"/>`;
                     svg += `<text x="${zx}" y="${tagY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8" font-weight="700" fill="#fbbf24">${tagText}</text>`;
                 });
 
@@ -2028,12 +2045,22 @@
                 (calc.zipperDetails || []).forEach((z, zIdx) => {
                     const ratio = z.xFromLeft / calc.W;
                     const zx = startX + z.xFromLeft * scale;
-                    const zyTop = innerTopLeftY + ratio * (innerTopRightY - innerTopLeftY);
+                    const zyTopFull = innerTopLeftY + ratio * (innerTopRightY - innerTopLeftY);
                     const zyBot = innerBottomY;
-                    svg += `<line x1="${zx}" y1="${zyTop}" x2="${zx}" y2="${zyBot}" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="4 2"/>`;
-                    const tagY = zyTop + Math.max(24, (zyBot - zyTop) * 0.32) + (zIdx % 2) * 18;
-                    const tagText = `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'})`;
-                    svg += `<rect x="${zx - 34}" y="${tagY - 10}" width="68" height="14" rx="3" fill="#1e293b" fill-opacity="0.9"/>`;
+                    const zySpan = Math.max(10, zyBot - zyTopFull);
+                    const zyTop = (z.isCustomHeight && z.maxHeightMm > 0)
+                        ? Math.max(zyTopFull, zyBot - (z.heightMm / z.maxHeightMm) * zySpan)
+                        : zyTopFull;
+                    const zipStripW = Math.max(12, 100 * scale);
+                    const zipLineColor = colorObj.darkText ? '#0f172a' : '#f8fafc';
+                    svg += `<rect x="${zx - zipStripW / 2}" y="${zyTop}" width="${zipStripW}" height="${Math.max(8, zyBot - zyTop)}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="0.9"/>`;
+                    svg += `<line x1="${zx}" y1="${zyTop}" x2="${zx}" y2="${zyBot}" stroke="${zipLineColor}" stroke-width="2.2" stroke-dasharray="4 2"/>`;
+                    const tagY = zyTop + Math.max(18, (zyBot - zyTop) * 0.32) + (zIdx % 2) * 18;
+                    const tagText = z.isCustomHeight
+                        ? `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'}) H${z.heightMm}`
+                        : `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'})`;
+                    const tagW = z.isCustomHeight ? 96 : 68;
+                    svg += `<rect x="${zx - tagW / 2}" y="${tagY - 10}" width="${tagW}" height="14" rx="3" fill="#1e293b" fill-opacity="0.92"/>`;
                     svg += `<text x="${zx}" y="${tagY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8" font-weight="700" fill="#fbbf24">${tagText}</text>`;
                 });
 
@@ -2276,7 +2303,7 @@
 
             if (calc.zippersCount > 0) {
                 const coordsSummary = (calc.zipperDetails || [])
-                    .map((z, i) => `М${i + 1}: ${z.offset} мм ${z.sideLabel}`)
+                    .map((z, i) => `М${i + 1}: ${z.offset} мм ${z.sideLabel} (H=${z.heightMm} мм)`)
                     .join(', ');
                 const entranceSummary = (calc.entranceWidths || []).length > 0
                     ? ` • Вход: ${calc.entranceWidths.map(e => e.widthMm + ' мм').join(', ')}`
@@ -2886,16 +2913,21 @@
                     const lockedCtrlAttr = dimsLocked ? 'disabled' : '';
                     const lockedSelectCls = dimsLocked ? 'bg-slate-200/80 text-slate-600 cursor-not-allowed' : 'bg-slate-50';
                     const lockedInputCls = dimsLocked ? 'bg-slate-200/80 text-slate-600 cursor-not-allowed' : 'bg-slate-50 focus:outline-none focus:border-brand-500 focus:bg-white';
+                    const defaultZipH = Math.round(calc ? calc.H : (Number(activeWin.height) || 2000));
                     zContainer.innerHTML = activeWin.zippersList.map((z, zIdx) => `
-                        <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-200 min-w-0">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-white p-1.5 rounded-lg border border-slate-200 min-w-0">
                             <span class="px-1.5 py-1 text-[10px] font-mono font-bold bg-slate-900 text-brand-400 rounded shrink-0">М${zIdx + 1}</span>
-                            <select ${lockedCtrlAttr} onchange="updateWindowZipper(${zIdx}, 'side', this.value)" class="w-[116px] sm:w-auto shrink-0 h-8 px-1.5 sm:px-2 text-xs font-semibold ${lockedSelectCls} border border-slate-300 rounded focus:outline-none focus:border-brand-500">
+                            <select ${lockedCtrlAttr} onchange="updateWindowZipper(${zIdx}, 'side', this.value)" class="w-[110px] sm:w-auto shrink-0 h-8 px-1.5 sm:px-2 text-xs font-semibold ${lockedSelectCls} border border-slate-300 rounded focus:outline-none focus:border-brand-500">
                                 <option value="left" ${z.side !== 'right' ? 'selected' : ''}>Отступ слева</option>
                                 <option value="right" ${z.side === 'right' ? 'selected' : ''}>Отступ справа</option>
                             </select>
-                            <div class="relative flex-1 min-w-[78px]">
+                            <div class="relative flex-1 min-w-[74px]">
                                 <input type="number" min="0" max="15000" step="10" ${lockedCtrlAttr} value="${z.offset ?? ''}" placeholder="500" oninput="updateWindowZipper(${zIdx}, 'offset', this.value)" onchange="updateWindowZipper(${zIdx}, 'offset', this.value)" class="w-full h-8 pl-2 pr-6 text-xs font-mono font-bold ${lockedInputCls} border border-slate-300 rounded">
                                 <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">мм</span>
+                            </div>
+                            <div class="relative flex-1 min-w-[82px]" title="Высота молнии (пусто = на всю высоту окна)">
+                                <input type="number" min="200" max="10000" step="10" ${lockedCtrlAttr} value="${z.height ?? ''}" placeholder="H ${defaultZipH}" oninput="updateWindowZipper(${zIdx}, 'height', this.value)" onchange="updateWindowZipper(${zIdx}, 'height', this.value)" class="w-full h-8 pl-2 pr-7 text-xs font-mono font-bold ${lockedInputCls} border border-slate-300 rounded">
+                                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400 pointer-events-none">H</span>
                             </div>
                             ${dimsLocked ? '' : `<button type="button" onclick="removeWindowZipper(${zIdx})" class="w-7 h-8 flex items-center justify-center shrink-0 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded transition" title="Удалить молнию">✕</button>`}
                         </div>
@@ -3106,8 +3138,8 @@
             }
             const activeWin = state.windows.find(w => w.id === state.activeWindowId);
             if (!activeWin || !Array.isArray(activeWin.zippersList) || !activeWin.zippersList[zIdx]) return;
-            if (field === 'offset') {
-                activeWin.zippersList[zIdx].offset = val === '' ? '' : Number(val);
+            if (field === 'offset' || field === 'height') {
+                activeWin.zippersList[zIdx][field] = val === '' ? '' : Number(val);
                 activeWin.zippers = activeWin.zippersList.length;
                 renderAll({ skipZippersDom: true });
             } else {
