@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO ЗАМЕР — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=86">
+    <link rel="stylesheet" href="./app.css?v=87">
     <style>
         body {
             background-color: #f1f5f9;
@@ -546,7 +546,7 @@
                     <div class="space-y-3">
                         <label class="block text-center sm:text-left text-xs font-bold uppercase tracking-wider text-slate-500">1. Геометрия и габариты (мм)</label>
                         
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             <button type="button" onclick="updateWindowProp('shape', 'rect')" id="shape-rect" class="py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition">
                                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/></svg>
                                 <span>Прямоуг.</span>
@@ -554,6 +554,10 @@
                             <button type="button" onclick="updateWindowProp('shape', 'trap')" id="shape-trap" class="py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition">
                                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3,9 21,4 21,20 3,20"/></svg>
                                 <span>Трапеция</span>
+                            </button>
+                            <button type="button" onclick="updateWindowProp('shape', 'quad')" id="shape-quad" class="py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6,7 19,4 21,20 3,20"/></svg>
+                                <span>4 стороны</span>
                             </button>
                             <button type="button" onclick="updateWindowProp('shape', 'tri')" id="shape-tri" class="py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition">
                                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L3 20h18L12 4z"/></svg>
@@ -563,9 +567,16 @@
 
                         <div id="dimensionsInputsGrid" class="grid grid-cols-2 gap-2.5 pt-1 items-end">
                             <div id="wrapWidthPrimary" class="min-w-0">
-                                <label class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина проема (мм)">Ширина (мм)</label>
+                                <label id="lblWidthPrimary" class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина проема (мм)">Ширина (мм)</label>
                                 <div class="relative">
                                     <input type="number" id="inpWidth" min="100" max="15000" step="10" placeholder="0" oninput="updateWindowProp('width', this.value === '' ? '' : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left font-mono text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 pointer-events-none">мм</span>
+                                </div>
+                            </div>
+                            <div id="wrapWidthTop" class="hidden min-w-0">
+                                <label class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина верхняя (мм)">Ширина верх (мм)</label>
+                                <div class="relative">
+                                    <input type="number" id="inpWidthTop" min="100" max="15000" step="10" placeholder="0" oninput="updateWindowProp('widthTop', this.value === '' ? '' : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left font-mono text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
                                     <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
@@ -1606,11 +1617,14 @@
         // 3. ИНЖЕНЕРНАЯ МАТЕМАТИКА РАСКРОЯ (ОСНОВНОЕ ПОЛОТНО СНИЗУ, СПАЙКА СВЕРХУ)
         // =========================================================================
         function calculateWindowEngineering(win) {
+            const isTrapOrQuad = win.shape === 'trap' || win.shape === 'quad';
             const rawW = Number(win.width);
+            const rawW2 = win.shape === 'quad' ? (Number(win.widthTop) || rawW) : rawW;
             const rawH1 = Number(win.height);
-            const rawH2 = win.shape === 'trap' ? Number(win.heightRight) : rawH1;
+            const rawH2 = isTrapOrQuad ? (Number(win.heightRight) || rawH1) : rawH1;
             if (!rawW || !rawH1 || rawW < 100 || rawH1 < 100) return null;
-            if (win.shape === 'trap' && (!rawH2 || rawH2 < 100)) return null;
+            if (win.shape === 'trap' && (!Number(win.heightRight) || Number(win.heightRight) < 100)) return null;
+            if (win.shape === 'quad' && (rawW2 < 100 || rawH2 < 100)) return null;
 
             const parseBorderMm = (val, fallback) => {
                 if (val === '' || val === null || val === undefined) return fallback;
@@ -1638,11 +1652,17 @@
             // Размеры изделия строго равны введённым значениям (без прибавления канта к размерам)
             const rawH = Math.max(rawH1, rawH2);
             const W = rawW;
+            const W2 = win.shape === 'quad' ? rawW2 : W;
+            const maxW = Math.max(W, W2);
             const H1 = rawH1;
-            const H2 = win.shape === 'trap' ? rawH2 : H1;
+            const H2 = (win.shape === 'trap' || win.shape === 'quad') ? rawH2 : H1;
             const H = Math.max(H1, H2);
             const minH = Math.min(H1, H2);
-            const slopeLen = win.shape === 'trap' ? Math.round(Math.hypot(W, Math.abs(H2 - H1))) : W;
+            const slopeLen = win.shape === 'quad'
+                ? Math.round(Math.hypot(W2, Math.abs(H2 - H1)))
+                : (win.shape === 'trap' ? Math.round(Math.hypot(W, Math.abs(H2 - H1))) : W);
+            const leftSideLen = win.shape === 'quad' ? Math.round(Math.hypot((W - W2) / 2, H1)) : H1;
+            const rightSideLen = win.shape === 'quad' ? Math.round(Math.hypot((W - W2) / 2, H2)) : H2;
             const totalHeightWithSkirt = H + pocket;
 
             const filmMeta = FILM_OPTIONS[win.filmType] || FILM_OPTIONS['700_1400'];
@@ -1679,10 +1699,12 @@
                 ? Math.max(0, W * H - (hasCornerCut ? cutW * cutH : 0)) / 1_000_000
                 : win.shape === 'trap'
                     ? trapAreaMm2 / 1_000_000
-                    : (0.5 * W * H) / 1_000_000;
+                    : win.shape === 'quad'
+                        ? (0.25 * (W + W2) * (H1 + H2)) / 1_000_000
+                        : (0.5 * W * H) / 1_000_000;
 
             // Размер полотна на карте спайки и раскроя строго совпадает с размером окна (Ш × В)
-            const clearFilmW = W;
+            const clearFilmW = maxW;
             const clearFilmH = H;
             const clearFilmHLeft = H1;
             const clearFilmHRight = H2;
@@ -1795,6 +1817,15 @@
                         { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
                     ];
                 }
+            } else if (win.shape === 'quad') {
+                strip100Length = leftSideLen + rightSideLen + slopeLen;
+                strip200Length = W;
+                borderStrips = [
+                    { sideLabel: tb === 0 ? 'Верхняя полоса (приварка 50)' : 'Верхняя полоса (верх)', shortLabel: 'Верх', lengthMm: slopeLen, widthMm: weldTb * 2 },
+                    { sideLabel: lb === 0 ? 'Левая полоса (скос, приварка 50)' : 'Левая полоса (бок лев.)', shortLabel: 'Бок лев.', lengthMm: leftSideLen, widthMm: weldLb * 2 },
+                    { sideLabel: rb === 0 ? 'Правая полоса (скос, приварка 50)' : 'Правая полоса (бок прав.)', shortLabel: 'Бок прав.', lengthMm: rightSideLen, widthMm: weldRb * 2 },
+                    { sideLabel: bottomStripLabel, shortLabel: bottomStripShort, lengthMm: W, widthMm: weldBb * 2 }
+                ];
             } else {
                 const sideLen = Math.round(Math.hypot(W / 2, H));
                 strip100Length = 2 * sideLen;
@@ -1841,7 +1872,7 @@
 
             const topFullLen = win.shape === 'trap'
                 ? (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? trapSlopeRemLen : slopeLen)
-                : (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? (W - cutW) : W);
+                : (win.shape === 'quad' ? slopeLen : (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'tr') ? (W - cutW) : W));
             const topPlan = buildSteppedCoords(topFullLen, stepMm, edgeOffset);
             const topOffsetX = win.shape === 'trap'
                 ? ((hasCornerCut && cutCorner === 'tl') ? Math.max(0, slopeLen - trapSlopeRemLen) : 0)
@@ -1857,10 +1888,14 @@
                 });
             };
 
-            const leftEdgeLen = (hasCornerCut && (cutCorner === 'tl' || cutCorner === 'bl')) ? Math.max(40, H1 - cutH) : H1;
-            const rightEdgeLen = (hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1);
+            const leftEdgeLen = win.shape === 'quad'
+                ? leftSideLen
+                : ((hasCornerCut && (cutCorner === 'tl' || cutCorner === 'bl')) ? Math.max(40, H1 - cutH) : H1);
+            const rightEdgeLen = win.shape === 'quad'
+                ? rightSideLen
+                : ((hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1));
             const leftPlan = buildSteppedCoords(leftEdgeLen, stepMm, edgeOffset);
-            const rightPlan = (win.shape === 'trap' || hasCornerCut) ? buildSteppedCoords(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
+            const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoords(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
             const leftOffsetY = (hasCornerCut && cutCorner === 'tl') ? cutH : 0;
             const rightOffsetY = (hasCornerCut && cutCorner === 'tr') ? cutH : 0;
 
@@ -1879,7 +1914,7 @@
             const bottomCoords = hasBottomMount ? botPlan.coords.map(c => Math.round((c + botOffsetX) * 10) / 10) : [];
             const botLastIntervalMm = botPlan.lastIntervalMm;
 
-            const eyeletsCount = topType === 'none' ? 0 : ((win.shape === 'rect' || win.shape === 'trap') ? topCoords.length : 3);
+            const eyeletsCount = topType === 'none' ? 0 : ((win.shape === 'rect' || win.shape === 'trap' || win.shape === 'quad') ? topCoords.length : 3);
             const swivelsCount = sideType === 'none' ? 0 : (sideCoordsLeft.length + sideCoordsRight.length);
             const bottomMountsCount = hasBottomMount ? bottomCoords.length : 0;
 
@@ -1902,7 +1937,7 @@
                 const offset = Math.max(weldLb, Math.min(W - weldRb, Number(z.offset) || 0));
                 const xFromLeft = side === 'left' ? offset : Math.max(weldLb, W - offset);
                 const xRatio = W > 0 ? (xFromLeft / W) : 0;
-                const heightAtX = win.shape === 'trap'
+                const heightAtX = (win.shape === 'trap' || win.shape === 'quad')
                     ? Math.round(H1 + (H2 - H1) * xRatio)
                     : H;
                 const rawZipH = Number(z.height);
@@ -1998,8 +2033,8 @@
             const doorAreaM2 = hasEntranceDoor ? Math.round(((doorW * doorH) / 1_000_000) * 100) / 100 : 0;
 
             return {
-                rawW, rawH, rawH1, rawH2,
-                W, H, H1, H2, minH, slopeLen, totalHeightWithSkirt,
+                rawW, rawW2, rawH, rawH1, rawH2,
+                W, W2, maxW, H, H1, H2, minH, slopeLen, leftSideLen, rightSideLen, totalHeightWithSkirt,
                 cutCorner, cutW, cutH, hasCornerCut,
                 sb, lb, rb, tb, bb, weldLb, weldRb, weldTb, weldBb, pocket,
                 frameExtraType, hasEntranceDoor, doorW, doorH, doorOffsetX, doorAreaM2,
@@ -2089,8 +2124,9 @@
             const hasBotCoords = (calc.bottomCoords || []).length > 0;
             const skirtGapPx = hasSkirt ? (hasBotCoords ? 30 : (fullPage ? 16 : 12)) : 0;
             const totalGeomH = calc.H + (hasSkirt ? calc.pocket : 0);
-            const scale = Math.min(maxDrawW / calc.W, Math.max(40, maxDrawH - skirtGapPx) / Math.max(1, totalGeomH));
-            const drawW = calc.W * scale;
+            const geomMaxW = calc.maxW || calc.W;
+            const scale = Math.min(maxDrawW / geomMaxW, Math.max(40, maxDrawH - skirtGapPx) / Math.max(1, totalGeomH));
+            const drawW = geomMaxW * scale;
             const drawH = calc.H * scale;
             const skirtPx = hasSkirt ? Math.max(15, calc.pocket * scale) : 0;
             const totalVisualH = drawH + (hasSkirt ? (skirtGapPx + skirtPx) : 0);
@@ -2497,6 +2533,152 @@
                     svg += `<text x="${midX}" y="${ey + 2.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#065f46">Вход: ${ent.widthMm} мм</text>`;
                 });
 
+            } else if (win.shape === 'quad') {
+                const bottomY = startY + drawH;
+                const leftTopY = bottomY - calc.H1 * scale;
+                const rightTopY = bottomY - calc.H2 * scale;
+                const botLeftX = startX + Math.max(0, (calc.W2 - calc.W) / 2) * scale;
+                const botRightX = botLeftX + calc.W * scale;
+                const topLeftX = startX + Math.max(0, (calc.W - calc.W2) / 2) * scale;
+                const topRightX = topLeftX + calc.W2 * scale;
+
+                svg += `<polygon points="${topLeftX},${leftTopY} ${topRightX},${rightTopY} ${botRightX},${bottomY} ${botLeftX},${bottomY}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="1.2"/>`;
+
+                const innerTopLeftX = topLeftX + lbPx;
+                const innerTopRightX = topRightX - rbPx;
+                const innerBotLeftX = botLeftX + lbPx;
+                const innerBotRightX = botRightX - rbPx;
+                const innerBottomY = bottomY - bbPx;
+                const innerTopLeftY = Math.min(innerBottomY - 6, leftTopY + tbPx * 1.15);
+                const innerTopRightY = Math.min(innerBottomY - 6, rightTopY + tbPx * 1.15);
+
+                const clipId = `quadClip_${win.id}_${isPrint}_${fullPage}`;
+                svg += `<defs><clipPath id="${clipId}"><polygon points="${innerTopLeftX},${innerTopLeftY} ${innerTopRightX},${innerTopRightY} ${innerBotRightX},${innerBottomY} ${innerBotLeftX},${innerBottomY}"/></clipPath></defs>`;
+                svg += `<polygon points="${innerTopLeftX},${innerTopLeftY} ${innerTopRightX},${innerTopRightY} ${innerBotRightX},${innerBottomY} ${innerBotLeftX},${innerBottomY}" fill="url(#${gradId})" stroke="#0284c7" stroke-width="0.6" stroke-opacity="0.45"/>`;
+
+                const innerHighestY = Math.min(innerTopLeftY, innerTopRightY);
+                const innerMaxH = Math.max(10, innerBottomY - innerHighestY);
+
+                const topType = win.topMountType || 'eyelet10';
+                const sideType = win.swivelType || 'plastic_match';
+                const bottomType = win.bottomMountType || 'plastic_match';
+
+                if (calc.weldCoords.length > 0 && !isPrint) {
+                    const isBotWeld = calc.weldPosition === 'bottom';
+                    calc.weldCoords.forEach((wCoord, wIdx) => {
+                        const wy = innerHighestY + (wCoord / calc.clearFilmH) * innerMaxH;
+                        if (wy < innerBottomY - 4) {
+                            const lblY = isBotWeld
+                                ? Math.max(innerHighestY + 12, wy - 4 - wIdx * 13)
+                                : Math.min(innerBottomY - 6, wy + 11 + wIdx * 13);
+                            const distMm = isBotWeld ? Math.max(20, Math.round(calc.clearFilmH - wCoord)) : wCoord;
+                            const weldTxt = isBotWeld ? `Спайка от низа (${distMm} мм)` : `Спайка от верха (${distMm} мм)`;
+                            svg += `<g clip-path="url(#${clipId})">`;
+                            svg += `<line x1="${startX}" y1="${wy}" x2="${startX + drawW}" y2="${wy}" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 3" stroke-opacity="0.9"/>`;
+                            svg += `<rect x="${Math.max(startX + 4, startX + drawW - 152)}" y="${lblY - 9}" width="144" height="12" rx="2" fill="#ffffff" fill-opacity="0.82"/>`;
+                            svg += `<text x="${startX + drawW - 10}" y="${lblY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#b45309">${weldTxt}</text>`;
+                            svg += `</g>`;
+                        }
+                    });
+                }
+                svg += drawEntranceDoorSVG(calc, botLeftX, innerBottomY, scale);
+
+                const textColorOnBorder = colorObj.darkText ? '#1e293b' : '#ffffff';
+                const botMidGapX = (calc.bottomCoords && calc.bottomCoords.length >= 2)
+                    ? botLeftX + ((calc.bottomCoords[0] + calc.bottomCoords[1]) / 2) * scale
+                    : (botLeftX + botRightX) / 2;
+                svg += `<text x="${botMidGapX}" y="${bottomY - bbPx / 2 + 3.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="${textColorOnBorder}">${calc.bb}</text>`;
+
+                const topLevels = getHorizStaggerLevels(calc.topCoords, calc.W2 / Math.max(1, calc.slopeLen));
+                calc.topCoords.forEach((coordMm, idx) => {
+                    const ratio = calc.slopeLen > 0 ? (coordMm / calc.slopeLen) : 0;
+                    const cx = topLeftX + sbPx / 2 + ratio * Math.max(10, (topRightX - topLeftX) - sbPx);
+                    const cy = (leftTopY + sbPx / 2) + ratio * (rightTopY - leftTopY);
+                    svg += drawMountMarkerSVG(cx, cy, topType, true);
+                    const level = idx % topLevels;
+                    const labelY = cy - sbPx / 2 - 8 - level * 11;
+                    svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="600" fill="#334155">${coordMm}</text>`;
+                });
+
+                let lastLeftY = -999;
+                (calc.sideCoordsLeft || []).forEach((coordMm, sIdx) => {
+                    const ratio = calc.leftSideLen > 0 ? (coordMm / calc.leftSideLen) : 0;
+                    const lx = topLeftX + lbPx / 2 + ratio * (botLeftX - topLeftX);
+                    const cy = leftTopY + ratio * (bottomY - leftTopY);
+                    svg += drawMountMarkerSVG(lx, cy, sideType, false);
+                    let labelY = cy + 3;
+                    if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY + 11;
+                    lastLeftY = labelY;
+                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
+                    svg += `<text x="${Math.min(topLeftX, botLeftX) - 8 - xShift}" y="${labelY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
+                });
+
+                let lastRightY = -999;
+                (calc.sideCoordsRight || []).forEach((coordMm, sIdx) => {
+                    const ratio = calc.rightSideLen > 0 ? (coordMm / calc.rightSideLen) : 0;
+                    const rx = topRightX - rbPx / 2 + ratio * (botRightX - topRightX);
+                    const cy = rightTopY + ratio * (bottomY - rightTopY);
+                    svg += drawMountMarkerSVG(rx, cy, sideType, false);
+                    let labelY = cy + 3;
+                    if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY + 11;
+                    lastRightY = labelY;
+                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
+                    svg += `<text x="${Math.max(topRightX, botRightX) + 8 + xShift}" y="${labelY}" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
+                });
+
+                const botLevels = getHorizStaggerLevels(calc.bottomCoords);
+                (calc.bottomCoords || []).forEach((coordMm, idx) => {
+                    const cx = botLeftX + coordMm * scale;
+                    const cy = bottomY - bbPx / 2;
+                    svg += drawMountMarkerSVG(cx, cy, bottomType, true);
+                    const level = idx % botLevels;
+                    const labelY = bottomY + 13 + level * 11;
+                    svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="600" fill="#334155">${coordMm}</text>`;
+                });
+
+                calc.strapCoords.forEach((strapMm) => {
+                    const ratio = calc.W > 0 ? (strapMm / calc.W) : 0;
+                    const sx = topLeftX + ratio * (topRightX - topLeftX);
+                    const topEdgeY = leftTopY + ratio * (rightTopY - leftTopY);
+                    const strapLen = Math.min(64, (bottomY - topEdgeY) * 0.25);
+                    svg += `<rect x="${sx - 4}" y="${topEdgeY + 2}" width="8" height="${strapLen}" rx="1.5" fill="${colorObj.strapHex}" stroke="#0f172a" stroke-width="0.8"/>`;
+                    svg += `<rect x="${sx - 5.5}" y="${topEdgeY + strapLen - 6}" width="11" height="8" rx="1.5" fill="#1e293b"/>`;
+                });
+
+                (calc.zipperDetails || []).forEach((z, zIdx) => {
+                    const ratio = calc.W > 0 ? (z.xFromLeft / calc.W) : 0;
+                    const zx = botLeftX + z.xFromLeft * scale;
+                    const zyTopFull = innerTopLeftY + ratio * (innerTopRightY - innerTopLeftY);
+                    const zyBot = innerBottomY;
+                    const zySpan = Math.max(10, zyBot - zyTopFull);
+                    const zyTop = (z.isCustomHeight && z.maxHeightMm > 0)
+                        ? Math.max(zyTopFull, zyBot - (z.heightMm / z.maxHeightMm) * zySpan)
+                        : zyTopFull;
+                    const zipStripW = Math.max(12, 100 * scale);
+                    const zipLineColor = colorObj.darkText ? '#0f172a' : '#f8fafc';
+                    svg += `<rect x="${zx - zipStripW / 2}" y="${zyTop}" width="${zipStripW}" height="${Math.max(8, zyBot - zyTop)}" fill="${borderColor}" stroke="${borderStroke}" stroke-width="0.9"/>`;
+                    svg += `<line x1="${zx}" y1="${zyTop}" x2="${zx}" y2="${zyBot}" stroke="${zipLineColor}" stroke-width="2.2" stroke-dasharray="4 2"/>`;
+                    const tagY = zyTop + Math.max(18, (zyBot - zyTop) * 0.32) + (zIdx % 2) * 18;
+                    const tagText = z.isCustomHeight
+                        ? `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'}) H${z.heightMm}`
+                        : `М${zIdx + 1}: ${z.offset} (${z.side === 'left' ? 'Л' : 'П'})`;
+                    const tagW = z.isCustomHeight ? 96 : 68;
+                    svg += `<rect x="${zx - tagW / 2}" y="${tagY - 10}" width="${tagW}" height="14" rx="3" fill="#1e293b" fill-opacity="0.92"/>`;
+                    svg += `<text x="${zx}" y="${tagY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8" font-weight="700" fill="#fbbf24">${tagText}</text>`;
+                });
+
+                (calc.entranceWidths || []).forEach((ent, eIdx) => {
+                    const x1 = botLeftX + ent.fromX * scale;
+                    const x2 = botLeftX + ent.toX * scale;
+                    const midX = (x1 + x2) / 2;
+                    const ey = innerBottomY - 20 - (eIdx % 2) * 18;
+                    svg += `<line x1="${x1 + 3}" y1="${ey}" x2="${x2 - 3}" y2="${ey}" stroke="#047857" stroke-width="1.5"/>`;
+                    svg += `<line x1="${x1 + 3}" y1="${ey - 4}" x2="${x1 + 3}" y2="${ey + 4}" stroke="#047857" stroke-width="1.5"/>`;
+                    svg += `<line x1="${x2 - 3}" y1="${ey - 4}" x2="${x2 - 3}" y2="${ey + 4}" stroke="#047857" stroke-width="1.5"/>`;
+                    svg += `<rect x="${midX - 42}" y="${ey - 8}" width="84" height="15" rx="3" fill="#ecfdf5" stroke="#10b981" stroke-width="0.8"/>`;
+                    svg += `<text x="${midX}" y="${ey + 2.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#065f46">Вход: ${ent.widthMm} мм</text>`;
+                });
+
             } else {
                 const pTop = `${startX + drawW / 2},${startY}`;
                 const pLeft = `${startX},${startY + drawH}`;
@@ -2537,23 +2719,29 @@
             }
 
             const topDimY = startY - (fullPage ? 52 : 46);
-            svg += `<line x1="${startX}" y1="${topDimY}" x2="${startX + drawW}" y2="${topDimY}" stroke="#64748b" stroke-width="1"/>`;
-            svg += `<line x1="${startX}" y1="${topDimY - 5}" x2="${startX}" y2="${topDimY + 5}" stroke="#64748b" stroke-width="1"/>`;
-            svg += `<line x1="${startX + drawW}" y1="${topDimY - 5}" x2="${startX + drawW}" y2="${topDimY + 5}" stroke="#64748b" stroke-width="1"/>`;
-            const topDimText = win.shape === 'trap' ? `Скос: ${calc.slopeLen} мм` : `${calc.W} мм`;
-            const topBoxW = win.shape === 'trap' ? 116 : 72;
-            svg += `<rect x="${startX + drawW / 2 - topBoxW / 2}" y="${topDimY - 9}" width="${topBoxW}" height="16" fill="#ffffff" rx="3"/>`;
-            svg += `<text x="${startX + drawW / 2}" y="${topDimY + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">${topDimText}</text>`;
+            const topDimX1 = win.shape === 'quad' ? (startX + Math.max(0, (calc.W - calc.W2) / 2) * scale) : startX;
+            const topDimX2 = win.shape === 'quad' ? (topDimX1 + calc.W2 * scale) : (startX + drawW);
+            svg += `<line x1="${topDimX1}" y1="${topDimY}" x2="${topDimX2}" y2="${topDimY}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${topDimX1}" y1="${topDimY - 5}" x2="${topDimX1}" y2="${topDimY + 5}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${topDimX2}" y1="${topDimY - 5}" x2="${topDimX2}" y2="${topDimY + 5}" stroke="#64748b" stroke-width="1"/>`;
+            const topDimText = win.shape === 'quad'
+                ? `Верх: ${calc.W2} мм (скос ${calc.slopeLen})`
+                : (win.shape === 'trap' ? `Скос: ${calc.slopeLen} мм` : `${calc.W} мм`);
+            const topBoxW = win.shape === 'quad' ? 156 : (win.shape === 'trap' ? 116 : 72);
+            svg += `<rect x="${(topDimX1 + topDimX2) / 2 - topBoxW / 2}" y="${topDimY - 9}" width="${topBoxW}" height="16" fill="#ffffff" rx="3"/>`;
+            svg += `<text x="${(topDimX1 + topDimX2) / 2}" y="${topDimY + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">${topDimText}</text>`;
 
             const botDimY = hasSkirt
                 ? (startY + drawH + skirtGapPx + skirtPx + (fullPage ? 22 : 18))
                 : (startY + drawH + (fullPage ? 52 : 46));
-            svg += `<line x1="${startX}" y1="${botDimY}" x2="${startX + drawW}" y2="${botDimY}" stroke="#64748b" stroke-width="1"/>`;
-            svg += `<line x1="${startX}" y1="${botDimY - 4}" x2="${startX}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
-            svg += `<line x1="${startX + drawW}" y1="${botDimY - 4}" x2="${startX + drawW}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
-            svg += `<text x="${startX + drawW / 2}" y="${botDimY + 14}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f172a">${calc.W} мм</text>`;
+            const botDimX1 = win.shape === 'quad' ? (startX + Math.max(0, (calc.W2 - calc.W) / 2) * scale) : startX;
+            const botDimX2 = win.shape === 'quad' ? (botDimX1 + calc.W * scale) : (startX + drawW);
+            svg += `<line x1="${botDimX1}" y1="${botDimY}" x2="${botDimX2}" y2="${botDimY}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${botDimX1}" y1="${botDimY - 4}" x2="${botDimX1}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<line x1="${botDimX2}" y1="${botDimY - 4}" x2="${botDimX2}" y2="${botDimY + 4}" stroke="#64748b" stroke-width="1"/>`;
+            svg += `<text x="${(botDimX1 + botDimX2) / 2}" y="${botDimY + 14}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f172a">${win.shape === 'quad' ? `Низ: ${calc.W} мм` : `${calc.W} мм`}</text>`;
 
-            const leftHVal = win.shape === 'trap' ? calc.H1 : calc.H;
+            const leftHVal = (win.shape === 'trap' || win.shape === 'quad') ? calc.H1 : calc.H;
             const leftTopDimY = (startY + drawH) - leftHVal * scale;
             const leftDimX = startX - (fullPage ? 74 : 62);
             svg += `<line x1="${leftDimX}" y1="${leftTopDimY}" x2="${leftDimX}" y2="${startY + drawH}" stroke="#64748b" stroke-width="1"/>`;
@@ -2561,7 +2749,7 @@
             svg += `<line x1="${leftDimX - 5}" y1="${startY + drawH}" x2="${leftDimX + 5}" y2="${startY + drawH}" stroke="#64748b" stroke-width="1"/>`;
             svg += `<text x="${leftDimX - 8}" y="${leftTopDimY + (leftHVal * scale) / 2}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0f172a" transform="rotate(-90 ${leftDimX - 8} ${leftTopDimY + (leftHVal * scale) / 2})">${leftHVal} мм</text>`;
 
-            const rightHVal = win.shape === 'trap' ? calc.H2 : calc.H;
+            const rightHVal = (win.shape === 'trap' || win.shape === 'quad') ? calc.H2 : calc.H;
             const rightTopDimY = (startY + drawH) - rightHVal * scale;
             const rightDimX = startX + drawW + (fullPage ? 74 : 62);
             svg += `<line x1="${rightDimX}" y1="${rightTopDimY}" x2="${rightDimX}" y2="${startY + drawH}" stroke="#64748b" stroke-width="1"/>`;
@@ -2619,27 +2807,41 @@
                     <rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2"/>
                     <polygon points="${rectX},${yL} ${rectX + rectW},${yR} ${rectX + rectW},${rectY + rectH} ${rectX},${rectY + rectH}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
                 `;
+            } else if (win.shape === 'quad') {
+                const leftRatio = calc.clearFilmHLeft / calc.clearFilmH;
+                const rightRatio = calc.clearFilmHRight / calc.clearFilmH;
+                const yL = (rectY + rectH) - rectH * leftRatio;
+                const yR = (rectY + rectH) - rectH * rightRatio;
+                const mw = Math.max(1, calc.clearFilmW);
+                const topPad = ((mw - calc.W2) / 2 / mw) * rectW;
+                const botPad = ((mw - calc.W) / 2 / mw) * rectW;
+                filmShapeSvg = `
+                    <rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2"/>
+                    <polygon points="${rectX + topPad},${yL} ${rectX + rectW - topPad},${yR} ${rectX + rectW - botPad},${rectY + rectH} ${rectX + botPad},${rectY + rectH}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+                `;
             } else {
                 filmShapeSvg = `<rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>`;
             }
 
-            const leftFilmLabel = win.shape === 'trap' ? calc.clearFilmHLeft : calc.clearFilmH;
-            const rightFilmLabel = win.shape === 'trap' ? calc.clearFilmHRight : calc.clearFilmH;
+            const leftFilmLabel = (win.shape === 'trap' || win.shape === 'quad') ? calc.clearFilmHLeft : calc.clearFilmH;
+            const rightFilmLabel = (win.shape === 'trap' || win.shape === 'quad') ? calc.clearFilmHRight : calc.clearFilmH;
 
             const filmSvg = `
                 <svg viewBox="0 0 260 132" class="w-full h-32">
-                    <text x="130" y="15" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#0f172a">${calc.clearFilmW} мм</text>
+                    <text x="130" y="15" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#0f172a">${win.shape === 'quad' ? `Верх: ${calc.W2} мм` : `${calc.clearFilmW} мм`}</text>
                     ${filmShapeSvg}
                     ${seamElements}
                     <text x="42" y="69" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">${leftFilmLabel}</text>
                     <text x="218" y="69" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">${rightFilmLabel}</text>
-                    <text x="130" y="122" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#0f172a">${calc.clearFilmW} мм</text>
+                    <text x="130" y="122" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#0f172a">${win.shape === 'quad' ? `Низ: ${calc.W} мм` : `${calc.clearFilmW} мм`}</text>
                 </svg>
             `;
 
-            const slopeNote = win.shape === 'trap'
-                ? `<div class="text-sky-800 font-semibold mt-1 leading-snug">📐 Срез скоса по верху: ${calc.clearFilmHLeft} → ${calc.clearFilmHRight} мм (длина скоса ${calc.slopeLen} мм)</div>`
-                : '';
+            const slopeNote = win.shape === 'quad'
+                ? `<div class="text-sky-800 font-semibold mt-1 leading-snug">📐 Разные стороны: верх ${calc.W2} / низ ${calc.W} мм, H1=${calc.H1} → H2=${calc.H2} мм</div>`
+                : (win.shape === 'trap'
+                    ? `<div class="text-sky-800 font-semibold mt-1 leading-snug">📐 Срез скоса по верху: ${calc.clearFilmHLeft} → ${calc.clearFilmHRight} мм (длина скоса ${calc.slopeLen} мм)</div>`
+                    : '');
 
             let weldDetailsHtml = '';
             if (calc.stripsCount === 1) {
@@ -3177,32 +3379,50 @@
 
             const btnRect = document.getElementById('shape-rect');
             const btnTrap = document.getElementById('shape-trap');
+            const btnQuad = document.getElementById('shape-quad');
             const btnTri = document.getElementById('shape-tri');
-            const activeBtnCls = 'py-2 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 transition bg-brand-50 border-brand-500 text-slate-900 ring-1 ring-brand-500';
-            const idleBtnCls = 'py-2 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+            const activeBtnCls = 'py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition bg-brand-50 border-brand-500 text-slate-900 ring-1 ring-brand-500';
+            const idleBtnCls = 'py-2 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
 
             btnRect.className = activeWin.shape === 'rect' ? activeBtnCls : idleBtnCls;
             btnTrap.className = activeWin.shape === 'trap' ? activeBtnCls : idleBtnCls;
+            if (btnQuad) btnQuad.className = activeWin.shape === 'quad' ? activeBtnCls : idleBtnCls;
             btnTri.className  = activeWin.shape === 'tri'  ? activeBtnCls : idleBtnCls;
 
             const isTrap = activeWin.shape === 'trap';
+            const isQuad = activeWin.shape === 'quad';
+            const lblW1 = document.getElementById('lblWidthPrimary');
             const lblH1 = document.getElementById('lblHeightPrimary');
             const wrapW = document.getElementById('wrapWidthPrimary');
+            const wrapWTop = document.getElementById('wrapWidthTop');
             const wrapH2 = document.getElementById('wrapHeightRight');
             const dimGrid = document.getElementById('dimensionsInputsGrid');
-            if (isTrap) {
+            if (isQuad) {
+                if (lblW1) lblW1.textContent = 'Ширина низ (мм)';
+                lblH1.textContent = 'Высота H1 (л)';
+                if (wrapW) wrapW.className = 'min-w-0';
+                if (wrapWTop) wrapWTop.classList.remove('hidden');
+                wrapH2.classList.remove('hidden');
+                dimGrid.className = 'grid grid-cols-2 gap-2.5 pt-1 items-end';
+            } else if (isTrap) {
+                if (lblW1) lblW1.textContent = 'Ширина (мм)';
                 lblH1.textContent = 'Высота H1 (л)';
                 if (wrapW) wrapW.className = 'col-span-2 sm:col-span-1 min-w-0';
+                if (wrapWTop) wrapWTop.classList.add('hidden');
                 wrapH2.classList.remove('hidden');
                 dimGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1 items-end';
             } else {
+                if (lblW1) lblW1.textContent = 'Ширина (мм)';
                 lblH1.textContent = 'Высота (мм)';
                 if (wrapW) wrapW.className = 'min-w-0';
+                if (wrapWTop) wrapWTop.classList.add('hidden');
                 wrapH2.classList.add('hidden');
                 dimGrid.className = 'grid grid-cols-2 gap-2.5 sm:gap-3 pt-1 items-end';
             }
 
             document.getElementById('inpWidth').value = activeWin.width;
+            const inpWTopEl = document.getElementById('inpWidthTop');
+            if (inpWTopEl && document.activeElement !== inpWTopEl) inpWTopEl.value = activeWin.widthTop || activeWin.width || '';
             document.getElementById('inpHeight').value = activeWin.height;
             document.getElementById('inpHeightRight').value = activeWin.heightRight || '';
             const cutSectionEl = document.getElementById('cornerCutSection');
@@ -3236,7 +3456,9 @@
             const dimsPreviewEl = document.getElementById('windowCalcDimsPreview');
             if (dimsPreviewEl) {
                 if (calc) {
-                    const finStr = activeWin.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм` : `${calc.W} × ${calc.H} мм`;
+                    const finStr = activeWin.shape === 'quad'
+                        ? `${calc.W2}/${calc.W} × ${calc.H1}/${calc.H2} мм`
+                        : (activeWin.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм` : `${calc.W} × ${calc.H} мм`);
                     const skirtPart = calc.pocket > 0 ? ` • Юбка: ${calc.pocket} мм` : '';
                     dimsPreviewEl.textContent = `Размер окна: ${finStr}${skirtPart}`;
                     dimsPreviewEl.classList.remove('hidden');
@@ -3674,6 +3896,10 @@
             }
             if (prop === 'shape' && val === 'trap' && !activeWin.heightRight && activeWin.height) {
                 activeWin.heightRight = Math.max(200, Number(activeWin.height) - 400);
+            }
+            if (prop === 'shape' && val === 'quad') {
+                if (!activeWin.widthTop && activeWin.width) activeWin.widthTop = Math.max(200, Number(activeWin.width) - 300);
+                if (!activeWin.heightRight && activeWin.height) activeWin.heightRight = Math.max(200, Number(activeWin.height) - 200);
             }
             renderAll();
             scheduleAutoSyncSavedOrder();
