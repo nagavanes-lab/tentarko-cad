@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO ЗАМЕР — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=88">
+    <link rel="stylesheet" href="./app.css?v=89">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1888,14 +1888,34 @@
                 });
             };
 
+            const buildSteppedCoordsBottomUp = (fullLen, stepVal, offset = 25, minGapMm = 80) => {
+                const endPos = fullLen - offset;
+                if (endPos <= offset + 1) {
+                    return { coords: [Math.round((fullLen / 2) * 10) / 10], lastIntervalMm: 0 };
+                }
+                const safeMinGap = Math.max(25, Math.min(minGapMm, stepVal * 0.5));
+                const fromBottom = [offset];
+                let current = offset;
+                while (current + stepVal <= endPos - safeMinGap + 0.01) {
+                    current += stepVal;
+                    fromBottom.push(Math.round(current * 10) / 10);
+                }
+                const lastIntervalMm = Math.round((endPos - current) * 10) / 10;
+                fromBottom.push(Math.round(endPos * 10) / 10);
+                const coords = fromBottom
+                    .map(d => Math.round((fullLen - d) * 10) / 10)
+                    .reverse();
+                return { coords, lastIntervalMm };
+            };
+
             const leftEdgeLen = win.shape === 'quad'
                 ? leftSideLen
                 : ((hasCornerCut && (cutCorner === 'tl' || cutCorner === 'bl')) ? Math.max(40, H1 - cutH) : H1);
             const rightEdgeLen = win.shape === 'quad'
                 ? rightSideLen
                 : ((hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1));
-            const leftPlan = buildSteppedCoords(leftEdgeLen, stepMm, edgeOffset);
-            const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoords(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
+            const leftPlan = buildSteppedCoordsBottomUp(leftEdgeLen, stepMm, edgeOffset);
+            const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoordsBottomUp(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
             const leftOffsetY = (hasCornerCut && cutCorner === 'tl') ? cutH : 0;
             const rightOffsetY = (hasCornerCut && cutCorner === 'tr') ? cutH : 0;
 
