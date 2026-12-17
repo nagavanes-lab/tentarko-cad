@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=90">
+    <link rel="stylesheet" href="./app.css?v=91">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1881,10 +1881,12 @@
             const topCoords = topType !== 'none' ? topPlan.coords.map(c => Math.round((c + topOffsetX) * 10) / 10) : [];
             const topLastIntervalMm = topPlan.lastIntervalMm;
 
-            const filterSideIntermediates = (planCoords) => {
-                return planCoords.filter((_, idx) => {
+            const topClearanceMm = topType !== 'none' ? Math.max(80, weldTb + 30) : 80;
+            const filterSideIntermediates = (planCoords, edgeLen) => {
+                return planCoords.filter((c, idx) => {
                     if (idx === 0 && hasBottomMount) return false;
                     if (idx === planCoords.length - 1 && topType !== 'none') return false;
+                    if (topType !== 'none' && edgeLen && c >= edgeLen - topClearanceMm + 0.01) return false;
                     return true;
                 });
             };
@@ -1894,7 +1896,7 @@
                 if (endPos <= offset + 1) {
                     return { coords: [Math.round((fullLen / 2) * 10) / 10], lastIntervalMm: 0 };
                 }
-                const safeMinGap = Math.max(25, Math.min(minGapMm, stepVal * 0.5));
+                const safeMinGap = Math.max(25, Math.min(minGapMm, Math.max(minGapMm, stepVal * 0.5)));
                 const fromBottom = [offset];
                 let current = offset;
                 while (current + stepVal <= endPos - safeMinGap + 0.01) {
@@ -1912,15 +1914,15 @@
             const rightEdgeLen = win.shape === 'quad'
                 ? rightSideLen
                 : ((hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1));
-            const leftPlan = buildSteppedCoordsBottomUp(leftEdgeLen, stepMm, edgeOffset);
-            const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoordsBottomUp(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
+            const leftPlan = buildSteppedCoordsBottomUp(leftEdgeLen, stepMm, edgeOffset, topClearanceMm);
+            const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoordsBottomUp(rightEdgeLen, stepMm, edgeOffset, topClearanceMm) : leftPlan;
             const leftOffsetY = (hasCornerCut && cutCorner === 'bl') ? cutH : 0;
             const rightOffsetY = (hasCornerCut && cutCorner === 'br') ? cutH : 0;
 
             const sideAllCoordsLeft = sideType !== 'none' ? leftPlan.coords.map(c => Math.round((c + leftOffsetY) * 10) / 10) : [];
             const sideAllCoordsRight = sideType !== 'none' ? rightPlan.coords.map(c => Math.round((c + rightOffsetY) * 10) / 10) : [];
-            const sideCoordsLeft = sideType !== 'none' ? filterSideIntermediates(leftPlan.coords).map(c => Math.round((c + leftOffsetY) * 10) / 10) : [];
-            const sideCoordsRight = sideType !== 'none' ? filterSideIntermediates(rightPlan.coords).map(c => Math.round((c + rightOffsetY) * 10) / 10) : [];
+            const sideCoordsLeft = sideType !== 'none' ? filterSideIntermediates(leftPlan.coords, leftEdgeLen).map(c => Math.round((c + leftOffsetY) * 10) / 10) : [];
+            const sideCoordsRight = sideType !== 'none' ? filterSideIntermediates(rightPlan.coords, rightEdgeLen).map(c => Math.round((c + rightOffsetY) * 10) / 10) : [];
             const sideCoords = sideCoordsLeft;
             const sideLastIntervalLeftMm = leftPlan.lastIntervalMm;
             const sideLastIntervalRightMm = rightPlan.lastIntervalMm;
