@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=87">
+    <link rel="stylesheet" href="./app.css?v=88">
     <style>
         body {
             background-color: #f1f5f9;
@@ -567,17 +567,17 @@
                         </div>
 
                         <div id="dimensionsInputsGrid" class="grid grid-cols-2 gap-2.5 pt-1 items-end">
-                            <div id="wrapWidthPrimary" class="min-w-0">
-                                <label id="lblWidthPrimary" class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина проема (мм)">Ширина (мм)</label>
-                                <div class="relative">
-                                    <input type="number" id="inpWidth" min="100" max="15000" step="10" placeholder="0" oninput="updateWindowProp('width', this.value === '' ? '' : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left font-mono text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
-                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 pointer-events-none">мм</span>
-                                </div>
-                            </div>
                             <div id="wrapWidthTop" class="hidden min-w-0">
                                 <label class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина верхняя (мм)">Ширина верх (мм)</label>
                                 <div class="relative">
                                     <input type="number" id="inpWidthTop" min="100" max="15000" step="10" placeholder="0" oninput="updateWindowProp('widthTop', this.value === '' ? '' : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left font-mono text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 pointer-events-none">мм</span>
+                                </div>
+                            </div>
+                            <div id="wrapWidthPrimary" class="min-w-0">
+                                <label id="lblWidthPrimary" class="block text-center sm:text-left text-[11px] font-semibold text-slate-600 mb-1 truncate" title="Ширина проема (мм)">Ширина (мм)</label>
+                                <div class="relative">
+                                    <input type="number" id="inpWidth" min="100" max="15000" step="10" placeholder="0" oninput="updateWindowProp('width', this.value === '' ? '' : Number(this.value))" class="w-full h-10 pl-3 pr-8 text-center sm:text-left font-mono text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white">
                                     <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-400 pointer-events-none">мм</span>
                                 </div>
                             </div>
