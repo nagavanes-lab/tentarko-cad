@@ -14,7 +14,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO CAD — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=89">
+    <link rel="stylesheet" href="./app.css?v=90">
     <style>
         body {
             background-color: #f1f5f9;
@@ -1883,8 +1883,8 @@
 
             const filterSideIntermediates = (planCoords) => {
                 return planCoords.filter((_, idx) => {
-                    if (idx === 0 && topType !== 'none') return false;
-                    if (idx === planCoords.length - 1 && hasBottomMount) return false;
+                    if (idx === 0 && hasBottomMount) return false;
+                    if (idx === planCoords.length - 1 && topType !== 'none') return false;
                     return true;
                 });
             };
@@ -1903,10 +1903,7 @@
                 }
                 const lastIntervalMm = Math.round((endPos - current) * 10) / 10;
                 fromBottom.push(Math.round(endPos * 10) / 10);
-                const coords = fromBottom
-                    .map(d => Math.round((fullLen - d) * 10) / 10)
-                    .reverse();
-                return { coords, lastIntervalMm };
+                return { coords: fromBottom, lastIntervalMm };
             };
 
             const leftEdgeLen = win.shape === 'quad'
@@ -1917,8 +1914,8 @@
                 : ((hasCornerCut && (cutCorner === 'tr' || cutCorner === 'br')) ? Math.max(40, (win.shape === 'trap' ? H2 : H1) - cutH) : (win.shape === 'trap' ? H2 : H1));
             const leftPlan = buildSteppedCoordsBottomUp(leftEdgeLen, stepMm, edgeOffset);
             const rightPlan = (win.shape === 'trap' || win.shape === 'quad' || hasCornerCut) ? buildSteppedCoordsBottomUp(rightEdgeLen, stepMm, edgeOffset) : leftPlan;
-            const leftOffsetY = (hasCornerCut && cutCorner === 'tl') ? cutH : 0;
-            const rightOffsetY = (hasCornerCut && cutCorner === 'tr') ? cutH : 0;
+            const leftOffsetY = (hasCornerCut && cutCorner === 'bl') ? cutH : 0;
+            const rightOffsetY = (hasCornerCut && cutCorner === 'br') ? cutH : 0;
 
             const sideAllCoordsLeft = sideType !== 'none' ? leftPlan.coords.map(c => Math.round((c + leftOffsetY) * 10) / 10) : [];
             const sideAllCoordsRight = sideType !== 'none' ? rightPlan.coords.map(c => Math.round((c + rightOffsetY) * 10) / 10) : [];
@@ -2242,7 +2239,7 @@
                     svg += `<line x1="${cx}" y1="${innerY + innerH - 18}" x2="${cx}" y2="${innerY + innerH}" stroke="#0f766e" stroke-width="0.9" stroke-dasharray="2 2" stroke-opacity="0.38"/>`;
                 });
                 calc.sideCoords.forEach((coordMm) => {
-                    const cy = startY + coordMm * scale;
+                    const cy = startY + drawH - coordMm * scale;
                     if (cy > innerY && cy < innerY + innerH) {
                         svg += `<line x1="${innerX}" y1="${cy}" x2="${innerX + innerW}" y2="${cy}" stroke="#64748b" stroke-width="0.7" stroke-dasharray="3 4" stroke-opacity="0.22"/>`;
                     }
@@ -2269,8 +2266,8 @@
                     ? startX + ((calc.topCoords[0] + calc.topCoords[1]) / 2) * scale
                     : startX + drawW * 0.25;
                 const sideMidGapY = calc.sideCoords.length >= 2
-                    ? startY + ((calc.sideCoords[0] + calc.sideCoords[1]) / 2) * scale
-                    : startY + drawH * 0.25;
+                    ? (startY + drawH - ((calc.sideCoords[0] + calc.sideCoords[1]) / 2) * scale)
+                    : startY + drawH * 0.75;
                 const fmtB = (v) => v === 0 ? '0(50)' : String(v);
                 svg += `<text x="${topMidGapX}" y="${startY + tbPx / 2 + 3}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="${textColorOnBorder}">${fmtB(calc.tb)}</text>`;
                 svg += `<text x="${topMidGapX}" y="${startY + drawH - bbPx / 2 + 3.5}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="${textColorOnBorder}">${fmtB(calc.bb)}</text>`;
@@ -2287,26 +2284,26 @@
                     svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
-                let lastSideLabelY = -999;
+                let lastSideLabelY = 99999;
                 (calc.sideCoordsLeft || calc.sideCoords).forEach((coordMm, sIdx) => {
-                    const cy = startY + coordMm * scale;
+                    const cy = startY + drawH - coordMm * scale;
                     const lx = startX + lbPx / 2;
                     svg += drawMountMarkerSVG(lx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastSideLabelY) < 11) labelY = lastSideLabelY + 11;
+                    if (Math.abs(labelY - lastSideLabelY) < 11) labelY = lastSideLabelY - 11;
                     lastSideLabelY = labelY;
-                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${startX - 8 - xShift}" y="${labelY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
-                let lastSideLabelRightY = -999;
+                let lastSideLabelRightY = 99999;
                 (calc.sideCoordsRight || calc.sideCoords).forEach((coordMm, sIdx) => {
-                    const cy = startY + coordMm * scale;
+                    const cy = startY + drawH - coordMm * scale;
                     const rx = startX + drawW - rbPx / 2;
                     svg += drawMountMarkerSVG(rx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastSideLabelRightY) < 11) labelY = lastSideLabelRightY + 11;
+                    if (Math.abs(labelY - lastSideLabelRightY) < 11) labelY = lastSideLabelRightY - 11;
                     lastSideLabelRightY = labelY;
-                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${startX + drawW + 8 + xShift}" y="${labelY}" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
@@ -2477,27 +2474,27 @@
                     svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
-                let lastLeftY = -999;
+                let lastLeftY = 99999;
                 (calc.sideCoordsLeft || []).forEach((coordMm, sIdx) => {
-                    const cy = leftTopY + coordMm * scale;
+                    const cy = bottomY - coordMm * scale;
                     const lx = startX + lbPx / 2;
                     svg += drawMountMarkerSVG(lx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY + 11;
+                    if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY - 11;
                     lastLeftY = labelY;
-                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${startX - 8 - xShift}" y="${labelY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
-                let lastRightY = -999;
+                let lastRightY = 99999;
                 (calc.sideCoordsRight || []).forEach((coordMm, sIdx) => {
-                    const cy = rightTopY + coordMm * scale;
+                    const cy = bottomY - coordMm * scale;
                     const rx = startX + drawW - rbPx / 2;
                     svg += drawMountMarkerSVG(rx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY + 11;
+                    if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY - 11;
                     lastRightY = labelY;
-                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${startX + drawW + 8 + xShift}" y="${labelY}" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
@@ -2621,29 +2618,29 @@
                     svg += `<text x="${cx}" y="${labelY}" text-anchor="middle" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="8.5" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
-                let lastLeftY = -999;
+                let lastLeftY = 99999;
                 (calc.sideCoordsLeft || []).forEach((coordMm, sIdx) => {
                     const ratio = calc.leftSideLen > 0 ? (coordMm / calc.leftSideLen) : 0;
-                    const lx = topLeftX + lbPx / 2 + ratio * (botLeftX - topLeftX);
-                    const cy = leftTopY + ratio * (bottomY - leftTopY);
+                    const lx = botLeftX + lbPx / 2 + ratio * (topLeftX - botLeftX);
+                    const cy = bottomY + ratio * (leftTopY - bottomY);
                     svg += drawMountMarkerSVG(lx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY + 11;
+                    if (Math.abs(labelY - lastLeftY) < 11) labelY = lastLeftY - 11;
                     lastLeftY = labelY;
-                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsLeft.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsLeft[1] - calc.sideCoordsLeft[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${Math.min(topLeftX, botLeftX) - 8 - xShift}" y="${labelY}" text-anchor="end" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
-                let lastRightY = -999;
+                let lastRightY = 99999;
                 (calc.sideCoordsRight || []).forEach((coordMm, sIdx) => {
                     const ratio = calc.rightSideLen > 0 ? (coordMm / calc.rightSideLen) : 0;
-                    const rx = topRightX - rbPx / 2 + ratio * (botRightX - topRightX);
-                    const cy = rightTopY + ratio * (bottomY - rightTopY);
+                    const rx = botRightX - rbPx / 2 + ratio * (topRightX - botRightX);
+                    const cy = bottomY + ratio * (rightTopY - bottomY);
                     svg += drawMountMarkerSVG(rx, cy, sideType, false);
                     let labelY = cy + 3;
-                    if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY + 11;
+                    if (Math.abs(labelY - lastRightY) < 11) labelY = lastRightY - 11;
                     lastRightY = labelY;
-                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && (calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
+                    const xShift = (calc.sideCoordsRight.length > 7 && sIdx % 2 === 1 && Math.abs(calc.sideCoordsRight[1] - calc.sideCoordsRight[0]) * scale < 16) ? 22 : 0;
                     svg += `<text x="${Math.max(topRightX, botRightX) + 8 + xShift}" y="${labelY}" text-anchor="start" font-family="Roboto Condensed, Arial Narrow, Arial, Helvetica, sans-serif" font-size="9" font-weight="600" fill="#334155">${coordMm}</text>`;
                 });
 
@@ -4837,8 +4834,8 @@
                 const dimHeaderStr = win.shape === 'trap' ? `${calc.W} × ${calc.H1}/${calc.H2} мм (скос ${calc.slopeLen} мм)` : `${calc.W} × ${calc.H} мм`;
                 const topLine = formatMountSideLine('Верх', topMountLbl, calc.topCoords, calc.stepMm, calc.topLastIntervalMm);
                 const botLine = formatMountSideLine('Низ', bottomMountLbl, calc.bottomCoords, calc.stepMm, calc.botLastIntervalMm);
-                const leftLine = formatMountSideLine('Лево (от верха)', sideMountLbl, calc.sideAllCoordsLeft, calc.stepMm, calc.sideLastIntervalLeftMm);
-                const rightLine = formatMountSideLine('Право (от верха)', sideMountLbl, calc.sideAllCoordsRight, calc.stepMm, calc.sideLastIntervalRightMm);
+                const leftLine = formatMountSideLine('Лево (от низа)', sideMountLbl, calc.sideAllCoordsLeft, calc.stepMm, calc.sideLastIntervalLeftMm);
+                const rightLine = formatMountSideLine('Право (от низа)', sideMountLbl, calc.sideAllCoordsRight, calc.stepMm, calc.sideLastIntervalRightMm);
 
                 const winCommentBanner = win.comment && String(win.comment).trim()
                     ? `<div class="shrink-0 mb-1.5 px-2.5 py-1 bg-amber-50 border border-amber-400 rounded text-[11px] font-bold text-slate-900 whitespace-pre-wrap">⚠️ КОММЕНТАРИЙ К ОКНУ №${idx + 1}: ${String(win.comment).trim().replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>`
@@ -8290,8 +8287,8 @@ function setupTelegram24x7() {
             const footerRows = [
                 { label: 'Верх:', value: formatSideValue(topMountLabel, calc.topCoords, calc.topLastIntervalMm), color: '#0f172a' },
                 { label: 'Низ:', value: formatSideValue(bottomMountLabel, calc.bottomCoords, calc.botLastIntervalMm), color: '#0f172a' },
-                { label: 'Лево (от верха):', value: formatSideValue(sideMountLabel, calc.sideAllCoordsLeft, calc.sideLastIntervalLeftMm), color: '#1e293b' },
-                { label: 'Право (от верха):', value: formatSideValue(sideMountLabel, calc.sideAllCoordsRight, calc.sideLastIntervalRightMm), color: '#1e293b' }
+                { label: 'Лево (от низа):', value: formatSideValue(sideMountLabel, calc.sideAllCoordsLeft, calc.sideLastIntervalLeftMm), color: '#1e293b' },
+                { label: 'Право (от низа):', value: formatSideValue(sideMountLabel, calc.sideAllCoordsRight, calc.sideLastIntervalRightMm), color: '#1e293b' }
             ];
             if (calc.strapCoords && calc.strapCoords.length > 0) {
                 footerRows.push({
