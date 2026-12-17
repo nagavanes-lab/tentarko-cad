@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+    <script>
+      if (location.protocol.indexOf('http') === 0) {
+        if (location.pathname.endsWith('/index.html')) {
+          history.replaceState(null, '', location.pathname.slice(0, -10) + location.search + location.hash);
+        } else if (location.pathname.endsWith('.html')) {
+          history.replaceState(null, '', location.pathname.slice(0, -5) + location.search + location.hash);
+        }
+      }
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +23,7 @@
     <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
     <title>TENTARKO ЗАМЕР — Инженерный раскрой и смета мягких окон</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <link rel="stylesheet" href="./app.css?v=91">
+    <link rel="stylesheet" href="./app.css?v=92">
     <style>
         body {
             background-color: #f1f5f9;
@@ -252,19 +261,19 @@
 
                         <div id="menuPortalSwitchBox" class="hidden pt-1 mt-1 border-t border-slate-800 space-y-0.5">
                             <div class="px-3 py-1 text-[10px] font-bold uppercase text-slate-400">Разделы CRM</div>
-                            <a href="./index.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-slate-200 transition flex items-center gap-2.5">
+                            <a href="./" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-slate-200 transition flex items-center gap-2.5">
                                 <span class="w-4 text-center shrink-0">💼</span>
                                 <span class="truncate">Отдел продаж</span>
                             </a>
-                            <a href="./zamer.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-amber-300 transition flex items-center gap-2.5">
+                            <a href="./zamer" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-amber-300 transition flex items-center gap-2.5">
                                 <span class="w-4 text-center shrink-0">📏</span>
                                 <span class="truncate">Замеры</span>
                             </a>
-                            <a href="./ceh.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-emerald-300 transition flex items-center gap-2.5">
+                            <a href="./ceh" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-emerald-300 transition flex items-center gap-2.5">
                                 <span class="w-4 text-center shrink-0">🛠</span>
                                 <span class="truncate">Производственный цех</span>
                             </a>
-                            <a href="./montazh.html" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-sky-300 transition flex items-center gap-2.5">
+                            <a href="./montazh" class="w-full px-3 py-2 rounded-lg hover:bg-slate-800 text-left text-xs font-medium text-sky-300 transition flex items-center gap-2.5">
                                 <span class="w-4 text-center shrink-0">🔧</span>
                                 <span class="truncate">Монтажная бригада</span>
                             </a>
@@ -9992,10 +10001,10 @@ function setupTelegram24x7() {
         let _authReadyBooted = false;
 
         const AUTH_PORTAL_META = {
-            sales:     { label: 'Отдел продаж', btnText: 'Войти — Отдел продаж', hint: 'Введите Email или логин отдела продаж / руководителя', targetUrl: './index.html' },
-            measurer:  { label: 'Замерщик',     btnText: 'Войти — Замерщик',     hint: 'Введите логин и пароль замерщика',                    targetUrl: './zamer.html' },
-            workshop:  { label: 'Цех',          btnText: 'Войти — Цех',          hint: 'Введите логин и пароль сотрудника цеха',               targetUrl: './ceh.html' },
-            installer: { label: 'Монтаж',       btnText: 'Войти — Монтаж',       hint: 'Введите логин и пароль монтажной бригады',             targetUrl: './montazh.html' }
+            sales:     { label: 'Отдел продаж', btnText: 'Войти — Отдел продаж', hint: 'Введите Email или логин отдела продаж / руководителя', targetUrl: './' },
+            measurer:  { label: 'Замерщик',     btnText: 'Войти — Замерщик',     hint: 'Введите логин и пароль замерщика',                    targetUrl: './zamer' },
+            workshop:  { label: 'Цех',          btnText: 'Войти — Цех',          hint: 'Введите логин и пароль сотрудника цеха',               targetUrl: './ceh' },
+            installer: { label: 'Монтаж',       btnText: 'Войти — Монтаж',       hint: 'Введите логин и пароль монтажной бригады',             targetUrl: './montazh' }
         };
 
         function selectAuthPortal(portal) {
@@ -10127,7 +10136,7 @@ function setupTelegram24x7() {
             }
             // Если открыли устаревшую ссылку ?portal=installer в режиме Цеха — сразу переводим на страницу montazh.html
             if (WORKSHOP_MODE && isInstallerPortalView()) {
-                window.location.replace('./montazh.html');
+                window.location.replace('./montazh');
                 return;
             }
             // Автоподстановка имени вошедшего сотрудника: замерщик заполняет measurerName, менеджер — manager
@@ -10161,25 +10170,25 @@ function setupTelegram24x7() {
             const wantWorkshop = portal === 'workshop';
             if (wantWorkshop) {
                 if (!WORKSHOP_MODE) {
-                    window.location.href = './ceh.html';
+                    window.location.href = './ceh';
                     return true;
                 }
                 return false;
             }
             if (wantInstaller) {
-                window.location.href = './montazh.html';
+                window.location.href = './montazh';
                 return true;
             }
             if (portal === 'measurer') {
                 if (!MEASURER_MODE) {
-                    window.location.href = './zamer.html';
+                    window.location.href = './zamer';
                     return true;
                 }
                 return false;
             }
             // portal === 'sales'
             if ((WORKSHOP_MODE || MEASURER_MODE) && (user.role === 'admin' || user.role === 'sales')) {
-                window.location.href = './index.html';
+                window.location.href = './';
                 return true;
             }
             return false;
@@ -10211,13 +10220,13 @@ function setupTelegram24x7() {
         function onAuthSuccessStartApp(user, explicitPortal = null) {
             // Защита: цех, монтаж и замерщик не могут остаться на index.html (с ценами)
             if (!WORKSHOP_MODE && !MEASURER_MODE && (user.role === 'workshop' || user.role === 'installer' || user.role === 'measurer')) {
-                window.location.href = user.role === 'installer' ? './montazh.html' : (user.role === 'measurer' ? './zamer.html' : './ceh.html');
+                window.location.href = user.role === 'installer' ? './montazh' : (user.role === 'measurer' ? './zamer' : './ceh');
                 return;
             }
             if (MEASURER_MODE) applyMeasurerModeUI();
             // Если монтажник открыл ceh.html без ?order= (не для просмотра раскроя) — направляем в montazh.html
             if (WORKSHOP_MODE && user.role === 'installer' && !new URLSearchParams(window.location.search).get('order') && !explicitPortal) {
-                window.location.href = './montazh.html';
+                window.location.href = './montazh';
                 return;
             }
             if (explicitPortal && routeToSelectedPortal(explicitPortal, user)) {
@@ -10565,12 +10574,12 @@ function setupTelegram24x7() {
                     if (password) {
                         const rm = STAFF_ROLE_META[role] || { label: role };
                         const siteBase = location.protocol.startsWith('http')
-                            ? (location.origin + location.pathname.replace(/index\.html$/, '').replace(/ceh\.html$/, '').replace(/montazh\.html$/, ''))
+                            ? (location.origin + location.pathname.replace(/(?:index|zamer|ceh|montazh)(?:\.html)?\/?$/, ''))
                             : 'https://crm.tentarko.ru/';
                         const baseClean = siteBase.endsWith('/') ? siteBase : (siteBase + '/');
                         const entryUrl = role === 'installer'
-                            ? (baseClean + 'montazh.html')
-                            : (role === 'workshop' ? (baseClean + 'ceh.html') : baseClean);
+                            ? (baseClean + 'montazh')
+                            : (role === 'workshop' ? (baseClean + 'ceh') : baseClean);
                         lastCreatedCredentialsText =
                             `Доступ в TENTARKO (${rm.label})\n` +
                             `Сотрудник: ${name}\n` +
